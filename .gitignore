@@ -31,7 +31,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # Ignore environment files except the empty configuration example.
- .env*
+.env*
 !/.env.example
 
 # vercel
