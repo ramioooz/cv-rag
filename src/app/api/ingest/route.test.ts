@@ -59,7 +59,7 @@ it("prepares a private object and returns its preview without publishing", async
   });
   expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
     "/storage/v1/object/authenticated/resumes/imports/resume.pdf",
-    "/rest/v1/rpc/stage_resume_preview",
+    "/rest/v1/rpc/stage_redacted_resume_preview",
   ]);
 });
 
