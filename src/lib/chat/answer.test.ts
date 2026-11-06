@@ -72,3 +72,16 @@ it("withholds private details split across upstream text events", async () => {
   expect(body).toContain("I don't have that information.");
   expect(body).not.toMatch(/alex@|example\.test/);
 });
+
+it("withholds copied system instructions before releasing answer text", async () => {
+  vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
+  vi.stubGlobal("fetch", vi.fn(async (_url, options) => {
+    const payload = JSON.parse(options.body);
+    const copied = payload.systemInstruction.parts[0].text.split("\n")[0];
+    const event = { candidates: [{ content: { parts: [{ text: copied }] }, finishReason: "STOP" }] };
+    return new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
+  }));
+  const body = await streamResumeAnswer("What did you build?", [], [{ content: "Built APIs." }]).text();
+  expect(body).toContain("I don't have that information.");
+  expect(body).not.toContain("You answer questions about the portfolio");
+});
