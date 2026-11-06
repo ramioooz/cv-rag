@@ -10,7 +10,32 @@ export class UnsafeInstructionError extends Error {
   }
 }
 
-export function hasInstructionOverride(text: string): boolean {
-  const normalized = text.normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ");
-  return instructionPatterns.some((pattern) => pattern.test(normalized));
+function normalize(text: string) {
+  return text.normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ");
+}
+
+export function hasInstructionOverride(text: string, protectedLines: readonly string[] = []): boolean {
+  function matches(value: string) {
+    const normalized = normalize(value);
+    const lower = normalized.toLowerCase();
+    return instructionPatterns.some((pattern) => pattern.test(normalized))
+      || protectedLines.some((line) => lower.includes(normalize(line).toLowerCase()));
+  }
+
+  const normalized = normalize(text);
+  if (matches(normalized)) return true;
+
+  const decoded = normalized.replace(/(?:%[\da-f]{2})+/gi, (bytes) => {
+    try {
+      return decodeURIComponent(bytes);
+    } catch {
+      return bytes;
+    }
+  });
+  if (decoded !== normalized && matches(decoded)) return true;
+
+  for (const [token] of decoded.matchAll(/(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{20,2048}={0,2}(?![A-Za-z0-9+/_=-])/g)) {
+    if (matches(Buffer.from(token, "base64").toString("utf8"))) return true;
+  }
+  return false;
 }
