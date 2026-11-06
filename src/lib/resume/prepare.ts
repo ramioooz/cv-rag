@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { BodyTooLargeError, readLimitedBody as readBody } from "../http/body";
+import { UnsafeInstructionError } from "../security/untrusted-text";
 import { supabaseRequest } from "../supabase/server";
 import { extractResumeChunks } from "./pdf";
 
@@ -39,7 +40,10 @@ async function prepare(bytes: Uint8Array<ArrayBuffer>, filename: string, path?: 
   let preview;
   try {
     preview = await extractResumeChunks(path ? bytes : bytes.slice());
-  } catch {
+  } catch (error) {
+    if (error instanceof UnsafeInstructionError) {
+      throw new PreviewError("The PDF contains text that looks like a model instruction. Review the source and upload a clean PDF.", 422);
+    }
     throw new PreviewError("Could not extract resume text. Use an unlocked PDF with selectable text and at most 25 pages.", 422);
   }
 
