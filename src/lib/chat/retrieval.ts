@@ -24,13 +24,12 @@ function similarityThreshold() {
   return threshold;
 }
 
-export async function retrieveResumeContext(
-  question: string,
-  { signal, threshold, limit = maxMatches }: { signal?: AbortSignal; threshold?: number; limit?: number } = {},
-): Promise<RetrievedChunk[]> {
+type MatchOptions = { signal?: AbortSignal; threshold?: number; limit?: number };
+
+async function match(question: string, rpc: string, { signal, threshold, limit = maxMatches }: MatchOptions) {
   const minSimilarity = threshold ?? similarityThreshold();
   const embedding = await embedQuery(redactResumeText(question).text, signal);
-  const response = await supabaseRequest("/rest/v1/rpc/match_reviewed_chunks", {
+  const response = await supabaseRequest(`/rest/v1/rpc/${rpc}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -42,7 +41,10 @@ export async function retrieveResumeContext(
   });
 
   if (!response.ok) throw new Error("Resume retrieval is unavailable.");
-  const chunks: unknown = await response.json();
+  return response.json() as Promise<unknown>;
+}
+
+function safeMatches(chunks: unknown, limit = maxMatches): RetrievedChunk[] {
   if (!Array.isArray(chunks) || chunks.length > limit) {
     throw new Error("Resume retrieval returned an invalid result.");
   }
@@ -61,4 +63,17 @@ export async function retrieveResumeContext(
       },
     };
   });
+}
+
+export async function retrieveResumeContext(question: string, options: MatchOptions = {}) {
+  return safeMatches(await match(question, "match_reviewed_chunks", options), options.limit);
+}
+
+export async function diagnoseResumeContext(question: string, options: MatchOptions) {
+  const result = await match(question, "diagnose_reviewed_resume", options);
+  if (!result || typeof result !== "object" || !("activeResumeId" in result) || !("chunks" in result)
+      || (result.activeResumeId !== null && typeof result.activeResumeId !== "string")) {
+    throw new Error("Resume diagnostics returned an invalid result.");
+  }
+  return { activeResumeId: result.activeResumeId, chunks: safeMatches(result.chunks, options.limit) };
 }

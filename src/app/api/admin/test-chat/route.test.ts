@@ -4,7 +4,7 @@ import { createSession } from "../../../../lib/admin/session";
 import { POST } from "./route";
 
 const { retrieve, generate } = vi.hoisted(() => ({ retrieve: vi.fn(), generate: vi.fn() }));
-vi.mock("../../../../lib/chat/retrieval", () => ({ retrieveResumeContext: retrieve }));
+vi.mock("../../../../lib/chat/retrieval", () => ({ diagnoseResumeContext: retrieve }));
 vi.mock("../../../../lib/chat/answer", () => ({ generateResumeAnswer: generate }));
 
 function request(query = "", authorized = true, content = "What did you build?") {
@@ -46,10 +46,10 @@ it("applies the same input checks as public chat", async () => {
 
 it("returns the shared answer and scored matches with temporary diagnostic overrides", async () => {
   const chunks = [{ content: "Built APIs", similarity: 0.91 }];
-  retrieve.mockResolvedValue(chunks);
+  retrieve.mockResolvedValue({ chunks, activeResumeId: "resume-1" });
   generate.mockResolvedValue("Built APIs.");
   const result = await POST(request("?threshold=0.8&limit=3"));
-  expect(await result.json()).toEqual({ answer: "Built APIs.", chunks });
+  expect(await result.json()).toEqual({ answer: "Built APIs.", chunks, activeResumeId: "resume-1" });
   expect(retrieve).toHaveBeenCalledWith("What did you build?", {
     threshold: 0.8, limit: 3, signal: expect.any(AbortSignal),
   });
