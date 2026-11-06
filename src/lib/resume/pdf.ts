@@ -1,4 +1,5 @@
 import { extractText, getDocumentProxy } from "unpdf";
+import { hasInstructionOverride, UnsafeInstructionError } from "../security/untrusted-text";
 import { chunkResumePages } from "./chunks";
 import { redactResumeText } from "./redaction";
 
@@ -14,6 +15,7 @@ export async function extractResumeChunks(bytes: Uint8Array) {
       throw new Error(`Upload a resume with at most ${maxResumePages} pages.`);
     }
     const { text } = await extractText(document, { mergePages: false });
+    if (hasInstructionOverride(text.join("\n"))) throw new UnsafeInstructionError();
     const categories = new Set<string>();
     function sanitize(value: string) {
       const result = redactResumeText(value);
