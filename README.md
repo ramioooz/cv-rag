@@ -28,3 +28,22 @@ npm run build
 Run `npm test` for a single test run or `npm run test:watch` while writing tests. Vitest discovers `*.test.ts` files under `src/` and runs them in Node.js. Mock external services in unit tests.
 
 While the suite is empty, use `npm test -- --passWithNoTests` to verify that the runner starts and loads its configuration.
+
+### Client IP trust for chat rate limiting
+
+Set a random server-only `IP_HASH_SALT` of at least 32 bytes. The application
+derives a keyed rate-limit identifier from the client address and sends only
+that identifier to the database. Visitors who share a public IP also share
+a rate-limit bucket.
+
+- **Vercel.** With the platform's `VERCEL=1` environment flag, the application
+  uses `x-vercel-forwarded-for`. If a proxy sits in front of Vercel, confirm
+  which address Vercel reports for your configuration. See
+  [Vercel request headers](https://vercel.com/docs/headers/request-headers).
+- **Other Node.js or container hosts.** Keep the origin reachable only through
+  a trusted reverse proxy. Set `CHAT_TRUSTED_IP_HEADER` to a header such as
+  `x-portfolio-client-ip`. Configure the proxy to overwrite that header with
+  a single verified client address on every request and discard caller-supplied
+  values. Chat admission fails closed if the trusted address is unavailable.
+- **Local development.** Without a configured trusted header, requests share a
+  development-only bucket. The hashing key is still required.
