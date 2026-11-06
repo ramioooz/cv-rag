@@ -1,5 +1,6 @@
 import { embedQuery } from "../ai/embeddings";
 import { redactResumeText } from "../resume/redaction";
+import { hasInstructionOverride } from "../security/untrusted-text";
 import { supabaseRequest } from "../supabase/server";
 
 export type RetrievedChunk = {
@@ -25,9 +26,9 @@ function similarityThreshold() {
 
 export async function retrieveResumeContext(
   question: string,
-  { signal }: { signal?: AbortSignal } = {},
+  { signal, threshold, limit = maxMatches }: { signal?: AbortSignal; threshold?: number; limit?: number } = {},
 ): Promise<RetrievedChunk[]> {
-  const minSimilarity = similarityThreshold();
+  const minSimilarity = threshold ?? similarityThreshold();
   const embedding = await embedQuery(redactResumeText(question).text, signal);
   const response = await supabaseRequest("/rest/v1/rpc/match_reviewed_chunks", {
     method: "POST",
@@ -35,17 +36,17 @@ export async function retrieveResumeContext(
     body: JSON.stringify({
       p_query_embedding: embedding,
       p_min_similarity: minSimilarity,
-      p_match_count: maxMatches,
+      p_match_count: limit,
     }),
     signal,
   });
 
   if (!response.ok) throw new Error("Resume retrieval is unavailable.");
   const chunks: unknown = await response.json();
-  if (!Array.isArray(chunks) || chunks.length > maxMatches) {
+  if (!Array.isArray(chunks) || chunks.length > limit) {
     throw new Error("Resume retrieval returned an invalid result.");
   }
-  return chunks.map((chunk: RetrievedChunk) => {
+  return (chunks as RetrievedChunk[]).filter(({ content }) => !hasInstructionOverride(content)).map((chunk) => {
     const { section, page, slug } = chunk.metadata;
     return {
       id: chunk.id,
