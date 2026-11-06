@@ -1,9 +1,12 @@
 import { BodyTooLargeError, readLimitedBody } from "../http/body";
 
+import { hasInstructionOverride } from "../security/untrusted-text";
+
 const maxBodyBytes = 32 * 1024;
 const maxQuestionCharacters = 500;
 const maxMessageCharacters = 4000;
 const recentMessages = 6;
+const maxMessages = 32;
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
@@ -40,7 +43,13 @@ export async function parseChatRequest(request: Request) {
     throw new ChatRequestError("Provide an array of messages.", 400);
   }
 
+  if (payload.messages.length > maxMessages) {
+    throw new ChatRequestError("Send at most 32 messages.", 400);
+  }
   const messages = payload.messages.map(parseMessage);
+  if (hasInstructionOverride(messages.map(({ content }) => content).join("\n"))) {
+    throw new ChatRequestError("Ask a question about the portfolio owner's professional experience.", 400);
+  }
   const last = messages.at(-1);
   if (last?.role !== "user" || Array.from(last.content).length > maxQuestionCharacters) {
     throw new ChatRequestError("End the conversation with a question of at most 500 characters.", 400);

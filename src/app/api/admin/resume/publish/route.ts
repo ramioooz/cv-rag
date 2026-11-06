@@ -3,6 +3,7 @@ import { requireAdmin } from "../../../../../lib/admin/access";
 import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
 import { PreviewError, readLimitedBody } from "../../../../../lib/resume/prepare";
 import { redactResumeText } from "../../../../../lib/resume/redaction";
+import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
 
 export const maxDuration = 60;
@@ -44,6 +45,10 @@ export async function POST(request: NextRequest) {
     }
     if (contents.some((content) => redactResumeText(content).categories.length > 0)) {
       throw new PreviewError("The reviewed text still contains recognizable private details. Remove them before publishing.", 400);
+    }
+
+    if (hasInstructionOverride(contents.join("\n"))) {
+      throw new PreviewError("Remove text that looks like a model instruction before publishing.", 400);
     }
 
     const params = { p_ingestion_id: input.ingestionId, p_contents: contents };
