@@ -43,3 +43,14 @@ metadata under `supabase/.temp/` is ignored by Git.
 
 See the [Supabase CLI reference](https://supabase.com/docs/reference/cli/introduction)
 for command details.
+
+## Prepare a resume preview from private storage
+
+The preview migration provisions the private `resumes` bucket for PDFs up to
+4 MiB. To prepare an existing PDF in that bucket, send an authenticated
+`POST /api/ingest` with the `x-admin-secret` header and a JSON body such as
+`{"path":"imports/resume.pdf"}`. Use the object path within the bucket.
+
+The response includes the ingestion ID, the active resume ID at preparation
+time (or null), and the extracted chunks. Preparing a preview leaves the
+live resume in place and makes no embedding requests.
