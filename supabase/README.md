@@ -96,3 +96,44 @@ tokens for known override patterns. Chat withholds recognizable private
 details and copies of its instruction lines before releasing answer text.
 These checks cannot reliably detect arbitrary encodings, paraphrased leaks,
 or every misleading answer.
+
+## Semantic cache policy
+
+Only cache first-turn questions that match an explicit portfolio-wide intent,
+such as a skills overview, project overview, education overview, or
+certification overview. Keep those intents separate. Bypass follow-ups,
+questions with person or technology qualifiers, date ranges, comparisons,
+negation, requests for private information, and unrecognized wording. This
+keeps a broad skills answer from being reused for a question about a specific
+certification or duration of experience.
+
+Check request validation and rate limits first. Use the same sanitized query
+embedding for retrieval and semantic lookup. A hit must have the same intent,
+reviewed resume ID, ordered evidence chunk IDs, and policy key, and meet a
+cosine-similarity floor. Start calibration at 0.95. Enable reuse only after
+equivalent and deceptively similar question pairs have been checked. A miss
+continues through normal retrieval and generation. Store only safe completed
+answers supported by evidence. Check an answer again before serving a hit.
+
+Use a server-only table for embeddings, answers, intent and version keys, and
+creation and last-access times. Keep raw questions and client identifiers out
+of the cache. The policy key covers both model IDs, prompt, redaction and
+security rules, the retrieval threshold and chunk limit, and cache eligibility
+rules. Check the active publication again inside the database write transaction
+so a late response cannot repopulate an obsolete resume version.
+
+Start with a configurable global limit of 1,000 entries. Serialize writes and
+eviction in the database, remove obsolete rows first, then evict the least
+recently used entries. A hit updates last access without inserting another
+wording variant. There is no time-based expiry in the initial policy. Expiry
+could limit retention further, while the version checks and capacity limit
+already cover correctness and growth. One thousand 768-dimensional float32
+vectors alone are about 2.93 MiB, before row, index, and answer overhead.
+
+A hit saves a Gemini generation call. It still performs query embedding and
+resume retrieval to validate the evidence. At the published paid Gemini 2.5
+Flash text rates, a generation with 2,000 input and 200 output tokens costs
+about $0.0011, or $1.10 per 1,000 such hits. Actual savings depend on token use
+and eligible hit rate. The existing Gemini 2.5 Flash and Gemini Embedding 001
+models are retained. See [Google's model schedule](https://ai.google.dev/gemini-api/docs/deprecations?hl=en)
+and [pricing](https://ai.google.dev/gemini-api/docs/pricing).
