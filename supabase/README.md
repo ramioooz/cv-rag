@@ -69,3 +69,8 @@ obfuscation, and text split across PDF pages or columns. It can also flag
 professional text that resembles an identifier. Review the preview before
 publishing, and use a source PDF with private information removed whenever
 possible.
+
+The admin preview lists automatically flagged categories and lets you correct
+the text before you approve publication. Publication embeds and stores that
+same text. Prepare the PDF again if its preview predates the review migration
+or if another resume was published while you were reviewing it.

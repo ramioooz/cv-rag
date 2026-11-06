@@ -9,13 +9,13 @@ vi.mock("../../../../../lib/ai/embeddings", () => ({ embedResumeChunks: embed })
 const id = "11111111-1111-4111-8111-111111111111";
 const send = vi.fn();
 
-function request(ingestionId = id, origin = "https://portfolio.test") {
+function request(ingestionId = id, origin = "https://portfolio.test", contents = ["reviewed one", "reviewed two"]) {
   const secret = "test-session-secret-with-over-32-bytes";
   vi.stubEnv("ADMIN_SESSION_SECRET", secret);
   return new NextRequest("https://portfolio.test/api/admin/resume/publish", {
     method: "POST",
     headers: { origin, cookie: `admin_session=${createSession(secret)}` },
-    body: JSON.stringify({ ingestionId }),
+    body: JSON.stringify({ ingestionId, contents }),
   });
 }
 
@@ -44,14 +44,15 @@ it("embeds stored chunks and sends them to one atomic publication call", async (
 
   const result = await POST(request());
   expect(await result.json()).toEqual({ chunkCount: 2 });
-  expect(embed).toHaveBeenCalledWith(["one", "two"], expect.any(AbortSignal));
+  expect(embed).toHaveBeenCalledWith(["reviewed one", "reviewed two"], expect.any(AbortSignal));
   expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
-    "/rest/v1/rpc/read_resume_publication",
-    "/rest/v1/rpc/publish_resume_preview",
+    "/rest/v1/rpc/read_reviewed_resume",
+    "/rest/v1/rpc/publish_reviewed_resume",
   ]);
   expect(JSON.parse(send.mock.calls[1][1].body)).toEqual({
     p_ingestion_id: id,
     p_embeddings: [[1], [2]],
+    p_contents: ["reviewed one", "reviewed two"],
   });
 });
 
@@ -94,4 +95,12 @@ it("rejects a stale preview before requesting embeddings", async () => {
   expect((await POST(request())).status).toBe(409);
   expect(send).toHaveBeenCalledTimes(1);
   expect(embed).not.toHaveBeenCalled();
+});
+
+it("rejects edited chunks with recognizable private details before any provider call", async () => {
+  const result = await POST(request(id, "https://portfolio.test", ["alex@example.test"]));
+  expect(result.status).toBe(400);
+  expect(await result.text()).not.toContain("alex@example.test");
+  expect(embed).not.toHaveBeenCalled();
+  expect(send).not.toHaveBeenCalled();
 });

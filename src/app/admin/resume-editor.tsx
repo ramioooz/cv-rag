@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 
 type Preview = {
   ingestionId: string;
+  redactions: string[];
   chunks: { content: string; metadata: { section?: string; page: number; slug: string } }[];
 };
 
@@ -55,7 +56,10 @@ export default function ResumeEditor() {
       const response = await fetch("/api/admin/resume/publish", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ingestionId: preview.ingestionId }),
+        body: JSON.stringify({
+          ingestionId: preview.ingestionId,
+          contents: preview.chunks.map(({ content }) => content),
+        }),
       });
       const result = await checkedJson(response);
       setPublished(result.chunkCount);
@@ -86,17 +90,37 @@ export default function ResumeEditor() {
           <h2 id="resume-preview-title" className="text-xl font-semibold">
             Preview ({preview.chunks.length} {preview.chunks.length === 1 ? "chunk" : "chunks"})
           </h2>
-          <p>Review the extracted text before replacing the live resume.</p>
+          <p>Review every chunk and remove any remaining private information before publishing.</p>
+          <p className="text-sm">
+            {preview.redactions.length
+              ? `Automatically redacted: ${preview.redactions.join(", ")}.`
+              : "No recognizable private details were flagged automatically."}
+          </p>
           <ol className="space-y-3">
             {preview.chunks.map(({ content, metadata }, index) => (
               <li key={metadata.slug} className="rounded border p-3">
-                <h3 className="font-medium">Chunk {index + 1} · {metadata.section || "Resume"} · Page {metadata.page}</h3>
-                <p className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm">{content}</p>
+                <label htmlFor={`chunk-${index}`} className="font-medium">
+                  Chunk {index + 1} · {metadata.section || "Resume"} · Page {metadata.page}
+                </label>
+                <textarea
+                  id={`chunk-${index}`}
+                  rows={5}
+                  className="mt-2 block w-full rounded border p-2 text-sm"
+                  value={content}
+                  disabled={pending !== null}
+                  onChange={(event) => {
+                    const content = event.currentTarget.value;
+                    setPreview({
+                      ...preview,
+                      chunks: preview.chunks.map((chunk, i) => i === index ? { ...chunk, content } : chunk),
+                    });
+                  }}
+                />
               </li>
             ))}
           </ol>
-          <button className={buttonStyle} type="button" onClick={publish} disabled={pending !== null}>
-            Publish and replace live resume
+          <button className={buttonStyle} type="button" onClick={publish} disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
+            Approve reviewed text and publish
           </button>
         </section>
       )}

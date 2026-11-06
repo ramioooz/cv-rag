@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../../lib/admin/access";
 import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
 import { PreviewError, readLimitedBody } from "../../../../../lib/resume/prepare";
+import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
 
 export const maxDuration = 60;
@@ -24,8 +25,8 @@ export async function POST(request: NextRequest) {
   if (denied) return denied;
 
   try {
-    const bytes = await readLimitedBody(request, 4096);
-    let input: { ingestionId?: unknown } | null;
+    const bytes = await readLimitedBody(request, 512 * 1024);
+    let input: { ingestionId?: unknown; contents?: unknown } | null;
     try {
       input = JSON.parse(new TextDecoder().decode(bytes));
     } catch {
@@ -35,9 +36,19 @@ export async function POST(request: NextRequest) {
       throw new PreviewError("Select a prepared resume to publish.", 400);
     }
 
-    const params = { p_ingestion_id: input.ingestionId };
+    const { contents } = input;
+    if (!Array.isArray(contents) || !contents.length || contents.some((content) =>
+      typeof content !== "string" || !content.trim() || content.length > 16_384 || content.includes("\0")
+    )) {
+      throw new PreviewError("Each reviewed chunk must contain valid text.", 400);
+    }
+    if (contents.some((content) => redactResumeText(content).categories.length > 0)) {
+      throw new PreviewError("The reviewed text still contains recognizable private details. Remove them before publishing.", 400);
+    }
+
+    const params = { p_ingestion_id: input.ingestionId, p_contents: contents };
     const signal = AbortSignal.timeout(50_000);
-    const preview = await rpc("read_resume_publication", params, signal);
+    const preview = await rpc("read_reviewed_resume", params, signal);
     if (preview.status === 409) throw new PreviewError(staleMessage, 409);
     if (!preview.ok) throw new PreviewError("Could not load the preview. Try again.", 502);
     const result = await preview.json();
@@ -47,12 +58,12 @@ export async function POST(request: NextRequest) {
 
     let embeddings;
     try {
-      embeddings = await embedResumeChunks(result.contents, signal);
+      embeddings = await embedResumeChunks(contents, signal);
     } catch {
       throw new PreviewError("Could not create embeddings. Check the provider configuration or try again.", 502);
     }
 
-    const publication = await rpc("publish_resume_preview", { ...params, p_embeddings: embeddings }, signal);
+    const publication = await rpc("publish_reviewed_resume", { ...params, p_embeddings: embeddings }, signal);
     if (publication.status === 409) throw new PreviewError(staleMessage, 409);
     if (!publication.ok) throw new PreviewError("Could not confirm publication. Try again to check its status.", 502);
     return Response.json({ chunkCount: await publication.json() }, { headers });
