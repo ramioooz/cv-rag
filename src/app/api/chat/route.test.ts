@@ -1,0 +1,86 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { POST } from "./route";
+
+const { retrieve, answer } = vi.hoisted(() => ({ retrieve: vi.fn(), answer: vi.fn() }));
+vi.mock("../../../lib/chat/retrieval", () => ({ retrieveResumeContext: retrieve }));
+vi.mock("../../../lib/chat/answer", () => ({ streamResumeAnswer: answer }));
+
+const send = vi.fn();
+const valid = JSON.stringify({ messages: [{ role: "user", content: "What did you build?" }] });
+const ip = "203.0.113.5";
+
+function request(body = valid) {
+  return new Request("https://portfolio.test/api/chat", {
+    method: "POST",
+    body,
+    headers: { "x-portfolio-client-ip": ip },
+  });
+}
+
+beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("CHAT_TRUSTED_IP_HEADER", "x-portfolio-client-ip");
+  vi.stubEnv("IP_HASH_SALT", "test-key-at-least-32-bytes-long!!");
+  vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
+  vi.stubGlobal("fetch", send.mockReset());
+  retrieve.mockReset().mockResolvedValue([]);
+  answer.mockReset().mockReturnValue(new Response("stream"));
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it("admits a valid request before retrieving context and streaming", async () => {
+  send.mockResolvedValue(Response.json(true));
+  const result = await POST(request());
+  expect(await result.text()).toBe("stream");
+  const [[url, options]] = send.mock.calls;
+  expect(new URL(url).pathname).toBe("/rest/v1/rpc/check_rate_limit");
+  expect(JSON.parse(options.body)).toEqual({
+    p_ip_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
+    p_max: 10,
+    p_window: "1 minute",
+  });
+  expect(options.body).not.toContain(ip);
+  expect(send.mock.invocationCallOrder[0]).toBeLessThan(retrieve.mock.invocationCallOrder[0]);
+  expect(answer).toHaveBeenCalledWith("What did you build?", [], [], expect.any(AbortSignal));
+});
+
+it("returns 429 without retrieval or generation when the database denies admission", async () => {
+  send.mockResolvedValue(Response.json(false));
+  expect((await POST(request())).status).toBe(429);
+  expect(retrieve).not.toHaveBeenCalled();
+  expect(answer).not.toHaveBeenCalled();
+});
+
+it("fails closed if the RPC fails or returns an unexpected result", async () => {
+  send.mockResolvedValueOnce(new Response("private database details", { status: 500 }))
+    .mockResolvedValueOnce(Response.json(null));
+  for (let i = 0; i < 2; i++) {
+    const response = await POST(request());
+    expect(response.status).toBe(503);
+    expect(await response.text()).not.toContain("private database details");
+  }
+  expect(retrieve).not.toHaveBeenCalled();
+  expect(answer).not.toHaveBeenCalled();
+});
+
+it.each(["{", '{"messages":[]}', JSON.stringify({ messages: [{ role: "user", content: "x".repeat(501) }] })])(
+  "rejects invalid input before database or model work",
+  async (body) => {
+    expect((await POST(request(body))).status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+    expect(retrieve).not.toHaveBeenCalled();
+    expect(answer).not.toHaveBeenCalled();
+  },
+);
+
+it("keeps public chat unavailable in production until resume privacy protections land", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  expect((await POST(request())).status).toBe(503);
+  expect(send).not.toHaveBeenCalled();
+});
