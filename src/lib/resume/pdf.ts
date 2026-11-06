@@ -1,5 +1,6 @@
 import { extractText, getDocumentProxy } from "unpdf";
 import { chunkResumePages } from "./chunks";
+import { redactResumeText } from "./redaction";
 
 const maxResumePages = 25;
 
@@ -13,7 +14,20 @@ export async function extractResumeChunks(bytes: Uint8Array) {
       throw new Error(`Upload a resume with at most ${maxResumePages} pages.`);
     }
     const { text } = await extractText(document, { mergePages: false });
-    return chunkResumePages(text);
+    const categories = new Set<string>();
+    function sanitize(value: string) {
+      const result = redactResumeText(value);
+      result.categories.forEach((category) => categories.add(category));
+      return result.text;
+    }
+
+    // Redact before splitting so a match cannot be divided at a chunk boundary.
+    const chunks = chunkResumePages(text.map(sanitize)).map(({ content, metadata }) => ({
+      content: sanitize(content),
+      // Chunk metadata uses a known heading, a page number, and a derived slug.
+      metadata: { ...metadata, ...(metadata.section && { section: sanitize(metadata.section) }) },
+    }));
+    return { chunks, redactions: [...categories] };
   } finally {
     await document.destroy();
   }

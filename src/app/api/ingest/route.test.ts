@@ -7,7 +7,7 @@ import { createSession } from "../../../lib/admin/session";
 vi.mock("../../../lib/resume/pdf", () => ({
   extractResumeChunks: async (bytes: Uint8Array) => {
     structuredClone(bytes, { transfer: [bytes.buffer] });
-    return [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }];
+    return { chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }], redactions: [] };
   },
 }));
 
@@ -54,6 +54,7 @@ it("prepares a private object and returns its preview without publishing", async
   expect(await result.json()).toEqual({
     ingestionId: attemptId,
     expectedActiveIngestionId: null,
+    redactions: [],
     chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }],
   });
   expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
