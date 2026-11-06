@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { adminCookieOptions, isSameOrigin } from "../../../../lib/admin/access";
 import {
   createSession, passwordMatches, sessionCookie, sessionLifetime,
 } from "../../../../lib/admin/session";
@@ -9,7 +10,7 @@ function reject(message: string, status: number) {
 
 export async function POST(request: Request) {
   const url = new URL(request.url);
-  if (request.headers.get("origin") !== url.origin) {
+  if (!isSameOrigin(request)) {
     return reject("Forbidden", 403);
   }
 
@@ -54,10 +55,7 @@ export async function POST(request: Request) {
   const response = NextResponse.redirect(new URL("/admin", url), 303);
   response.headers.set("Cache-Control", "no-store");
   response.cookies.set(sessionCookie, createSession(ADMIN_SESSION_SECRET), {
-    httpOnly: true,
-    secure: url.protocol === "https:",
-    sameSite: "strict",
-    path: "/",
+    ...adminCookieOptions(url),
     maxAge: sessionLifetime,
   });
   return response;
