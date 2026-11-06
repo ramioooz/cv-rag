@@ -90,3 +90,9 @@ document or question triggers the filter, remove quoted attack examples from
 the PDF or rephrase the question. An upload rejection leaves the active
 resume available. These rules cover common patterns and can miss paraphrases,
 encodings, and other languages.
+
+The filter also checks one layer of percent encoding and bounded Base64
+tokens for known override patterns. Chat withholds recognizable private
+details and copies of its instruction lines before releasing answer text.
+These checks cannot reliably detect arbitrary encodings, paraphrased leaks,
+or every misleading answer.
