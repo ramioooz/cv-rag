@@ -1,3 +1,4 @@
+import ResumeEditor from "./resume-editor";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasAdminSession } from "../../lib/admin/access";
@@ -8,8 +9,9 @@ export default async function AdminPage() {
   if (!hasAdminSession(token)) redirect("/admin/sign-in");
 
   return (
-    <main>
-      <h1>Resume administration</h1>
+    <main className="mx-auto max-w-3xl space-y-6 p-6">
+      <h1 className="text-2xl font-semibold">Resume administration</h1>
+      <ResumeEditor />
       <form method="post" action="/api/admin/sign-out">
         <button type="submit">Sign out</button>
       </form>

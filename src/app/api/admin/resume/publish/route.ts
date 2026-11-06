@@ -1,0 +1,65 @@
+import type { NextRequest } from "next/server";
+import { requireAdmin } from "../../../../../lib/admin/access";
+import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
+import { PreviewError, readLimitedBody } from "../../../../../lib/resume/prepare";
+import { supabaseRequest } from "../../../../../lib/supabase/server";
+
+export const maxDuration = 60;
+
+const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const staleMessage = "This preview is out of date or unavailable. Prepare the PDF again.";
+const headers = { "Cache-Control": "no-store" };
+
+function rpc(name: string, body: object, signal: AbortSignal) {
+  return supabaseRequest(`/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+}
+
+export async function POST(request: NextRequest) {
+  const denied = requireAdmin(request);
+  if (denied) return denied;
+
+  try {
+    const bytes = await readLimitedBody(request, 4096);
+    let input: { ingestionId?: unknown } | null;
+    try {
+      input = JSON.parse(new TextDecoder().decode(bytes));
+    } catch {
+      input = null;
+    }
+    if (typeof input?.ingestionId !== "string" || !idPattern.test(input.ingestionId)) {
+      throw new PreviewError("Select a prepared resume to publish.", 400);
+    }
+
+    const params = { p_ingestion_id: input.ingestionId };
+    const signal = AbortSignal.timeout(50_000);
+    const preview = await rpc("read_resume_publication", params, signal);
+    if (preview.status === 409) throw new PreviewError(staleMessage, 409);
+    if (!preview.ok) throw new PreviewError("Could not load the preview. Try again.", 502);
+    const result = await preview.json();
+    if (result.status === "published") {
+      return Response.json({ chunkCount: result.chunkCount }, { headers });
+    }
+
+    let embeddings;
+    try {
+      embeddings = await embedResumeChunks(result.contents, signal);
+    } catch {
+      throw new PreviewError("Could not create embeddings. Check the provider configuration or try again.", 502);
+    }
+
+    const publication = await rpc("publish_resume_preview", { ...params, p_embeddings: embeddings }, signal);
+    if (publication.status === 409) throw new PreviewError(staleMessage, 409);
+    if (!publication.ok) throw new PreviewError("Could not confirm publication. Try again to check its status.", 502);
+    return Response.json({ chunkCount: await publication.json() }, { headers });
+  } catch (error) {
+    return Response.json(
+      { error: error instanceof PreviewError ? error.message : "Could not confirm publication. Try again to check its status." },
+      { status: error instanceof PreviewError ? error.status : 503, headers },
+    );
+  }
+}

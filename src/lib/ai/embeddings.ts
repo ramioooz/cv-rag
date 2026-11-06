@@ -27,12 +27,13 @@ export async function embedQuery(value: string): Promise<number[]> {
   return validateEmbedding(embedding);
 }
 
-export async function embedResumeChunks(values: string[]): Promise<number[][]> {
+export async function embedResumeChunks(values: string[], abortSignal?: AbortSignal): Promise<number[][]> {
   if (values.length === 0) return [];
 
   const { embeddings } = await embedMany({
     model: embeddingModel,
     values,
+    abortSignal,
     providerOptions: options("RETRIEVAL_DOCUMENT"),
   });
   if (embeddings.length !== values.length) {

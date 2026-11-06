@@ -1,0 +1,79 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createSession } from "../../../../../lib/admin/session";
+import { POST } from "./route";
+
+const { embed } = vi.hoisted(() => ({ embed: vi.fn() }));
+vi.mock("../../../../../lib/ai/embeddings", () => ({ embedResumeChunks: embed }));
+
+const id = "11111111-1111-4111-8111-111111111111";
+const send = vi.fn();
+
+function request(ingestionId = id, origin = "https://portfolio.test") {
+  const secret = "test-session-secret-with-over-32-bytes";
+  vi.stubEnv("ADMIN_SESSION_SECRET", secret);
+  return new NextRequest("https://portfolio.test/api/admin/resume/publish", {
+    method: "POST",
+    headers: { origin, cookie: `admin_session=${createSession(secret)}` },
+    body: JSON.stringify({ ingestionId }),
+  });
+}
+
+beforeEach(() => {
+  embed.mockReset();
+  vi.stubGlobal("fetch", send.mockReset());
+  vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+it("rejects cross-origin requests and invalid IDs before contacting the database", async () => {
+  expect((await POST(request(id, "https://other.test"))).status).toBe(403);
+  expect((await POST(request("bad-id"))).status).toBe(400);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("embeds stored chunks and sends them to one atomic publication call", async () => {
+  send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["one", "two"] }))
+    .mockResolvedValueOnce(Response.json(2));
+  embed.mockResolvedValue([[1], [2]]);
+
+  const result = await POST(request());
+  expect(await result.json()).toEqual({ chunkCount: 2 });
+  expect(embed).toHaveBeenCalledWith(["one", "two"], expect.any(AbortSignal));
+  expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
+    "/rest/v1/rpc/read_resume_publication",
+    "/rest/v1/rpc/publish_resume_preview",
+  ]);
+  expect(JSON.parse(send.mock.calls[1][1].body)).toEqual({
+    p_ingestion_id: id,
+    p_embeddings: [[1], [2]],
+  });
+});
+
+it("returns the previous success for a published attempt without embedding again", async () => {
+  send.mockResolvedValueOnce(Response.json({ status: "published", chunkCount: 2 }));
+  expect(await (await POST(request())).json()).toEqual({ chunkCount: 2 });
+  expect(embed).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("leaves publication untouched when embedding fails", async () => {
+  send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["one"] }));
+  embed.mockRejectedValue(new Error("private provider details"));
+  const result = await POST(request());
+  expect(result.status).toBe(502);
+  expect(await result.text()).not.toContain("private provider details");
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+it("reports a conflict if a different resume was published during embedding", async () => {
+  send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["one"] }))
+    .mockResolvedValueOnce(new Response(null, { status: 409 }));
+  embed.mockResolvedValue([[1]]);
+  expect((await POST(request())).status).toBe(409);
+});
