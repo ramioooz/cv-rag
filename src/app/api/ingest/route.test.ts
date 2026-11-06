@@ -1,0 +1,105 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { POST } from "./route";
+import { NextRequest } from "next/server";
+import { POST as upload } from "../admin/resume/upload/route";
+import { createSession } from "../../../lib/admin/session";
+
+vi.mock("../../../lib/resume/pdf", () => ({
+  extractResumeChunks: async (bytes: Uint8Array) => {
+    structuredClone(bytes, { transfer: [bytes.buffer] });
+    return [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }];
+  },
+}));
+
+const attemptId = "11111111-1111-4111-8111-111111111111";
+const send = vi.fn();
+
+function request(path: string, secret = "test-admin-secret") {
+  return new Request("https://portfolio.test/api/ingest", {
+    method: "POST",
+    headers: { "x-admin-secret": secret, "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+  });
+}
+
+beforeEach(() => {
+  vi.stubGlobal("fetch", send.mockReset());
+  vi.stubEnv("ADMIN_SECRET", "test-admin-secret");
+  vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
+});
+
+afterEach(() => vi.unstubAllEnvs());
+afterEach(() => vi.unstubAllGlobals());
+
+it("rejects a bad secret before contacting storage", async () => {
+  expect((await POST(request("resume.pdf", "wrong"))).status).toBe(401);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it.each(["../resume.pdf", "x/%2e%2e/resume.pdf", "/resume.pdf", "resume.txt"])(
+  "rejects invalid storage path %s",
+  async (path) => {
+    expect((await POST(request(path))).status).toBe(400);
+    expect(send).not.toHaveBeenCalled();
+  },
+);
+
+it("prepares a private object and returns its preview without publishing", async () => {
+  send
+    .mockResolvedValueOnce(new Response("%PDF-1.4", { headers: { "Content-Type": "application/pdf" } }))
+    .mockResolvedValueOnce(Response.json({ ingestionId: attemptId, expectedActiveIngestionId: null }));
+  const result = await POST(request("imports/resume.pdf"));
+  expect(result.status).toBe(201);
+  expect(await result.json()).toEqual({
+    ingestionId: attemptId,
+    expectedActiveIngestionId: null,
+    chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }],
+  });
+  expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
+    "/storage/v1/object/authenticated/resumes/imports/resume.pdf",
+    "/rest/v1/rpc/stage_resume_preview",
+  ]);
+});
+
+it("rejects non-PDF bytes before writing a preview", async () => {
+  send.mockResolvedValueOnce(new Response("not a PDF", { headers: { "Content-Type": "application/pdf" } }));
+  expect((await POST(request("resume.pdf"))).status).toBe(415);
+  expect(send).toHaveBeenCalledTimes(1);
+});
+
+function uploadRequest(origin: string, body: string | Uint8Array<ArrayBuffer>) {
+  const sessionSecret = "test-session-secret-with-over-32-bytes";
+  vi.stubEnv("ADMIN_SESSION_SECRET", sessionSecret);
+  return new NextRequest("https://portfolio.test/api/admin/resume/upload?filename=resume.pdf", {
+    method: "POST",
+    headers: {
+      origin,
+      cookie: `admin_session=${createSession(sessionSecret)}`,
+      "content-type": "application/pdf",
+    },
+    body,
+  });
+}
+
+it("rejects a cross-origin admin upload", async () => {
+  expect((await upload(uploadRequest("https://other.test", "%PDF-1.4"))).status).toBe(403);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("rejects an oversized upload before contacting storage", async () => {
+  const bytes = new Uint8Array(4 * 1024 * 1024 + 1);
+  expect((await upload(uploadRequest("https://portfolio.test", bytes))).status).toBe(413);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("uploads the original PDF bytes even when the parser transfers its input", async () => {
+  send
+    .mockImplementationOnce(async (_url, init) => {
+      expect(new TextDecoder().decode(init.body)).toBe("%PDF-1.4");
+      expect(new URL(_url).pathname).toMatch(/^\/storage\/v1\/object\/resumes\/[a-f0-9-]+\.pdf$/);
+      return Response.json({});
+    })
+    .mockResolvedValueOnce(Response.json({ ingestionId: attemptId, expectedActiveIngestionId: null }));
+  expect((await upload(uploadRequest("https://portfolio.test", "%PDF-1.4"))).status).toBe(201);
+});
