@@ -1,4 +1,5 @@
 import Link from "next/link";
+import VisitorChat from "./visitor-chat";
 import { sections } from "./sections";
 
 export default function Home() {
@@ -20,6 +21,7 @@ export default function Home() {
           </Link>
         ))}
       </section>
+      <VisitorChat />
     </>
   );
 }

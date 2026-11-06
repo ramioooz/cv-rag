@@ -20,6 +20,7 @@ function request(body = valid) {
 beforeEach(() => {
   vi.stubEnv("NODE_ENV", "development");
   vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("PUBLIC_CHAT_ENABLED", undefined);
   vi.stubEnv("CHAT_TRUSTED_IP_HEADER", "x-portfolio-client-ip");
   vi.stubEnv("IP_HASH_SALT", "test-key-at-least-32-bytes-long!!");
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
@@ -79,8 +80,16 @@ it.each(["{", '{"messages":[]}', JSON.stringify({ messages: [{ role: "user", con
   },
 );
 
-it("keeps public chat unavailable in production until resume privacy protections land", async () => {
+it("keeps public chat unavailable in production until explicitly enabled", async () => {
   vi.stubEnv("NODE_ENV", "production");
   expect((await POST(request())).status).toBe(503);
   expect(send).not.toHaveBeenCalled();
+});
+
+it("requires admission when public chat is enabled in production", async () => {
+  vi.stubEnv("NODE_ENV", "production");
+  vi.stubEnv("PUBLIC_CHAT_ENABLED", "true");
+  send.mockResolvedValue(Response.json(false));
+  expect((await POST(request())).status).toBe(429);
+  expect(retrieve).not.toHaveBeenCalled();
 });
