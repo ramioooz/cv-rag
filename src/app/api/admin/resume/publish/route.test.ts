@@ -77,3 +77,21 @@ it("reports a conflict if a different resume was published during embedding", as
   embed.mockResolvedValue([[1]]);
   expect((await POST(request())).status).toBe(409);
 });
+
+it("requires a session even for a same-origin request", async () => {
+  const unsigned = new NextRequest("https://portfolio.test/api/admin/resume/publish", {
+    method: "POST",
+    headers: { origin: "https://portfolio.test" },
+    body: JSON.stringify({ ingestionId: id }),
+  });
+  expect((await POST(unsigned)).status).toBe(401);
+  expect(send).not.toHaveBeenCalled();
+  expect(embed).not.toHaveBeenCalled();
+});
+
+it("rejects a stale preview before requesting embeddings", async () => {
+  send.mockResolvedValueOnce(new Response(null, { status: 409 }));
+  expect((await POST(request())).status).toBe(409);
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(embed).not.toHaveBeenCalled();
+});

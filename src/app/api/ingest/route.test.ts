@@ -103,3 +103,30 @@ it("uploads the original PDF bytes even when the parser transfers its input", as
     .mockResolvedValueOnce(Response.json({ ingestionId: attemptId, expectedActiveIngestionId: null }));
   expect((await upload(uploadRequest("https://portfolio.test", "%PDF-1.4"))).status).toBe(201);
 });
+
+it("rejects malformed JSON before contacting storage", async () => {
+  const malformed = new Request("https://portfolio.test/api/ingest", {
+    method: "POST",
+    headers: { "x-admin-secret": "test-admin-secret", "Content-Type": "application/json" },
+    body: '{"path":',
+  });
+  expect((await POST(malformed)).status).toBe(400);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("rejects the wrong upload media type even when the file has a PDF name", async () => {
+  const valid = uploadRequest("https://portfolio.test", "%PDF-1.4");
+  const headers = new Headers(valid.headers);
+  headers.set("content-type", "text/plain");
+  const wrongType = new NextRequest(valid.url, { method: "POST", headers, body: "%PDF-1.4" });
+  expect((await upload(wrongType)).status).toBe(415);
+  expect(send).not.toHaveBeenCalled();
+});
+
+it("reports a storage failure without trying to stage a preview", async () => {
+  send.mockResolvedValueOnce(new Response("private storage details", { status: 500 }));
+  const result = await upload(uploadRequest("https://portfolio.test", "%PDF-1.4"));
+  expect(result.status).toBe(502);
+  expect(await result.json()).toEqual({ error: "Could not save the PDF. Try again." });
+  expect(send).toHaveBeenCalledTimes(1);
+});
