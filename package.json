@@ -16,7 +16,8 @@
     "ai": "7.0.164",
     "next": "16.4.5",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "unpdf": "1.4.0"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",
