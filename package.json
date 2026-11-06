@@ -12,6 +12,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@ai-sdk/google": "4.0.113",
+    "ai": "7.0.164",
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0"
