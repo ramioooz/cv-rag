@@ -11,8 +11,7 @@ function reject(error: string, status: number, extraHeaders?: Record<string, str
 }
 
 export async function POST(request: Request) {
-  // Enable production access once resume redaction and review protect retrieval.
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" && process.env.PUBLIC_CHAT_ENABLED !== "true") {
     return reject("Public chat is not available yet.", 503);
   }
 
