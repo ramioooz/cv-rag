@@ -1,5 +1,6 @@
 import { google, type GoogleLanguageModelOptions } from "@ai-sdk/google";
 import { createUIMessageStream, createUIMessageStreamResponse, streamText } from "ai";
+import { redactResumeText } from "../resume/redaction";
 import type { RetrievedChunk } from "./retrieval";
 
 export const noResumeAnswer = "I don't have that information.";
@@ -19,36 +20,49 @@ export function streamResumeAnswer(
   chunks: readonly Pick<RetrievedChunk, "content">[],
   signal?: AbortSignal,
 ) {
-  if (!chunks.length) {
-    return createUIMessageStreamResponse({
-      headers,
-      stream: createUIMessageStream({
-        execute({ writer }) {
-          writer.write({ type: "start" });
-          writer.write({ type: "text-start", id: "fallback" });
-          writer.write({ type: "text-delta", id: "fallback", delta: noResumeAnswer });
-          writer.write({ type: "text-end", id: "fallback" });
-          writer.write({ type: "finish", finishReason: "stop" });
-        },
-      }),
-    });
-  }
+  return createUIMessageStreamResponse({
+    headers,
+    stream: createUIMessageStream({
+      onError: () => answerError,
+      async execute({ writer }) {
+        writer.write({ type: "start" });
+        let answer = "";
+        if (chunks.length) {
+          const generation = streamText({
+            model: google("gemini-2.5-flash"),
+            system: instructions,
+            prompt: JSON.stringify({
+              question: redactResumeText(question).text,
+              conversation: history.map(({ role, content }) => ({ role, content: redactResumeText(content).text })),
+              resume: chunks.map(({ content }) => redactResumeText(content).text),
+            }),
+            maxOutputTokens: 400,
+            maxRetries: 0,
+            abortSignal: signal,
+            providerOptions: {
+              google: { thinkingConfig: { thinkingBudget: 0, includeThoughts: false } } satisfies GoogleLanguageModelOptions,
+            },
+            onError: () => {},
+          });
 
-  return streamText({
-    model: google("gemini-2.5-flash"),
-    system: instructions,
-    prompt: JSON.stringify({
-      question,
-      conversation: history,
-      resume: chunks.map(({ content }) => content),
+          // Inspect complete text because sensitive strings can span provider events.
+          for await (const part of generation.fullStream) {
+            if (part.type === "error" || part.type === "abort") throw new Error(answerError);
+            if (part.type === "text-delta") {
+              answer += part.text;
+              if (answer.length > 8192) throw new Error(answerError);
+            }
+          }
+        }
+
+        const safeText = !answer.trim() || redactResumeText(answer).categories.length
+          ? noResumeAnswer
+          : answer;
+        writer.write({ type: "text-start", id: "answer" });
+        writer.write({ type: "text-delta", id: "answer", delta: safeText });
+        writer.write({ type: "text-end", id: "answer" });
+        writer.write({ type: "finish", finishReason: "stop" });
+      },
     }),
-    maxOutputTokens: 400,
-    maxRetries: 0,
-    abortSignal: signal,
-    providerOptions: {
-      google: { thinkingConfig: { thinkingBudget: 0, includeThoughts: false } } satisfies GoogleLanguageModelOptions,
-    },
-    // Provider errors can include request data. Expose only the fixed stream error below.
-    onError: () => {},
-  }).toUIMessageStreamResponse({ headers, sendReasoning: false, onError: () => answerError });
+  });
 }

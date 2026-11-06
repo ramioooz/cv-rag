@@ -55,3 +55,20 @@ it("hides upstream error details in the response stream", async () => {
   expect(body).toContain("Could not generate an answer. Try again.");
   expect(body).not.toContain("private provider details");
 });
+
+it("withholds private details split across upstream text events", async () => {
+  vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
+  const events = ["Reach alex@", "example.test"].map((text, index) => ({
+    candidates: [{
+      content: { role: "model", parts: [{ text }] },
+      ...(index === 1 && { finishReason: "STOP" }),
+    }],
+  }));
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(
+    events.map((event) => `data: ${JSON.stringify(event)}\n\n`).join(""),
+    { headers: { "Content-Type": "text/event-stream" } },
+  )));
+  const body = await streamResumeAnswer("Question", [], [{ content: "Built APIs." }]).text();
+  expect(body).toContain("I don't have that information.");
+  expect(body).not.toMatch(/alex@|example\.test/);
+});

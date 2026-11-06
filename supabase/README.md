@@ -74,3 +74,9 @@ The admin preview lists automatically flagged categories and lets you correct
 the text before you approve publication. Publication embeds and stores that
 same text. Prepare the PDF again if its preview predates the review migration
 or if another resume was published while you were reviewing it.
+
+Chat retrieval skips resumes published before the review requirement. Reprepare
+and approve an older resume to make it searchable. The chat connection uses the
+stream protocol, but holds answer text until a complete answer passes the
+local privacy check. This catches recognizable details split across provider
+events at the cost of waiting longer for the first visible text.
