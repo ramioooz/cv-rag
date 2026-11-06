@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { BodyTooLargeError, readLimitedBody as readBody } from "../http/body";
 import { supabaseRequest } from "../supabase/server";
 import { extractResumeChunks } from "./pdf";
 
@@ -11,37 +12,14 @@ export class PreviewError extends Error {
 }
 
 export async function readLimitedBody(source: Request | Response, limit = maxPdfBytes) {
-  const tooLarge = () => new PreviewError("The file or request exceeds the size limit.", 413);
-  if (Number(source.headers.get("content-length")) > limit) {
-    await source.body?.cancel();
-    throw tooLarge();
-  }
-  const reader = source.body?.getReader();
-  const parts: Uint8Array[] = [];
-  let size = 0;
-  if (reader) {
-    try {
-      for (;;) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        size += value.length;
-        if (size > limit) {
-          await reader.cancel();
-          throw tooLarge();
-        }
-        parts.push(value);
-      }
-    } finally {
-      reader.releaseLock();
+  try {
+    return await readBody(source, limit);
+  } catch (error) {
+    if (error instanceof BodyTooLargeError) {
+      throw new PreviewError("The file or request exceeds the size limit.", 413);
     }
+    throw error;
   }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const part of parts) {
-    bytes.set(part, offset);
-    offset += part.length;
-  }
-  return bytes;
 }
 
 function isPdfName(filename: string) {
