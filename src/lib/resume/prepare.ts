@@ -36,9 +36,9 @@ async function prepare(bytes: Uint8Array<ArrayBuffer>, filename: string, path?: 
     throw new PreviewError("The file is not a PDF.", 415);
   }
 
-  let chunks;
+  let preview;
   try {
-    chunks = await extractResumeChunks(path ? bytes : bytes.slice());
+    preview = await extractResumeChunks(path ? bytes : bytes.slice());
   } catch {
     throw new PreviewError("Could not extract resume text. Use an unlocked PDF with selectable text and at most 25 pages.", 422);
   }
@@ -56,11 +56,11 @@ async function prepare(bytes: Uint8Array<ArrayBuffer>, filename: string, path?: 
   const stage = await supabaseRequest("/rest/v1/rpc/stage_resume_preview", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ p_filename: filename, p_storage_path: storagePath, p_chunks: chunks }),
+    body: JSON.stringify({ p_filename: filename, p_storage_path: storagePath, p_chunks: preview.chunks }),
   });
   if (!stage.ok) throw new PreviewError("Could not save the preview. Try again.", 502);
   const { ingestionId, expectedActiveIngestionId } = await stage.json();
-  return { ingestionId, expectedActiveIngestionId, chunks };
+  return { ingestionId, expectedActiveIngestionId, ...preview };
 }
 
 export async function prepareUploadedResume(request: Request) {
