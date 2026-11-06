@@ -80,3 +80,13 @@ and approve an older resume to make it searchable. The chat connection uses the
 stream protocol, but holds answer text until a complete answer passes the
 local privacy check. This catches recognizable details split across provider
 events at the cost of waiting longer for the first visible text.
+
+### Instruction-like text in PDFs and chat
+
+Preparation rejects recognizable attempts to override or extract model
+instructions, including patterns split across extracted PDF lines. The same
+check applies to edited preview text and chat messages. If a legitimate
+document or question triggers the filter, remove quoted attack examples from
+the PDF or rephrase the question. An upload rejection leaves the active
+resume available. These rules cover common patterns and can miss paraphrases,
+encodings, and other languages.
