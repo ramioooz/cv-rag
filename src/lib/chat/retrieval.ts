@@ -1,4 +1,5 @@
 import { embedQuery } from "../ai/embeddings";
+import { redactResumeText } from "../resume/redaction";
 import { supabaseRequest } from "../supabase/server";
 
 export type RetrievedChunk = {
@@ -27,8 +28,8 @@ export async function retrieveResumeContext(
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<RetrievedChunk[]> {
   const minSimilarity = similarityThreshold();
-  const embedding = await embedQuery(question, signal);
-  const response = await supabaseRequest("/rest/v1/rpc/match_chunks", {
+  const embedding = await embedQuery(redactResumeText(question).text, signal);
+  const response = await supabaseRequest("/rest/v1/rpc/match_reviewed_chunks", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -44,5 +45,19 @@ export async function retrieveResumeContext(
   if (!Array.isArray(chunks) || chunks.length > maxMatches) {
     throw new Error("Resume retrieval returned an invalid result.");
   }
-  return chunks;
+  return chunks.map((chunk: RetrievedChunk) => {
+    const { section, page, slug } = chunk.metadata;
+    return {
+      id: chunk.id,
+      ingestion_id: chunk.ingestion_id,
+      chunk_index: chunk.chunk_index,
+      similarity: chunk.similarity,
+      content: redactResumeText(chunk.content).text,
+      metadata: {
+        ...(typeof section === "string" && { section: redactResumeText(section).text }),
+        ...(Number.isSafeInteger(page) && { page }),
+        ...(typeof slug === "string" && /^(?:[a-z]+-)*[a-z]+-\d+$/.test(slug) && { slug }),
+      },
+    };
+  });
 }
