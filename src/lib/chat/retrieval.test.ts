@@ -29,7 +29,7 @@ it("embeds the question and asks Supabase for up to five matching chunks", async
   await expect(retrieveResumeContext("What did you build?", { signal })).resolves.toEqual([chunk]);
   expect(embed).toHaveBeenCalledWith("What did you build?", signal);
   const [[url, options]] = send.mock.calls;
-  expect(new URL(url).pathname).toBe("/rest/v1/rpc/match_chunks");
+  expect(new URL(url).pathname).toBe("/rest/v1/rpc/match_reviewed_chunks");
   expect(options.signal).toBe(signal);
   expect(JSON.parse(options.body)).toEqual({
     p_query_embedding: vector,
@@ -55,4 +55,16 @@ it("rejects an invalid threshold before incurring embedding work", async () => {
 it("does not treat database failures as an empty retrieval result", async () => {
   send.mockResolvedValue(new Response("private database details", { status: 500 }));
   await expect(retrieveResumeContext("What did you build?")).rejects.toThrow("Resume retrieval is unavailable");
+});
+
+it("keeps private text out of query embedding and strips arbitrary diagnostic metadata", async () => {
+  send.mockResolvedValue(Response.json([{
+    id: "chunk-1", ingestion_id: "resume-1", chunk_index: 0, similarity: 0.9,
+    content: "Built APIs. alex@example.test",
+    metadata: { page: 1, section: "alex@example.test", slug: "skills-1", extra: "alex@example.test" },
+  }]));
+  const matches = await retrieveResumeContext("Is alex@example.test listed?");
+  expect(embed).toHaveBeenCalledWith("Is [redacted email] listed?", undefined);
+  expect(matches[0].metadata).toEqual({ page: 1, section: "[redacted email]", slug: "skills-1" });
+  expect(JSON.stringify(matches)).not.toContain("alex@example.test");
 });
