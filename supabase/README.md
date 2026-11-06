@@ -54,3 +54,18 @@ The preview migration provisions the private `resumes` bucket for PDFs up to
 The response includes the ingestion ID, the active resume ID at preparation
 time (or null), and the extracted chunks. Preparing a preview leaves the
 live resume in place and makes no embedding requests.
+
+### Resume privacy policy
+
+Preparation processes PDF text locally. It removes recognizable email
+addresses, phone numbers, street addresses, labeled birth dates, and
+personal identification numbers before creating preview chunks. It keeps
+professional names, roles, employers, skills, credentials, and employment
+or education dates. Chunk metadata is limited to the detected section, page
+number, and derived slug. The source PDF stays in private storage.
+
+Pattern matching can miss unfamiliar labels, non-English addresses, unusual
+obfuscation, and text split across PDF pages or columns. It can also flag
+professional text that resembles an identifier. Review the preview before
+publishing, and use a source PDF with private information removed whenever
+possible.
