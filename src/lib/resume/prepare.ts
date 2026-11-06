@@ -53,7 +53,7 @@ async function prepare(bytes: Uint8Array<ArrayBuffer>, filename: string, path?: 
     if (!upload.ok) throw new PreviewError("Could not save the PDF. Try again.", 502);
   }
 
-  const stage = await supabaseRequest("/rest/v1/rpc/stage_resume_preview", {
+  const stage = await supabaseRequest("/rest/v1/rpc/stage_redacted_resume_preview", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ p_filename: filename, p_storage_path: storagePath, p_chunks: preview.chunks }),
