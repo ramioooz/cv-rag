@@ -18,10 +18,11 @@ function validateEmbedding(vector: number[]): number[] {
   return vector;
 }
 
-export async function embedQuery(value: string): Promise<number[]> {
+export async function embedQuery(value: string, abortSignal?: AbortSignal): Promise<number[]> {
   const { embedding } = await embed({
     model: embeddingModel,
     value,
+    abortSignal,
     providerOptions: options("RETRIEVAL_QUERY"),
   });
   return validateEmbedding(embedding);
