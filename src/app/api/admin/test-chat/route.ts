@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { generateResumeAnswer } from "../../../../lib/chat/answer";
 import { ChatRequestError, parseChatRequest } from "../../../../lib/chat/request";
-import { retrieveResumeContext } from "../../../../lib/chat/retrieval";
+import { diagnoseResumeContext } from "../../../../lib/chat/retrieval";
 
 export const maxDuration = 30;
 
@@ -27,9 +27,9 @@ export async function POST(request: NextRequest) {
     const limit = optionalNumber(params, "limit", /^[1-5]$/);
     const { question, messages } = await parseChatRequest(request);
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
-    const chunks = await retrieveResumeContext(question, { threshold, limit, signal });
+    const { activeResumeId, chunks } = await diagnoseResumeContext(question, { threshold, limit, signal });
     const answer = await generateResumeAnswer(question, messages.slice(0, -1), chunks, signal);
-    return Response.json({ answer, chunks }, { headers });
+    return Response.json({ answer, chunks, activeResumeId }, { headers });
   } catch (error) {
     return Response.json(
       { error: error instanceof ChatRequestError ? error.message : "Test chat is temporarily unavailable. Try again." },
