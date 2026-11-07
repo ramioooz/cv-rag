@@ -41,7 +41,8 @@ async function match(question: string, rpc: string, { signal, threshold, limit =
   });
 
   if (!response.ok) throw new Error("Resume retrieval is unavailable.");
-  return response.json() as Promise<unknown>;
+  const result: unknown = await response.json();
+  return { result, embedding, threshold: minSimilarity, limit };
 }
 
 function safeMatches(chunks: unknown, limit = maxMatches): RetrievedChunk[] {
@@ -66,11 +67,12 @@ function safeMatches(chunks: unknown, limit = maxMatches): RetrievedChunk[] {
 }
 
 export async function retrieveResumeContext(question: string, options: MatchOptions = {}) {
-  return safeMatches(await match(question, "match_reviewed_chunks", options), options.limit);
+  const { result, embedding, threshold, limit } = await match(question, "match_reviewed_chunks", options);
+  return { chunks: safeMatches(result, limit), embedding, threshold, limit };
 }
 
 export async function diagnoseResumeContext(question: string, options: MatchOptions) {
-  const result = await match(question, "diagnose_reviewed_resume", options);
+  const { result } = await match(question, "diagnose_reviewed_resume", options);
   if (!result || typeof result !== "object" || !("activeResumeId" in result) || !("chunks" in result)
       || (result.activeResumeId !== null && typeof result.activeResumeId !== "string")) {
     throw new Error("Resume diagnostics returned an invalid result.");
