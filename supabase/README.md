@@ -148,3 +148,27 @@ about $0.0011, or $1.10 per 1,000 such hits. Actual savings depend on token use
 and eligible hit rate. The existing Gemini 2.5 Flash and Gemini Embedding 001
 models are retained. See [Google's model schedule](https://ai.google.dev/gemini-api/docs/deprecations?hl=en)
 and [pricing](https://ai.google.dev/gemini-api/docs/pricing).
+
+## Scheduled maintenance
+
+The deployment exposes `POST /api/keep-alive`. Set a separate
+`KEEP_ALIVE_SECRET` in its server environment. An authorized request performs
+database activity and deletes rate-limit records older than
+`RATE_LIMIT_RETENTION_DAYS` (default 7, whole days from 1 to 365). It returns
+the number of deleted records. Keep this secret separate from admin credentials.
+
+To enable the workflow in a fork, enable GitHub Actions in the fork and add
+these repository secrets under Settings → Secrets and variables → Actions:
+
+- `KEEP_ALIVE_URL` is the full HTTPS URL to `/api/keep-alive` on your deployment.
+- `KEEP_ALIVE_SECRET` is the same value configured on your deployment.
+
+Run **Supabase maintenance** from the Actions tab to check the configuration.
+The workflow skips when either secret is missing. It runs on the default
+branch on Mondays, Wednesdays, and Saturdays at 03:17 UTC.
+
+GitHub can delay or drop scheduled runs and can disable inactive schedules
+in public repositories. Treat this as periodic cleanup and database activity.
+Supabase may still pause Free projects when activity is low.
+[GitHub scheduling](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+· [Supabase project pausing](https://supabase.com/docs/guides/platform/free-project-pausing)
