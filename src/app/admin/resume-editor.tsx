@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 
 type Preview = {
   ingestionId: string;
@@ -20,6 +21,7 @@ async function checkedJson(response: Response) {
 }
 
 export default function ResumeEditor() {
+  const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [pending, setPending] = useState<"upload" | "publish" | null>(null);
   const [error, setError] = useState("");
@@ -44,6 +46,7 @@ export default function ResumeEditor() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not prepare the PDF.");
     } finally {
+      router.refresh();
       setPending(null);
     }
   }
@@ -67,6 +70,7 @@ export default function ResumeEditor() {
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Could not confirm publication.");
     } finally {
+      router.refresh();
       setPending(null);
     }
   }
