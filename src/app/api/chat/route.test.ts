@@ -26,7 +26,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", send.mockReset());
-  retrieve.mockReset().mockResolvedValue([]);
+  retrieve.mockReset().mockResolvedValue({ chunks: [], embedding: [], threshold: 0.65, limit: 5 });
   answer.mockReset().mockReturnValue(new Response("stream"));
 });
 
@@ -48,7 +48,7 @@ it("admits a valid request before retrieving context and streaming", async () =>
   });
   expect(options.body).not.toContain(ip);
   expect(send.mock.invocationCallOrder[0]).toBeLessThan(retrieve.mock.invocationCallOrder[0]);
-  expect(answer).toHaveBeenCalledWith("What did you build?", [], [], expect.any(AbortSignal));
+  expect(answer).toHaveBeenCalledWith("What did you build?", [], [], expect.any(AbortSignal), undefined);
 });
 
 it("returns 429 without retrieval or generation when the database denies admission", async () => {
