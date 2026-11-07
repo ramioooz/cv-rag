@@ -130,6 +130,17 @@ could limit retention further, while the version checks and capacity limit
 already cover correctness and growth. One thousand 768-dimensional float32
 vectors alone are about 2.93 MiB, before row, index, and answer overhead.
 
+The cache runs only when `SEMANTIC_CACHE_ENABLED=true`. Use
+`SEMANTIC_CACHE_MIN_SIMILARITY` to set the cosine floor (default 0.95) and
+`SEMANTIC_CACHE_CAPACITY` to set the global row limit (default 1,000).
+Keep reuse disabled in visitor environments until calibration is verified.
+Update the policy revision in `src/lib/chat/semantic-cache.ts` when redaction,
+security rules, or prompt construction changes.
+Run cache-enabled instances against a given database with the same cache
+policy and capacity. When changing either, disable the cache and drain
+in-flight requests from the old deployment before enabling the new settings.
+Lookups check the policy key, while writes remove rows from other policies.
+
 A hit saves a Gemini generation call. It still performs query embedding and
 resume retrieval to validate the evidence. At the published paid Gemini 2.5
 Flash text rates, a generation with 2,000 input and 200 output tokens costs
