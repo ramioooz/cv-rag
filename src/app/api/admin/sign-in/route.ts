@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { adminCookieOptions, isSameOrigin } from "../../../../lib/admin/access";
+import { adminCookieOptions, sameOriginUrl } from "../../../../lib/admin/access";
 import {
   createSession, passwordMatches, sessionCookie, sessionLifetime,
 } from "../../../../lib/admin/session";
@@ -9,8 +9,8 @@ function reject(message: string, status: number) {
 }
 
 export async function POST(request: Request) {
-  const url = new URL(request.url);
-  if (!isSameOrigin(request)) {
+  const url = sameOriginUrl(request);
+  if (!url) {
     return reject("Forbidden", 403);
   }
 
