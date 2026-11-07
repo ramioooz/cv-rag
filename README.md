@@ -45,5 +45,9 @@ a rate-limit bucket.
   `x-portfolio-client-ip`. Configure the proxy to overwrite that header with
   a single verified client address on every request and discard caller-supplied
   values. Chat admission fails closed if the trusted address is unavailable.
+  Set `APP_ORIGIN` to the public origin, including the scheme and any non-default
+  port. Admin forms, redirects, and cookie security use this origin when the
+  server's internal address differs from the public URL. Keep streaming enabled
+  at the proxy and turn off response buffering for chat.
 - **Local development.** Without a configured trusted header, requests share a
   development-only bucket. The hashing key is still required.
