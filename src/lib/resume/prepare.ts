@@ -32,39 +32,69 @@ function isStoragePath(path: string) {
     && path.split("/").every((part) => /^[a-z0-9][a-z0-9._ -]*$/i.test(part));
 }
 
-async function prepare(bytes: Uint8Array<ArrayBuffer>, filename: string, path?: string) {
-  if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
-    throw new PreviewError("The file is not a PDF.", 415);
-  }
-
-  let preview;
+export async function recordIngestionFailure(
+  ingestionId: string, phase: "preparation" | "publication", summary: string,
+) {
   try {
-    preview = await extractResumeChunks(path ? bytes : bytes.slice());
-  } catch (error) {
-    if (error instanceof UnsafeInstructionError) {
-      throw new PreviewError("The PDF contains text that looks like a model instruction. Review the source and upload a clean PDF.", 422);
-    }
-    throw new PreviewError("Could not extract resume text. Use an unlocked PDF with selectable text and at most 25 pages.", 422);
-  }
-
-  const storagePath = path ?? `${randomUUID()}.pdf`;
-  if (!path) {
-    const upload = await supabaseRequest(`/storage/v1/object/resumes/${storagePath}`, {
+    await supabaseRequest("/rest/v1/rpc/record_resume_ingestion_failure", {
       method: "POST",
-      headers: { "Content-Type": "application/pdf" },
-      body: bytes,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p_ingestion_id: ingestionId, p_phase: phase, p_error_summary: summary }),
+      signal: AbortSignal.timeout(3000),
     });
-    if (!upload.ok) throw new PreviewError("Could not save the PDF. Try again.", 502);
+  } catch {
+    // Preserve the original outcome if storage is temporarily unreachable.
   }
+}
 
-  const stage = await supabaseRequest("/rest/v1/rpc/stage_redacted_resume_preview", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ p_filename: filename, p_storage_path: storagePath, p_chunks: preview.chunks }),
-  });
-  if (!stage.ok) throw new PreviewError("Could not save the preview. Try again.", 502);
-  const { ingestionId, expectedActiveIngestionId } = await stage.json();
-  return { ingestionId, expectedActiveIngestionId, ...preview };
+async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: string, path?: string) {
+  const ingestionId = randomUUID();
+  const storagePath = path ?? `${ingestionId}.pdf`;
+  try {
+    const attempt = await supabaseRequest("/rest/v1/ingestion_attempts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ id: ingestionId, filename, storage_path: storagePath }),
+    });
+    if (!attempt.ok) throw new PreviewError("Could not start resume preparation. Try again.", 502);
+
+    const bytes = await load();
+    if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
+      throw new PreviewError("The file is not a PDF.", 415);
+    }
+
+    let preview;
+    try {
+      preview = await extractResumeChunks(path ? bytes : bytes.slice());
+    } catch (error) {
+      if (error instanceof UnsafeInstructionError) {
+        throw new PreviewError("The PDF contains text that looks like a model instruction. Review the source and upload a clean PDF.", 422);
+      }
+      throw new PreviewError("Could not extract resume text. Use an unlocked PDF with selectable text and at most 25 pages.", 422);
+    }
+
+    if (!path) {
+      const upload = await supabaseRequest(`/storage/v1/object/resumes/${storagePath}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/pdf" },
+        body: bytes,
+      });
+      if (!upload.ok) throw new PreviewError("Could not save the PDF. Try again.", 502);
+    }
+
+    const stage = await supabaseRequest("/rest/v1/rpc/complete_resume_preparation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p_ingestion_id: ingestionId, p_chunks: preview.chunks }),
+    });
+    if (!stage.ok) throw new PreviewError("Could not save the preview. Try again.", 502);
+    const { expectedActiveIngestionId } = await stage.json();
+    return { ingestionId, expectedActiveIngestionId, ...preview };
+  } catch (error) {
+    const summary = error instanceof PreviewError ? error.message : "Resume preparation is unavailable. Try again.";
+    await recordIngestionFailure(ingestionId, "preparation", summary);
+    throw error;
+  }
 }
 
 export async function prepareUploadedResume(request: Request) {
@@ -72,18 +102,22 @@ export async function prepareUploadedResume(request: Request) {
   if (!isPdfName(filename) || request.headers.get("content-type")?.split(";")[0] !== "application/pdf") {
     throw new PreviewError("Choose a PDF file.", 415);
   }
-  return prepare(await readLimitedBody(request), filename);
+  const bytes = await readLimitedBody(request);
+  return prepare(async () => bytes, filename);
 }
 
 export async function prepareStoredResume(path: string) {
   if (!isStoragePath(path)) throw new PreviewError("Provide a valid PDF path in the resumes bucket.", 400);
-  const encoded = path.split("/").map(encodeURIComponent).join("/");
-  const download = await supabaseRequest(`/storage/v1/object/authenticated/resumes/${encoded}`);
-  if (!download.ok) {
-    if (download.status === 404) throw new PreviewError("The PDF was not found in the resumes bucket.", 404);
-    throw new PreviewError("Could not read the PDF from storage.", 502);
-  }
-  return prepare(await readLimitedBody(download), path.split("/").at(-1)!, path);
+  const filename = path.split("/").at(-1)!;
+  return prepare(async () => {
+    const encoded = path.split("/").map(encodeURIComponent).join("/");
+    const download = await supabaseRequest(`/storage/v1/object/authenticated/resumes/${encoded}`);
+    if (!download.ok) {
+      if (download.status === 404) throw new PreviewError("The PDF was not found in the resumes bucket.", 404);
+      throw new PreviewError("Could not read the PDF from storage.", 502);
+    }
+    return readLimitedBody(download);
+  }, filename, path);
 }
 
 export async function previewResponse(operation: () => ReturnType<typeof prepare>) {
