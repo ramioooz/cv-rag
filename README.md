@@ -135,20 +135,49 @@ form for the complete review and publication workflow.
 
 ### Vercel
 
-1. Import the Git repository as a Next.js project and choose Node.js 22.x.
-   Set `main` as the production branch.
-2. Configure the server environment variables in Project Settings. Assign
-   values to the intended environment and use separate resources for previews.
-   Apply the migrations to the Supabase project for each configured environment.
-   Expose the Vercel system environment variables so the app can use
-   `VERCEL=1` and Vercel’s client-IP header.
-3. Deploy, sign in, and publish a reviewed resume. Verify retrieval in
-   **Test chat**. Set `PUBLIC_CHAT_ENABLED=true` when ready for visitor
-   traffic, then redeploy for the environment change to take effect.
-   Keep semantic cache reuse disabled until calibrated for your deployment.
+1. Put the code in a GitHub repository you own or can import. If you started
+   with a local clone, fork the source repository or push the clone to your
+   own GitHub repository. Set up your hosted Supabase database using
+   [Local setup](#local-setup), including the migration dry run and apply.
+2. Sign in to Vercel, select your team, and choose **Create New → Project**.
+   Under **Import Git Repository**, connect GitHub and select the repository.
+   For a private repository, grant the Vercel GitHub app access to that
+   repository in GitHub. Return to Vercel and click **Import**.
+3. On the project configuration screen, choose a project name, the **Next.js**
+   framework preset, and the repository root (`./`). Keep the default build
+   and output settings. Use Node.js 22.x and `main` as the production branch.
+   If those controls are absent during import, check the Node.js version and
+   production branch tracking in Project Settings after the project is created.
+4. Expand **Environment Variables** and use the names in the
+   [environment variable table](#local-setup). Add `SUPABASE_URL` and the
+   credentials `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`,
+   `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, and `IP_HASH_SALT`. Add
+   `KEEP_ALIVE_SECRET` if you plan to enable maintenance. Use the **Secret**
+   type for credentials and scope the hosted values to **Production**. Set
+   `PUBLIC_CHAT_ENABLED=false` and `SEMANTIC_CACHE_ENABLED=false` for the
+   first deployment. Configure preview values separately if you use previews.
+5. Click **Deploy**. After the build succeeds, open the deployment URL and
+   check the production branch, Node.js version, and environment settings.
+   Keep Vercel's system environment variables exposed so the app receives
+   `VERCEL=1` and uses Vercel's client-IP header. If you added or changed
+   environment variables in Project Settings, redeploy to use those values.
+6. Sign in at `/admin`, publish a reviewed resume, and verify retrieval in
+   **Test chat**. When you're ready for visitor traffic, set
+   `PUBLIC_CHAT_ENABLED=true`, redeploy, and run the
+   [release smoke checks](#release-smoke-checks). Enable cache reuse only
+   after calibrating it for your deployment.
 
+After GitHub is connected, a push to a feature branch normally triggers a
+Preview deployment. Merging a PR into the configured production branch
+triggers a Production deployment. Review the result in Vercel's
+**Deployments** tab. Apply new Supabase migrations separately using the dry
+run and push in [Local setup](#local-setup). The repository's GitHub Actions
+workflow calls the maintenance endpoint.
+
+[Vercel Git import](https://vercel.com/docs/git#deploying-a-git-repository) ·
 [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings) ·
-[Vercel environment variables](https://vercel.com/docs/environment-variables)
+[Vercel environment variables](https://vercel.com/docs/environment-variables) ·
+[Vercel Secret variables](https://vercel.com/changelog/environment-variables-now-use-config-and-secret-types)
 
 ### Docker and other Node hosts
 
