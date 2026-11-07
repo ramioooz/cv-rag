@@ -2,7 +2,8 @@ import { google, type GoogleEmbeddingModelOptions } from "@ai-sdk/google";
 import { embed, embedMany } from "ai";
 
 export const embeddingDimensions = 768;
-const embeddingModel = google.embedding("gemini-embedding-001");
+export const embeddingModelId = "gemini-embedding-001";
+const embeddingModel = google.embedding(embeddingModelId);
 
 function options(taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT") {
   return {

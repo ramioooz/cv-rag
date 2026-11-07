@@ -26,7 +26,9 @@ it("embeds the question and asks Supabase for up to five matching chunks", async
   };
   send.mockResolvedValue(Response.json([chunk]));
   const signal = new AbortController().signal;
-  await expect(retrieveResumeContext("What did you build?", { signal })).resolves.toEqual([chunk]);
+  await expect(retrieveResumeContext("What did you build?", { signal })).resolves.toEqual({
+    chunks: [chunk], embedding: vector, threshold: 0.65, limit: 5,
+  });
   expect(embed).toHaveBeenCalledWith("What did you build?", signal);
   const [[url, options]] = send.mock.calls;
   expect(new URL(url).pathname).toBe("/rest/v1/rpc/match_reviewed_chunks");
@@ -41,7 +43,7 @@ it("embeds the question and asks Supabase for up to five matching chunks", async
 it("uses the configured threshold and preserves an empty result", async () => {
   vi.stubEnv("RESUME_MIN_SIMILARITY", "0.82");
   send.mockResolvedValue(Response.json([]));
-  await expect(retrieveResumeContext("Unrelated question")).resolves.toEqual([]);
+  expect((await retrieveResumeContext("Unrelated question")).chunks).toEqual([]);
   expect(JSON.parse(send.mock.calls[0][1].body).p_min_similarity).toBe(0.82);
 });
 
@@ -63,7 +65,7 @@ it("keeps private text out of query embedding and strips arbitrary diagnostic me
     content: "Built APIs. alex@example.test",
     metadata: { page: 1, section: "alex@example.test", slug: "skills-1", extra: "alex@example.test" },
   }]));
-  const matches = await retrieveResumeContext("Is alex@example.test listed?");
+  const { chunks: matches } = await retrieveResumeContext("Is alex@example.test listed?");
   expect(embed).toHaveBeenCalledWith("Is [redacted email] listed?", undefined);
   expect(matches[0].metadata).toEqual({ page: 1, section: "[redacted email]", slug: "skills-1" });
   expect(JSON.stringify(matches)).not.toContain("alex@example.test");
