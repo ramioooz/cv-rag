@@ -109,3 +109,97 @@ a rate-limit bucket.
   at the proxy and turn off response buffering for chat.
 - **Local development.** Without a configured trusted header, requests share a
   development-only bucket. The hashing key is still required.
+
+## Admin workflows
+
+1. Open `/admin` and sign in with `ADMIN_SECRET`.
+2. Choose **Resume PDF** and select **Prepare preview**. Use a PDF with
+   selectable text, up to 4 MiB and 25 pages.
+3. Review every extracted chunk, correct text, and remove remaining private
+   details. Select **Approve reviewed text and publish**. Publication replaces
+   the active resume only after the reviewed chunks and their embeddings are
+   ready. A failed publication leaves the active resume available.
+4. Use **Test chat** to inspect answers, retrieved chunks, and similarity
+   scores. Adjust the optional threshold or limit to diagnose retrieval.
+5. Check **Ingestion history** for the active resume and recent attempts.
+   Restoring earlier content requires preparing and publishing its PDF again.
+   Sign out when finished.
+
+For an existing object in the private `resumes` bucket, the optional
+`POST /api/ingest` accepts the `x-admin-secret` header and a JSON body such as
+`{"path":"imports/resume.pdf"}`. It prepares a preview. Use the admin upload
+form for the complete review and publication workflow.
+[Direct ingestion and privacy rules](supabase/README.md#prepare-a-resume-preview-from-private-storage)
+
+## Deployment
+
+### Vercel
+
+1. Import the Git repository as a Next.js project and choose Node.js 22.x.
+   Set `main` as the production branch.
+2. Configure the server environment variables in Project Settings. Assign
+   values to the intended environment and use separate resources for previews.
+   Apply the migrations to the Supabase project for each configured environment.
+   Expose the Vercel system environment variables so the app can use
+   `VERCEL=1` and Vercel’s client-IP header.
+3. Deploy, sign in, and publish a reviewed resume. Verify retrieval in
+   **Test chat**. Set `PUBLIC_CHAT_ENABLED=true` when ready for visitor
+   traffic, then redeploy for the environment change to take effect.
+   Keep semantic cache reuse disabled until calibrated for your deployment.
+
+[Vercel project settings](https://vercel.com/docs/project-configuration/project-settings) ·
+[Vercel environment variables](https://vercel.com/docs/environment-variables)
+
+### Docker and other Node hosts
+
+Build the image and pass the server configuration at runtime. This example
+puts the container on a Docker network that a trusted reverse proxy can join.
+
+```sh
+docker network create portfolio
+docker build -t portfolio-rag .
+docker run -d --name portfolio-rag --network portfolio \
+  --env-file .env.local portfolio-rag
+```
+
+Point the proxy to `http://portfolio-rag:3000` on the private network.
+Configure TLS, set `APP_ORIGIN` to the public origin, overwrite the trusted
+client-IP header, and allow streaming responses as described above. A plain
+Node deployment uses `npm ci`, `npm run build`, and `npm start` with the same
+runtime variables and proxy settings.
+[Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)
+
+### Scheduled maintenance
+
+Enable GitHub Actions in your fork and set the repository secrets
+`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET`. Use your deployment’s full HTTPS
+maintenance endpoint and its configured maintenance secret. Run **Supabase
+maintenance** manually to check the setup. Confirm the step log says
+`Maintenance completed.`
+[Schedule and retention settings](supabase/README.md#scheduled-maintenance)
+
+## Release smoke checks
+
+Use a synthetic resume and the intended deployment configuration.
+
+- Open the portfolio pages. Check that `/admin` redirects before sign-in.
+- Sign in, upload a PDF, verify the preview removes recognizable private
+  details, publish, and check history and **Test chat**. Sign out and confirm
+  protected requests require a session again.
+- Ask a supported question and an unsupported question in visitor chat.
+  Check that the grounded answer and fallback render over the stream.
+- Submit a question over 500 characters and verify rejection. From one
+  verified client IP, send 10 valid requests within a minute and expect
+  HTTP 429 on request 11.
+- Cause a failed preparation or publication and confirm the previous active
+  resume remains searchable. Verify maintenance with a manual workflow run.
+
+## Limitations
+
+Text extraction requires a text layer. Automatic redaction and instruction
+detection cover recognizable patterns and can miss unfamiliar forms. Review
+the source and preview before publication. Visitor answers are held until the
+complete text passes the safety check, then sent over the chat stream.
+
+Source citations, conversational query rewriting, voice, visitor logging,
+resume rollback, and a usage dashboard are deferred.
