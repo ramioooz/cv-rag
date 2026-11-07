@@ -26,7 +26,7 @@ jobs:
             echo "Maintenance requires an HTTPS URL ending in /api/keep-alive."
             exit 1
           fi
-          if ! status=$(curl --disable --silent --output /dev/null --write-out '%{http_code}' \
+          if ! status=$(curl --disable --globoff --silent --output /dev/null --write-out '%{http_code}' \
               --proto '=https' --max-time 20 --request POST \
               --header "Authorization: Bearer $KEEP_ALIVE_SECRET" --url "$KEEP_ALIVE_URL"); then
             echo "Could not reach the maintenance endpoint."
