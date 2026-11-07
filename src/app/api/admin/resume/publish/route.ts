@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../../lib/admin/access";
 import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
-import { PreviewError, readLimitedBody } from "../../../../../lib/resume/prepare";
+import { PreviewError, readLimitedBody, recordIngestionFailure } from "../../../../../lib/resume/prepare";
 import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
@@ -10,6 +10,7 @@ export const maxDuration = 60;
 
 const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const staleMessage = "This preview is out of date or unavailable. Prepare the PDF again.";
+const publicationError = "Could not confirm publication. Try again to check its status.";
 const headers = { "Cache-Control": "no-store" };
 
 function rpc(name: string, body: object, signal: AbortSignal) {
@@ -25,6 +26,7 @@ export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
 
+  let attemptedPublication: string | undefined;
   try {
     const bytes = await readLimitedBody(request, 512 * 1024);
     let input: { ingestionId?: unknown; contents?: unknown } | null;
@@ -51,7 +53,8 @@ export async function POST(request: NextRequest) {
       throw new PreviewError("Remove text that looks like a model instruction before publishing.", 400);
     }
 
-    const params = { p_ingestion_id: input.ingestionId, p_contents: contents };
+    attemptedPublication = input.ingestionId;
+    const params = { p_ingestion_id: attemptedPublication, p_contents: contents };
     const signal = AbortSignal.timeout(50_000);
     const preview = await rpc("read_reviewed_resume", params, signal);
     if (preview.status === 409) throw new PreviewError(staleMessage, 409);
@@ -70,11 +73,13 @@ export async function POST(request: NextRequest) {
 
     const publication = await rpc("publish_reviewed_resume", { ...params, p_embeddings: embeddings }, signal);
     if (publication.status === 409) throw new PreviewError(staleMessage, 409);
-    if (!publication.ok) throw new PreviewError("Could not confirm publication. Try again to check its status.", 502);
+    if (!publication.ok) throw new PreviewError(publicationError, 502);
     return Response.json({ chunkCount: await publication.json() }, { headers });
   } catch (error) {
+    const message = error instanceof PreviewError ? error.message : publicationError;
+    if (attemptedPublication) await recordIngestionFailure(attemptedPublication, "publication", message);
     return Response.json(
-      { error: error instanceof PreviewError ? error.message : "Could not confirm publication. Try again to check its status." },
+      { error: message },
       { status: error instanceof PreviewError ? error.status : 503, headers },
     );
   }

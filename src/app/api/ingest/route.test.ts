@@ -11,7 +11,6 @@ vi.mock("../../../lib/resume/pdf", () => ({
   },
 }));
 
-const attemptId = "11111111-1111-4111-8111-111111111111";
 const send = vi.fn();
 
 function request(path: string, secret = "test-admin-secret") {
@@ -47,26 +46,35 @@ it.each(["../resume.pdf", "x/%2e%2e/resume.pdf", "/resume.pdf", "resume.txt"])(
 
 it("prepares a private object and returns its preview without publishing", async () => {
   send
+    .mockResolvedValueOnce(new Response(null, { status: 201 }))
     .mockResolvedValueOnce(new Response("%PDF-1.4", { headers: { "Content-Type": "application/pdf" } }))
-    .mockResolvedValueOnce(Response.json({ ingestionId: attemptId, expectedActiveIngestionId: null }));
+    .mockResolvedValueOnce(Response.json({ expectedActiveIngestionId: null }));
   const result = await POST(request("imports/resume.pdf"));
   expect(result.status).toBe(201);
+  const attempt = JSON.parse(send.mock.calls[0][1].body);
+  expect(attempt).toMatchObject({ filename: "resume.pdf", storage_path: "imports/resume.pdf" });
   expect(await result.json()).toEqual({
-    ingestionId: attemptId,
+    ingestionId: attempt.id,
     expectedActiveIngestionId: null,
     redactions: [],
     chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }],
   });
   expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
+    "/rest/v1/ingestion_attempts",
     "/storage/v1/object/authenticated/resumes/imports/resume.pdf",
-    "/rest/v1/rpc/stage_redacted_resume_preview",
+    "/rest/v1/rpc/complete_resume_preparation",
   ]);
+  expect(JSON.parse(send.mock.calls[2][1].body).p_ingestion_id).toBe(attempt.id);
 });
 
 it("rejects non-PDF bytes before writing a preview", async () => {
-  send.mockResolvedValueOnce(new Response("not a PDF", { headers: { "Content-Type": "application/pdf" } }));
+  send
+    .mockResolvedValueOnce(new Response(null, { status: 201 }))
+    .mockResolvedValueOnce(new Response("not a PDF", { headers: { "Content-Type": "application/pdf" } }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
   expect((await POST(request("resume.pdf"))).status).toBe(415);
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(new URL(send.mock.calls[2][0]).pathname).toBe("/rest/v1/rpc/record_resume_ingestion_failure");
+  expect(JSON.parse(send.mock.calls[2][1].body).p_phase).toBe("preparation");
 });
 
 function uploadRequest(origin: string, body: string | Uint8Array<ArrayBuffer>) {
@@ -96,12 +104,13 @@ it("rejects an oversized upload before contacting storage", async () => {
 
 it("uploads the original PDF bytes even when the parser transfers its input", async () => {
   send
+    .mockResolvedValueOnce(new Response(null, { status: 201 }))
     .mockImplementationOnce(async (_url, init) => {
       expect(new TextDecoder().decode(init.body)).toBe("%PDF-1.4");
       expect(new URL(_url).pathname).toMatch(/^\/storage\/v1\/object\/resumes\/[a-f0-9-]+\.pdf$/);
       return Response.json({});
     })
-    .mockResolvedValueOnce(Response.json({ ingestionId: attemptId, expectedActiveIngestionId: null }));
+    .mockResolvedValueOnce(Response.json({ expectedActiveIngestionId: null }));
   expect((await upload(uploadRequest("https://portfolio.test", "%PDF-1.4"))).status).toBe(201);
 });
 
@@ -125,9 +134,13 @@ it("rejects the wrong upload media type even when the file has a PDF name", asyn
 });
 
 it("reports a storage failure without trying to stage a preview", async () => {
-  send.mockResolvedValueOnce(new Response("private storage details", { status: 500 }));
+  send
+    .mockResolvedValueOnce(new Response(null, { status: 201 }))
+    .mockResolvedValueOnce(new Response("private storage details", { status: 500 }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
   const result = await upload(uploadRequest("https://portfolio.test", "%PDF-1.4"));
   expect(result.status).toBe(502);
   expect(await result.json()).toEqual({ error: "Could not save the PDF. Try again." });
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(send.mock.calls.map(([url]) => new URL(url).pathname)).not.toContain("/rest/v1/rpc/complete_resume_preparation");
+  expect(send.mock.calls[2][1].body).not.toContain("private storage details");
 });
