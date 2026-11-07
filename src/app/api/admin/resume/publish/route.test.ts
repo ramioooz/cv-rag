@@ -69,7 +69,11 @@ it("leaves publication untouched when embedding fails", async () => {
   const result = await POST(request());
   expect(result.status).toBe(502);
   expect(await result.text()).not.toContain("private provider details");
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledTimes(2);
+  const [url, options] = send.mock.calls[1];
+  expect(new URL(url).pathname).toBe("/rest/v1/rpc/record_resume_ingestion_failure");
+  expect(JSON.parse(options.body)).toMatchObject({ p_ingestion_id: id, p_phase: "publication" });
+  expect(options.body).not.toContain("private provider details");
 });
 
 it("reports a conflict if a different resume was published during embedding", async () => {
@@ -93,7 +97,7 @@ it("requires a session even for a same-origin request", async () => {
 it("rejects a stale preview before requesting embeddings", async () => {
   send.mockResolvedValueOnce(new Response(null, { status: 409 }));
   expect((await POST(request())).status).toBe(409);
-  expect(send).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledTimes(2);
   expect(embed).not.toHaveBeenCalled();
 });
 
