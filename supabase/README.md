@@ -1,7 +1,8 @@
 # Supabase database setup
 
-Use a Supabase Cloud development project to apply and verify the database
-migrations in this repository. In the Supabase dashboard, enable the Data API
+Start with [local Supabase](../README.md#local-setup) to verify the migrations
+and test uploads against a disposable database. Once local checks pass, apply
+the migrations to the intended hosted project. In its dashboard, enable the Data API
 and automatic row-level security (RLS), and turn off automatic exposure of new
 tables.
 
@@ -9,7 +10,7 @@ Run the following Supabase CLI v3 commands from the repository root. This reposi
 `supabase/config.toml`, so the CLI is already initialized. Run
 `npx supabase@3 init` only when setting up a repository without that file.
 
-1. Sign in and link your development project. Replace `YOUR_PROJECT_REF` with
+1. Sign in and link your hosted project. Replace `YOUR_PROJECT_REF` with
    the reference from your project's dashboard URL.
 
    ```sh
