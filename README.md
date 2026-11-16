@@ -16,31 +16,19 @@ npm ci
 cp .env.example .env.local
 ```
 
-Create a Supabase project. Enable the Data API and automatic row-level
-security, and turn off automatic exposure of new tables. Copy the project
-URL and a backend secret key from the project’s Connect dialog or API Keys
-settings. Use the `sb_secret_` key for `SUPABASE_SERVICE_ROLE_KEY`. Keep it
-on the server. [Supabase project setup](https://supabase.com/docs/guides/getting-started) ·
-[Supabase API keys](https://supabase.com/docs/guides/api/api-keys)
-
-Use Supabase CLI v3 to link the checkout and apply the checked-in migrations
-in order. Replace `YOUR_PROJECT_REF` with the reference for your own project.
-Check the project and branch shown by the dry run before applying the migration
-list. The migrations provision the private `resumes` bucket for PDFs up to
-4 MiB. The admin upload form writes to this bucket.
+Start Docker and run these commands from the repository root. The first
+start downloads any missing images, starts the local Supabase containers,
+and applies the checked-in migrations to the local database.
 
 ```sh
-npx supabase@3 login
-npx supabase@3 link --project-ref YOUR_PROJECT_REF
-npx supabase@3 db push --remote --dry-run
-npx supabase@3 db push --remote
-npx supabase@3 migration list --remote
+npx supabase@3 start
+npx supabase@3 status
 ```
 
-For a disposable local database, run `npx supabase@3 start` with Docker running.
-The CLI applies the migrations automatically. Use the local API URL and secret
-key for `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`. Keep local keys and
-data separate from hosted settings.
+In `.env.local`, set `SUPABASE_URL` to the local API URL shown in the CLI output
+(normally `http://127.0.0.1:54321`). Set `SUPABASE_SERVICE_ROLE_KEY` to the local
+server secret key shown there. The migrations create a private `resumes` bucket
+for PDF uploads up to 4 MiB. Use synthetic resumes in this local database.
 [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started)
 
 Create a Gemini API key in Google AI Studio for `GOOGLE_GENERATIVE_AI_API_KEY`.
@@ -74,6 +62,12 @@ Run `npm run dev` and open [localhost:3000](http://localhost:3000).
 The portfolio pages can render before you configure providers. The admin and
 chat APIs require the corresponding server settings. See the
 [Supabase guide](supabase/README.md) for privacy rules and database operations.
+
+Before deploying, run the quality checks below and verify the full local flow.
+Sign in at `/admin`, upload and review a synthetic resume, publish it, and
+verify a grounded answer and an unsupported question in **Test chat**. Use
+the local database for failure and resume replacement checks. When you're done,
+run `npx supabase@3 stop` to stop the containers.
 
 ## Quality checks
 
@@ -133,12 +127,33 @@ form for the complete review and publication workflow.
 
 ## Deployment
 
+### Hosted Supabase
+
+After local verification, prepare the Supabase project the deployment will use.
+Enable the Data API and automatic row-level security, and turn off automatic
+exposure of new tables. Copy the hosted project URL and backend `sb_secret_` key
+from its Connect dialog or API Keys settings into the deployment environment.
+Keep the local database URL and key in `.env.local`.
+[Supabase project setup](https://supabase.com/docs/guides/getting-started) ·
+[Supabase API keys](https://supabase.com/docs/guides/api/api-keys)
+
+Replace `YOUR_PROJECT_REF` with the hosted project reference. Verify the
+project, branch, and pending migration list in the dry run before applying it.
+
+```sh
+npx supabase@3 login
+npx supabase@3 link --project-ref YOUR_PROJECT_REF
+npx supabase@3 db push --remote --dry-run
+npx supabase@3 db push --remote
+npx supabase@3 migration list --remote
+```
+
 ### Vercel
 
 1. Put the code in a GitHub repository you own or can import. If you started
    with a local clone, fork the source repository or push the clone to your
-   own GitHub repository. Set up your hosted Supabase database using
-   [Local setup](#local-setup), including the migration dry run and apply.
+   own GitHub repository. Complete [local verification](#local-setup) and the
+   [hosted migration steps](#hosted-supabase) before deploying.
 2. Sign in to Vercel, select your team, and choose **Create New → Project**.
    Under **Import Git Repository**, connect GitHub and select the repository.
    For a private repository, grant the Vercel GitHub app access to that
@@ -171,7 +186,7 @@ After GitHub is connected, a push to a feature branch normally triggers a
 Preview deployment. Merging a PR into the configured production branch
 triggers a Production deployment. Review the result in Vercel's
 **Deployments** tab. Apply new Supabase migrations separately using the dry
-run and push in [Local setup](#local-setup). The repository's GitHub Actions
+run and push in [Hosted Supabase](#hosted-supabase). The repository's GitHub Actions
 workflow calls the maintenance endpoint.
 
 [Vercel Git import](https://vercel.com/docs/git#deploying-a-git-repository) ·
@@ -209,7 +224,9 @@ maintenance** manually to check the setup. Confirm the step log says
 
 ## Release smoke checks
 
-Use a synthetic resume and the intended deployment configuration.
+Run the upload, replacement, and failure checks below locally with synthetic
+resumes first. On the live deployment, check the public pages, admin access,
+and retrieval against the approved resume.
 
 - Open the portfolio pages. Check that `/admin` redirects before sign-in.
 - Sign in, upload a PDF, verify the preview removes recognizable private
