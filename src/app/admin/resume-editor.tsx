@@ -75,41 +75,42 @@ export default function ResumeEditor() {
     }
   }
 
-  const buttonStyle = "rounded border px-3 py-2 font-medium disabled:opacity-50";
+  const buttonStyle = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50";
 
   return (
-    <section className="space-y-4" aria-label="Resume upload and publication">
+    <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="resume-upload-title">
+      <h2 id="resume-upload-title" className="text-xl font-semibold text-amber-200">Resume upload</h2>
       <form onSubmit={prepare} className="space-y-3">
         <label htmlFor="resume" className="block font-medium">Resume PDF</label>
         <input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required
-          disabled={pending !== null} className="block max-w-full file:mr-3 file:rounded file:border file:px-3 file:py-2" />
-        <p className="text-sm">Up to 4 MiB and 25 pages. Use a PDF with selectable text.</p>
+          disabled={pending !== null} className="block w-full min-w-0 rounded-lg text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
+        <p className="text-sm text-stone-300">Up to 4 MiB and 25 pages. Use a PDF with selectable text.</p>
         <button className={buttonStyle} disabled={pending !== null}>Prepare preview</button>
       </form>
       {pending && <p role="status">{pending === "upload" ? "Preparing preview…" : "Publishing resume…"}</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="text-red-300">{error}</p>}
       {published !== null && <p role="status">Resume published with {published} {published === 1 ? "chunk" : "chunks"}.</p>}
       {preview && (
-        <section aria-labelledby="resume-preview-title" className="space-y-3">
-          <h2 id="resume-preview-title" className="text-xl font-semibold">
+        <section aria-labelledby="resume-preview-title" className="space-y-3 border-t border-stone-700 pt-4">
+          <h3 id="resume-preview-title" className="text-lg font-semibold">
             Preview ({preview.chunks.length} {preview.chunks.length === 1 ? "chunk" : "chunks"})
-          </h2>
+          </h3>
           <p>Review every chunk and remove any remaining private information before publishing.</p>
-          <p className="text-sm">
+          <p className="text-sm text-stone-300">
             {preview.redactions.length
               ? `Automatically redacted: ${preview.redactions.join(", ")}.`
               : "No recognizable private details were flagged automatically."}
           </p>
           <ol className="space-y-3">
             {preview.chunks.map(({ content, metadata }, index) => (
-              <li key={metadata.slug} className="rounded border p-3">
+              <li key={metadata.slug} className="rounded-lg border border-stone-700 p-3">
                 <label htmlFor={`chunk-${index}`} className="font-medium">
                   Chunk {index + 1} · {metadata.section || "Resume"} · Page {metadata.page}
                 </label>
                 <textarea
                   id={`chunk-${index}`}
                   rows={5}
-                  className="mt-2 block w-full rounded border p-2 text-sm"
+                  className="mt-2 block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
                   value={content}
                   disabled={pending !== null}
                   onChange={(event) => {

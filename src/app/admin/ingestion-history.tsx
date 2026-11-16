@@ -38,9 +38,9 @@ export default async function IngestionHistory() {
   const history = await readHistory();
 
   return (
-    <section aria-labelledby="ingestion-history-title" className="space-y-3">
-      <h2 id="ingestion-history-title" className="text-xl font-semibold">Ingestion history</h2>
-      <p className="text-sm">History records outcomes. Restoring an earlier resume requires preparing and publishing its PDF again.</p>
+    <section aria-labelledby="ingestion-history-title" className="space-y-3 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
+      <h2 id="ingestion-history-title" className="text-xl font-semibold text-amber-200">Ingestion history</h2>
+      <p className="text-sm text-stone-300">History records outcomes. Restoring an earlier resume requires preparing and publishing its PDF again.</p>
       {history ? (
         <>
           <p className="break-words">
@@ -57,7 +57,7 @@ export default async function IngestionHistory() {
               <h3 className="font-medium">Recent attempts, newest first</h3>
               <ol className="space-y-2">
                 {history.attempts.map((attempt, index) => (
-                  <li key={attempt.id} className="space-y-1 break-words rounded border p-3 text-sm">
+                  <li key={attempt.id} className="space-y-1 break-words rounded-lg border border-stone-700 bg-stone-950 p-3 text-sm">
                     <p className="font-medium">{attempt.filename}{index === 0 && " · Latest attempt"}</p>
                     <p>
                       {attempt.publication_failed_at ? "Publication failed" : labels[attempt.status]}
