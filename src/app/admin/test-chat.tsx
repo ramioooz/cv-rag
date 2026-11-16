@@ -13,7 +13,7 @@ type Result = {
   }[];
 };
 
-const fieldClass = "block w-full rounded border p-2";
+const fieldClass = "mt-1 block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
 
 export default function TestChat() {
   const [question, setQuestion] = useState("");
@@ -57,9 +57,9 @@ export default function TestChat() {
   }
 
   return (
-    <section aria-labelledby="test-chat-title" className="space-y-4 border-t pt-6">
-      <h2 id="test-chat-title" className="text-xl font-semibold">Test chat</h2>
-      <p className="text-sm">Leave retrieval settings blank to use visitor defaults. Changes apply only to this test.</p>
+    <section aria-labelledby="test-chat-title" className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
+      <h2 id="test-chat-title" className="text-xl font-semibold text-amber-200">Test chat</h2>
+      <p className="text-sm text-stone-300">Leave retrieval settings blank to use visitor defaults. Changes apply only to this test.</p>
       <form onSubmit={test}>
         <fieldset disabled={pending} className="space-y-3 disabled:opacity-60">
           <label className="block">
@@ -76,11 +76,11 @@ export default function TestChat() {
               <input name="limit" type="number" min="1" max="5" step="1" className={fieldClass} />
             </label>
           </div>
-          <button className="rounded border px-3 py-2 font-medium">Run test</button>
+          <button className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Run test</button>
         </fieldset>
       </form>
       {pending && <p role="status">Checking the active resume…</p>}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert" className="text-red-300">{error}</p>}
       {result && (
         <div className="space-y-3" aria-live="polite">
           <p className="wrap-anywhere text-sm">Active resume: {result.activeResumeId ?? "No reviewed resume published"}</p>
@@ -90,7 +90,7 @@ export default function TestChat() {
           {result.chunks.length ? (
             <ol className="space-y-3">
               {result.chunks.map(({ id, content, similarity, metadata }, index) => (
-                <li key={id} className="rounded border p-3">
+                <li key={id} className="rounded-lg border border-stone-700 bg-stone-950 p-3">
                   <h4 className="font-medium">
                     Chunk {index + 1} · {metadata.section ?? "Resume"}
                     {metadata.page !== undefined && ` · Page ${metadata.page}`}
