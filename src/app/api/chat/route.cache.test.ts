@@ -47,7 +47,7 @@ function mockServices(initialAnswer: string | null, finishReason = "STOP") {
       case "store_semantic_answer":
         savedAnswer = JSON.parse(String(options?.body)).p_answer;
         return Response.json(true);
-      case "gemini-2.5-flash:streamGenerateContent": {
+      case "gemini-3.1-flash-lite:streamGenerateContent": {
         const event = { candidates: [{ content: { role: "model", parts: [{ text: chunk.content }] }, finishReason }] };
         return new Response(`data: ${JSON.stringify(event)}\n\n`, {
           headers: { "Content-Type": "text/event-stream" },

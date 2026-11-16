@@ -32,7 +32,7 @@ for PDF uploads up to 4 MiB. Use synthetic resumes in this local database.
 [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started)
 
 Create a Gemini API key in Google AI Studio for `GOOGLE_GENERATIVE_AI_API_KEY`.
-The app uses `gemini-2.5-flash` for answers and `gemini-embedding-001` for
+The app uses `gemini-3.1-flash-lite` for answers and `gemini-embedding-001` for
 768-dimensional embeddings. [Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key)
 
 Fill in the applicable values in `.env.local`. Generate a different random

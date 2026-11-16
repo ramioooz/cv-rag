@@ -81,9 +81,12 @@ export default function TestChat() {
       </form>
       {pending && <p role="status">Checking the active resume…</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
-      {result && (
+      {result?.activeResumeId === null && (
+        <p role="status">Approve and publish a résumé before running Test chat.</p>
+      )}
+      {result?.activeResumeId && (
         <div className="space-y-3" aria-live="polite">
-          <p className="wrap-anywhere text-sm">Active resume: {result.activeResumeId ?? "No reviewed resume published"}</p>
+          <p className="wrap-anywhere text-sm">Active resume: {result.activeResumeId}</p>
           <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question</strong> {question}</p>
           <p className="whitespace-pre-wrap wrap-anywhere"><strong>Answer</strong> {result.answer}</p>
           <h3 className="font-semibold">Retrieved chunks ({result.chunks.length})</h3>
