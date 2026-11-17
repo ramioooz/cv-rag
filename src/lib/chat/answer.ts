@@ -6,7 +6,7 @@ import type { RetrievedChunk } from "./retrieval";
 import type { SemanticAnswerCache } from "./semantic-cache";
 
 export const noResumeAnswer = "I don't have that information.";
-export const chatModelId = "gemini-2.5-flash";
+export const chatModelId = "gemini-3.1-flash-lite";
 const answerError = "Could not generate an answer. Try again.";
 const headers = { "Cache-Control": "no-store" };
 const instructionLines = [
@@ -46,7 +46,7 @@ export async function generateResumeAnswer(
     maxRetries: 0,
     abortSignal: signal,
     providerOptions: {
-      google: { thinkingConfig: { thinkingBudget: 0, includeThoughts: false } } satisfies GoogleLanguageModelOptions,
+      google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions,
     },
     onError: () => {},
   });

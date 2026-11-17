@@ -142,12 +142,10 @@ policy and capacity. When changing either, disable the cache and drain
 in-flight requests from the old deployment before enabling the new settings.
 Lookups check the policy key, while writes remove rows from other policies.
 
-A hit saves a Gemini generation call. It still performs query embedding and
-resume retrieval to validate the evidence. At the published paid Gemini 2.5
-Flash text rates, a generation with 2,000 input and 200 output tokens costs
-about $0.0011, or $1.10 per 1,000 such hits. Actual savings depend on token use
-and eligible hit rate. The existing Gemini 2.5 Flash and Gemini Embedding 001
-models are retained. See [Google's model schedule](https://ai.google.dev/gemini-api/docs/deprecations?hl=en)
+A hit saves a generation call. It still performs query embedding and
+resume retrieval to validate the evidence. Savings depend on token use,
+model pricing, and the eligible hit rate. See
+[Google's model schedule](https://ai.google.dev/gemini-api/docs/deprecations?hl=en)
 and [pricing](https://ai.google.dev/gemini-api/docs/pricing).
 
 ## Scheduled maintenance
