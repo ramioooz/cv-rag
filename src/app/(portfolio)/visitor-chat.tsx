@@ -96,7 +96,10 @@ function QuestionSuggestions({ label, questions, onSelect }: {
   );
 }
 
-export default function VisitorChat({ topics = [] }: { topics?: readonly SuggestionTopic[] }) {
+export default function VisitorChat({ topics = [], displayName }: {
+  topics?: readonly SuggestionTopic[];
+  displayName?: string;
+}) {
   const [input, setInput] = useState("");
   const questionInput = useRef<HTMLInputElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
@@ -107,7 +110,7 @@ export default function VisitorChat({ topics = [] }: { topics?: readonly Suggest
   const waiting = busy && (latest?.role !== "assistant" || !messageText(latest).trim());
   const latestAnswer = latest?.role === "assistant" ? messageText(latest).trim() : "";
   const followUps = status === "ready" && !error && latestAnswer
-    ? followUpQuestions(topics, messages.filter(({ role }) => role === "user").map(messageText), latestAnswer)
+    ? followUpQuestions(topics, messages.filter(({ role }) => role === "user").map(messageText), latestAnswer, displayName)
     : [];
 
   const scrollToLatest = useCallback(() => {
@@ -163,7 +166,7 @@ export default function VisitorChat({ topics = [] }: { topics?: readonly Suggest
       {waiting && <p role="status" className="mt-3 text-sm text-stone-300">Thinking…</p>}
       {error && <p role="alert" className="mt-3 text-sm text-amber-200">{errorText(error)}</p>}
       {status === "ready" && messages.length === 0 && (
-        <QuestionSuggestions label="Starter questions" questions={starterQuestions(topics)} onSelect={selectQuestion} />
+        <QuestionSuggestions label="Starter questions" questions={starterQuestions(topics, displayName)} onSelect={selectQuestion} />
       )}
       <form onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
