@@ -1,0 +1,113 @@
+import "server-only";
+import { redactResumeText } from "../resume/redaction";
+import { supabaseRequest } from "../supabase/server";
+
+export type PortfolioProfile = {
+  name: string;
+  title?: string;
+  summary?: string;
+  experience: { role: string; organization?: string; period?: string; summary?: string }[];
+  projects: { name: string; description?: string; url?: string }[];
+  skills: string[];
+  contact?: { email?: string; url?: string };
+};
+
+export type ActivePortfolioProfile =
+  | { status: "no_resume"; activeResumeId: null; profile: null }
+  | { status: "profile_pending"; activeResumeId: string; profile: null }
+  | { status: "published"; activeResumeId: string; profile: PortfolioProfile };
+
+function hasOnlyFields(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value)
+    && Object.keys(value).every((key) => fields.includes(key)));
+}
+
+function isPublicText(value: unknown, limit: number): value is string {
+  return typeof value === "string" && value.length <= limit && Boolean(value.trim())
+    && !value.includes("\0") && redactResumeText(value).categories.length === 0;
+}
+
+function isOptionalText(value: unknown, limit: number) {
+  return value === undefined || isPublicText(value, limit);
+}
+
+function isOptionalUrl(value: unknown) {
+  if (value === undefined) return true;
+  if (typeof value !== "string" || !/^https:\/\//i.test(value) || value.length > 2048
+    || /[\s\p{Cc}]/u.test(value)) return false;
+  const url = URL.parse(value);
+  return url?.protocol === "https:" && !url.username && !url.password;
+}
+
+function isExperience(value: unknown) {
+  return hasOnlyFields(value, ["role", "organization", "period", "summary"])
+    && isPublicText(value.role, 160)
+    && isOptionalText(value.organization, 160)
+    && isOptionalText(value.period, 100)
+    && isOptionalText(value.summary, 2000);
+}
+
+function isProject(value: unknown) {
+  return hasOnlyFields(value, ["name", "description", "url"])
+    && isPublicText(value.name, 160)
+    && isOptionalText(value.description, 2000)
+    && isOptionalUrl(value.url);
+}
+
+function isContact(value: unknown) {
+  return value === undefined || (hasOnlyFields(value, ["email", "url"])
+    && (value.email === undefined || (typeof value.email === "string" && value.email.length <= 254
+      && /^[a-z0-9_+.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value.email)))
+    && isOptionalUrl(value.url));
+}
+
+function isPortfolioProfile(value: unknown): value is PortfolioProfile {
+  return hasOnlyFields(value, ["name", "title", "summary", "experience", "projects", "skills", "contact"])
+    && isPublicText(value.name, 120)
+    && isOptionalText(value.title, 160)
+    && isOptionalText(value.summary, 2000)
+    && Array.isArray(value.experience) && value.experience.length <= 30 && value.experience.every(isExperience)
+    && Array.isArray(value.projects) && value.projects.length <= 30 && value.projects.every(isProject)
+    && Array.isArray(value.skills) && value.skills.length <= 80 && value.skills.every((skill) => isPublicText(skill, 80))
+    && isContact(value.contact);
+}
+
+function profileRequest(name: string, body?: object) {
+  return supabaseRequest(`/rest/v1/rpc/${name}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body ?? {}),
+  });
+}
+
+export async function readActivePortfolioProfile(): Promise<ActivePortfolioProfile> {
+  const response = await profileRequest("read_active_portfolio_profile");
+  if (!response.ok) throw new Error("Could not load the portfolio profile.");
+  const result: unknown = await response.json();
+  if (hasOnlyFields(result, ["status", "activeResumeId", "profile"])) {
+    const { status, activeResumeId, profile } = result;
+    if (status === "no_resume" && activeResumeId === null && profile === null) {
+      return { status, activeResumeId, profile };
+    }
+    if (typeof activeResumeId === "string" && status === "profile_pending" && profile === null) {
+      return { status, activeResumeId, profile };
+    }
+    if (typeof activeResumeId === "string" && status === "published" && isPortfolioProfile(profile)) {
+      return { status, activeResumeId, profile };
+    }
+  }
+  throw new Error("The portfolio profile returned an invalid result.");
+}
+
+export async function publishPortfolioProfile(ingestionId: string, profile: unknown): Promise<"published" | "stale"> {
+  if (!isPortfolioProfile(profile)) throw new Error("The portfolio profile contains invalid fields.");
+  const encodedProfile = JSON.stringify(profile);
+  if (Buffer.byteLength(encodedProfile, "utf8") > 64_000) throw new Error("The portfolio profile is too large.");
+  const response = await profileRequest("publish_portfolio_profile", {
+    p_ingestion_id: ingestionId,
+    p_profile: profile,
+  });
+  if (response.status === 409) return "stale";
+  if (!response.ok) throw new Error("Could not publish the portfolio profile.");
+  return "published";
+}
