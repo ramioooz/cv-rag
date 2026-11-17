@@ -18,6 +18,7 @@
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "streamdown": "2.7.1",
     "unpdf": "1.4.0"
   },
   "devDependencies": {
