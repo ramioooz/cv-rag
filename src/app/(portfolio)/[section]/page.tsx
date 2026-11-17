@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
-import type { PortfolioProfile } from "../../../lib/portfolio/profile";
+import type { ExperienceDetail, PortfolioProfile } from "../../../lib/portfolio/profile";
 import { readPortfolio, sections } from "../sections";
 
 type Props = { params: Promise<{ section: string }> };
@@ -22,17 +22,42 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 
+function ExperienceDetails({ details, summary }: { details?: ExperienceDetail[]; summary?: string }) {
+  const blocks: { kind: ExperienceDetail["kind"]; items: string[] }[] = [];
+  for (const { kind, text } of details ?? []) {
+    const last = blocks.at(-1);
+    if (kind !== "paragraph" && last?.kind === kind) last.items.push(text);
+    else blocks.push({ kind, items: [text] });
+  }
+  if (!blocks.length && summary) blocks.push({ kind: "paragraph", items: [summary] });
+  if (!blocks.length) return null;
+
+  return (
+    <div className="mt-3 space-y-3 leading-7 text-stone-300">
+      {blocks.map(({ kind, items }, index) => {
+        if (kind === "paragraph") return <p key={index} className="whitespace-pre-line">{items[0]}</p>;
+        const List = kind === "numbered" ? "ol" : "ul";
+        return (
+          <List key={index} className={(kind === "numbered" ? "list-decimal" : "list-disc") + " space-y-1 pl-5"}>
+            {items.map((item, itemIndex) => <li key={itemIndex} className="whitespace-pre-line">{item}</li>)}
+          </List>
+        );
+      })}
+    </div>
+  );
+}
+
 function SectionContent({ section, profile }: { section: Section; profile: PortfolioProfile }) {
   let content: ReactNode;
   switch (section) {
     case "experience":
-      content = profile.experience.length > 0 && profile.experience.map(({ role, organization, period, summary }, index) => (
+      content = profile.experience.length > 0 && profile.experience.map(({ role, organization, period, summary, details }, index) => (
         <article key={index} className={card}>
           <h2 className="text-lg font-semibold">{role}</h2>
           {(organization || period) && (
             <p className="mt-1 text-sm text-amber-200">{[organization, period].filter(Boolean).join(" · ")}</p>
           )}
-          {summary && <p className="mt-3 whitespace-pre-line leading-7 text-stone-300">{summary}</p>}
+          <ExperienceDetails details={details} summary={summary} />
         </article>
       ));
       break;
