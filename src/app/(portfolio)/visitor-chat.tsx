@@ -96,7 +96,7 @@ function QuestionSuggestions({ label, questions, onSelect }: {
   );
 }
 
-export default function VisitorChat({ topics }: { topics: readonly SuggestionTopic[] }) {
+export default function VisitorChat({ topics = [] }: { topics?: readonly SuggestionTopic[] }) {
   const [input, setInput] = useState("");
   const questionInput = useRef<HTMLInputElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
