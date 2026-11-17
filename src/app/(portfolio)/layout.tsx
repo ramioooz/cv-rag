@@ -1,8 +1,13 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { sections } from "./sections";
+import { readPortfolio, visibleSections } from "./sections";
 
-export default function PortfolioLayout({ children }: { children: ReactNode }) {
+export default async function PortfolioLayout({ children }: { children: ReactNode }) {
+  const state = await readPortfolio();
+  const setupMessage = state?.status === "no_resume"
+    ? "No résumé published yet."
+    : state?.status === "profile_pending" ? "The portfolio profile is awaiting approval." : null;
+
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
       <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
@@ -10,23 +15,26 @@ export default function PortfolioLayout({ children }: { children: ReactNode }) {
       </a>
       <header className="border-b border-stone-800">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-5 sm:px-8">
-          <Link href="/" className="font-semibold text-amber-200">Portfolio Starter</Link>
+          <Link href="/" className="font-semibold text-amber-200">{state?.profile?.name ?? "Portfolio"}</Link>
           <nav aria-label="Portfolio">
             <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-stone-300">
               <li><Link className="hover:underline focus-visible:underline" href="/">Home</Link></li>
-              {sections.map(({ slug, title }) => (
+              {visibleSections(state?.profile).map(({ slug, title }) => (
                 <li key={slug}><Link className="hover:underline focus-visible:underline" href={`/${slug}`}>{title}</Link></li>
               ))}
             </ul>
           </nav>
         </div>
+        {setupMessage && (
+          <p className="mx-auto max-w-5xl px-5 pb-4 text-sm text-stone-300 sm:px-8">
+            {setupMessage} <Link href="/admin" className="text-amber-200 underline underline-offset-4">Open administration</Link>
+          </p>
+        )}
+        {!state && <p className="mx-auto max-w-5xl px-5 pb-4 text-sm text-stone-300 sm:px-8">The portfolio profile is temporarily unavailable.</p>}
       </header>
       <main id="portfolio-main" tabIndex={-1} className="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-20">
         {children}
       </main>
-      <footer className="border-t border-stone-800">
-        <p className="mx-auto max-w-5xl px-5 py-5 text-sm text-stone-400 sm:px-8">Portfolio template · Sample content</p>
-      </footer>
     </div>
   );
 }
