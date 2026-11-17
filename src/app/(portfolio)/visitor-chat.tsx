@@ -2,7 +2,8 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { defaultRehypePlugins, Streamdown } from "streamdown";
 import { followUpQuestions, starterQuestions, type SuggestionTopic } from "./chat-suggestions";
 
 function messageText(message: UIMessage) {
@@ -43,35 +44,59 @@ function errorText(error: Error) {
   return "Chat is temporarily unavailable. Try again shortly.";
 }
 
+const answerElements = ["p", "ul", "ol", "li", "strong", "em", "br"];
+const answerComponents = { ul: "ul", ol: "ol", li: "li", strong: "strong", em: "em" } as const;
+const answerRehypePlugins = [defaultRehypePlugins.sanitize];
+const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
+
+function subscribeToReducedMotion(onChange: () => void) {
+  const mediaQuery = window.matchMedia(reducedMotionQuery);
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+}
+
 function AssistantAnswer({ content, reveal, follow }: {
   content: string;
   reveal: boolean;
   follow: () => void;
 }) {
   const [visibleLength, setVisibleLength] = useState(0);
+  const revealedLength = useRef(0);
+  const reducedMotion = useSyncExternalStore(
+    subscribeToReducedMotion,
+    () => window.matchMedia(reducedMotionQuery).matches,
+    () => false,
+  );
 
   useEffect(() => {
-    if (!reveal || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!reveal || reducedMotion) return;
     const wordEnds = Array.from(content.matchAll(/\S+\s*/gu), (match) => match.index + match[0].length);
+    let nextWord = wordEnds.findIndex((end) => end > revealedLength.current);
+    if (nextWord === -1) return;
+
     const wordsPerTick = Math.ceil(wordEnds.length / 24);
-    let revealed = 0;
     const timer = window.setInterval(() => {
-      revealed = Math.min(revealed + wordsPerTick, wordEnds.length);
-      setVisibleLength(wordEnds[revealed - 1] ?? content.length);
-      if (revealed === wordEnds.length) window.clearInterval(timer);
+      nextWord = Math.min(nextWord + wordsPerTick, wordEnds.length);
+      revealedLength.current = wordEnds[nextWord - 1];
+      setVisibleLength(revealedLength.current);
+      if (nextWord === wordEnds.length) window.clearInterval(timer);
     }, 35);
     return () => window.clearInterval(timer);
-  }, [content, reveal]);
+  }, [content, reducedMotion, reveal]);
 
-  useLayoutEffect(follow, [follow, reveal, visibleLength]);
+  useLayoutEffect(follow, [follow, reducedMotion, reveal, visibleLength]);
 
   return (
-    <>
-      <span className="sr-only motion-reduce:not-sr-only">{content}</span>
-      <span aria-hidden="true" className="motion-reduce:hidden">
-        {reveal ? content.slice(0, visibleLength) : content}
-      </span>
-    </>
+    <Streamdown
+      className="chat-answer mt-1 wrap-anywhere text-stone-100"
+      allowedElements={answerElements}
+      components={answerComponents}
+      rehypePlugins={answerRehypePlugins}
+      skipHtml
+      unwrapDisallowed
+    >
+      {reveal && !reducedMotion ? content.slice(0, visibleLength) : content}
+    </Streamdown>
   );
 }
 
@@ -151,11 +176,9 @@ export default function VisitorChat({ topics = [], displayName }: {
           return content && (
             <article key={message.id} className="rounded-lg border border-stone-700 p-3">
               <h3 className="text-sm font-semibold text-amber-200">{message.role === "user" ? "You" : "Portfolio assistant"}</h3>
-              <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">
-                {message.role === "assistant"
-                  ? <AssistantAnswer content={content} reveal={message.id === latest?.id} follow={scrollToLatest} />
-                  : content}
-              </p>
+              {message.role === "assistant"
+                ? <AssistantAnswer content={content} reveal={message.id === latest?.id} follow={scrollToLatest} />
+                : <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">{content}</p>}
               {message.id === latest?.id && (
                 <QuestionSuggestions label="Follow-up questions" questions={followUps} onSelect={selectQuestion} />
               )}
