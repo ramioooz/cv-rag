@@ -65,19 +65,15 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
   const [saved, setSaved] = useState(false);
   const ingestionId = active?.activeResumeId;
 
-  async function run(action: "draft" | "publish", extra: object = {}, experienceOnly = false) {
+  async function run(action: "draft" | "publish", extra: object = {}) {
     setFeedback(null);
     setPending(action);
     try {
       const result = await requestAction({ action, ingestionId, ...extra });
       if (action === "draft") {
         const generated: PortfolioDraft = result.draft;
-        if (experienceOnly) {
-          setDraft((current) => ({ ...current, experience: generated.experience }));
-        } else {
-          setDraft(generated);
-          setSkills(generated.skills.join("\n"));
-        }
+        setDraft(generated);
+        setSkills(generated.skills.join("\n"));
       } else {
         setSaved(true);
       }
@@ -123,10 +119,6 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
           <button className={secondary} type="button" disabled={pending !== null} onClick={() => void run("draft")}>
             Generate draft from resume
           </button>
-          {active.status === "published" && (
-            <button type="button" className={secondary + " ml-2"} disabled={pending !== null}
-              onClick={() => void run("draft", {}, true)}>Regenerate experience only</button>
-          )}
           <div role="status">
             {pending === "draft" && "Generating draft…"}
             {feedback?.action === "draft" && !feedback.error && "Draft ready. Review and edit each field before publishing."}
