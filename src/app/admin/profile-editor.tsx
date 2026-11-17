@@ -1,0 +1,203 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import type { ActivePortfolioProfile, PortfolioDraft, PortfolioProfile } from "../../lib/portfolio/profile";
+
+const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
+const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
+const primary = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
+
+const experienceFields = [
+  { key: "role", label: "Role", maxLength: 160, required: true },
+  { key: "organization", label: "Organization", maxLength: 160 },
+  { key: "period", label: "Period", maxLength: 100 },
+  { key: "summary", label: "Summary", maxLength: 2000 },
+] as const;
+const projectFields = [
+  { key: "name", label: "Project name", maxLength: 160, required: true },
+  { key: "description", label: "Description", maxLength: 2000 },
+  { key: "url", label: "Public project URL (HTTPS)", maxLength: 2048 },
+] as const;
+
+function Field({ label, value, onChange, maxLength, required, type = "text" }: {
+  label: string;
+  value?: string;
+  onChange: (value: string) => void;
+  maxLength: number;
+  required?: boolean;
+  type?: "text" | "url" | "email";
+}) {
+  return (
+    <label className="block space-y-1 text-sm">
+      <span>{label}</span>
+      <input className={inputStyle} type={type} value={value ?? ""} required={required}
+        maxLength={maxLength} onChange={(event) => onChange(event.target.value)} />
+    </label>
+  );
+}
+
+function clean<T extends object>(fields: T) {
+  return Object.fromEntries(Object.entries(fields).flatMap(([key, value]) =>
+    typeof value === "string" && value.trim() ? [[key, value.trim()]] : []));
+}
+
+async function requestAction(body: object) {
+  const response = await fetch("/api/admin/profile", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) {
+    throw new Error(result?.error ?? (response.status === 401
+      ? "Your session expired. Sign in again." : "The request could not be completed. Try again."));
+  }
+  return result;
+}
+
+export default function ProfileEditor({ active }: { active: ActivePortfolioProfile | null }) {
+  const initial = active?.profile;
+  const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], projects: [], skills: [] });
+  const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
+  const [contact, setContact] = useState<NonNullable<PortfolioProfile["contact"]>>(initial?.contact ?? {});
+  const [contactApproved, setContactApproved] = useState(false);
+  const [pending, setPending] = useState<"draft" | "publish" | null>(null);
+  const [feedback, setFeedback] = useState<{ action: "draft" | "publish"; error?: string } | null>(null);
+  const [saved, setSaved] = useState(false);
+  const ingestionId = active?.activeResumeId;
+
+  async function run(action: "draft" | "publish", extra: object = {}) {
+    setFeedback(null);
+    setPending(action);
+    try {
+      const result = await requestAction({ action, ingestionId, ...extra });
+      if (action === "draft") {
+        const generated: PortfolioDraft = result.draft;
+        setDraft(generated);
+        setSkills(generated.skills.join("\n"));
+      } else {
+        setSaved(true);
+      }
+      setFeedback({ action });
+    } catch (cause) {
+      setFeedback({ action, error: cause instanceof Error ? cause.message : "Try again." });
+    } finally {
+      setPending(null);
+    }
+  }
+
+  function publish(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const approvedContact = contactApproved ? clean(contact) : {};
+    void run("publish", {
+      profile: {
+        ...clean({ name: draft.name, title: draft.title, summary: draft.summary }),
+        experience: draft.experience.map(clean),
+        projects: draft.projects.map(clean),
+        skills: skills.split("\n").map((skill) => skill.trim()).filter(Boolean),
+        ...(Object.keys(approvedContact).length > 0 && { contact: approvedContact }),
+      },
+      contactApproved,
+    });
+  }
+
+  function updateList<K extends "experience" | "projects">(key: K, items: PortfolioDraft[K]) {
+    setDraft((current) => ({ ...current, [key]: items }));
+  }
+
+  return (
+    <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
+      <h2 id="profile-title" className="text-xl font-semibold text-amber-200">Portfolio profile</h2>
+      {!active && <p role="alert">Could not load the profile. Refresh the page and try again.</p>}
+      {active?.status === "no_resume" && <p>Approve and publish a resume above to start a profile.</p>}
+      {ingestionId && (
+        <>
+          {(saved || active.status === "published") && <p className="text-sm font-medium text-emerald-300">Profile status: Published</p>}
+          <p className="text-sm text-stone-300">Generate a draft from the published resume or fill in the fields yourself. Generating a draft replaces the profile fields in this editor.</p>
+          <button className={secondary} type="button" disabled={pending !== null} onClick={() => void run("draft")}>
+            Generate draft from resume
+          </button>
+          <div role="status">
+            {pending === "draft" && "Generating draft…"}
+            {feedback?.action === "draft" && !feedback.error && "Draft ready. Review and edit each field before publishing."}
+          </div>
+          {feedback?.action === "draft" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
+          <form onSubmit={publish}>
+            <fieldset disabled={pending !== null} className="space-y-5">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Name" required maxLength={120} value={draft.name}
+                  onChange={(name) => setDraft({ ...draft, name })} />
+                <Field label="Professional title" maxLength={160} value={draft.title}
+                  onChange={(title) => setDraft({ ...draft, title })} />
+              </div>
+              <label className="block space-y-1 text-sm">
+                <span>Introduction</span>
+                <textarea className={inputStyle} rows={3} maxLength={2000} value={draft.summary ?? ""}
+                  onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
+              </label>
+              <fieldset className="space-y-3">
+                <legend className="font-semibold">Experience</legend>
+                {draft.experience.map((item, index) => (
+                  <fieldset key={index} className="space-y-2 rounded-lg border border-stone-700 p-3">
+                    <legend className="px-1 text-sm">Role {index + 1}</legend>
+                    {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
+                      onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
+                        index === i ? { ...entry, [key]: value } : entry))} />)}
+                    <button type="button" className={secondary} onClick={() => updateList("experience",
+                      draft.experience.filter((_, i) => i !== index))}>Remove role</button>
+                  </fieldset>
+                ))}
+                <button type="button" className={secondary} disabled={draft.experience.length >= 30}
+                  onClick={() => updateList("experience", [...draft.experience, { role: "" }])}>Add role</button>
+              </fieldset>
+              <fieldset className="space-y-3">
+                <legend className="font-semibold">Projects</legend>
+                {draft.projects.map((item, index) => (
+                  <fieldset key={index} className="space-y-2 rounded-lg border border-stone-700 p-3">
+                    <legend className="px-1 text-sm">Project {index + 1}</legend>
+                    {projectFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
+                      type={key === "url" ? "url" : "text"}
+                      onChange={(value) => updateList("projects", draft.projects.map((entry, i) =>
+                        index === i ? { ...entry, [key]: value } : entry))} />)}
+                    <button type="button" className={secondary} onClick={() => updateList("projects",
+                      draft.projects.filter((_, i) => i !== index))}>Remove project</button>
+                  </fieldset>
+                ))}
+                <button type="button" className={secondary} disabled={draft.projects.length >= 30}
+                  onClick={() => updateList("projects", [...draft.projects, { name: "" }])}>Add project</button>
+              </fieldset>
+              <label className="block space-y-1 text-sm">
+                <span>Skills (one per line)</span>
+                <textarea className={inputStyle} rows={4} maxLength={6480} value={skills}
+                  onChange={(event) => setSkills(event.target.value)} />
+              </label>
+              <fieldset className="space-y-3">
+                <legend className="font-semibold">Public contact</legend>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={contactApproved}
+                    onChange={(event) => setContactApproved(event.target.checked)} />
+                  Include these contact details in the public profile
+                </label>
+                {contactApproved && <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Public email" type="email" maxLength={254} value={contact.email}
+                    onChange={(email) => setContact({ ...contact, email })} />
+                  <Field label="Public contact URL (HTTPS)" type="url" maxLength={2048} value={contact.url}
+                    onChange={(url) => setContact({ ...contact, url })} />
+                </div>}
+              </fieldset>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button className={primary} type="submit">Approve and publish profile</button>
+                <div role="status">
+                  {pending === "publish" && "Publishing profile…"}
+                  {feedback?.action === "publish" && !feedback.error &&
+                    <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
+                </div>
+              </div>
+              {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
+            </fieldset>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}

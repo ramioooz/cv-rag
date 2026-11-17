@@ -12,6 +12,8 @@ export type PortfolioProfile = {
   contact?: { email?: string; url?: string };
 };
 
+export type PortfolioDraft = Omit<PortfolioProfile, "name" | "contact"> & { name?: string };
+
 export type ActivePortfolioProfile =
   | { status: "no_resume"; activeResumeId: null; profile: null }
   | { status: "profile_pending"; activeResumeId: string; profile: null }
@@ -61,15 +63,23 @@ function isContact(value: unknown) {
     && isOptionalUrl(value.url));
 }
 
-function isPortfolioProfile(value: unknown): value is PortfolioProfile {
-  return hasOnlyFields(value, ["name", "title", "summary", "experience", "projects", "skills", "contact"])
-    && isPublicText(value.name, 120)
-    && isOptionalText(value.title, 160)
+const draftFields = ["name", "title", "summary", "experience", "projects", "skills"];
+
+function hasValidProfileFields(value: Record<string, unknown>) {
+  return isOptionalText(value.title, 160)
     && isOptionalText(value.summary, 2000)
     && Array.isArray(value.experience) && value.experience.length <= 30 && value.experience.every(isExperience)
     && Array.isArray(value.projects) && value.projects.length <= 30 && value.projects.every(isProject)
-    && Array.isArray(value.skills) && value.skills.length <= 80 && value.skills.every((skill) => isPublicText(skill, 80))
-    && isContact(value.contact);
+    && Array.isArray(value.skills) && value.skills.length <= 80 && value.skills.every((skill) => isPublicText(skill, 80));
+}
+
+export function isPortfolioDraft(value: unknown): value is PortfolioDraft {
+  return hasOnlyFields(value, draftFields) && isOptionalText(value.name, 120) && hasValidProfileFields(value);
+}
+
+export function isPortfolioProfile(value: unknown): value is PortfolioProfile {
+  return hasOnlyFields(value, [...draftFields, "contact"]) && isPublicText(value.name, 120)
+    && hasValidProfileFields(value) && isContact(value.contact);
 }
 
 function profileRequest(name: string, body?: object) {
