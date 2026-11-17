@@ -2,11 +2,16 @@ import "server-only";
 import { redactResumeText } from "../resume/redaction";
 import { supabaseRequest } from "../supabase/server";
 
+export type ExperienceDetail = {
+  kind: "paragraph" | "bullet" | "numbered";
+  text: string;
+};
+
 export type PortfolioProfile = {
   name: string;
   title?: string;
   summary?: string;
-  experience: { role: string; organization?: string; period?: string; summary?: string }[];
+  experience: { role: string; organization?: string; period?: string; summary?: string; details?: ExperienceDetail[] }[];
   projects: { name: string; description?: string; url?: string }[];
   skills: string[];
   contact?: { email?: string; url?: string };
@@ -42,11 +47,15 @@ function isOptionalUrl(value: unknown) {
 }
 
 function isExperience(value: unknown) {
-  return hasOnlyFields(value, ["role", "organization", "period", "summary"])
+  return hasOnlyFields(value, ["role", "organization", "period", "summary", "details"])
     && isPublicText(value.role, 160)
     && isOptionalText(value.organization, 160)
     && isOptionalText(value.period, 100)
-    && isOptionalText(value.summary, 2000);
+    && isOptionalText(value.summary, 2000)
+    && (value.details === undefined || (Array.isArray(value.details) && value.details.length <= 24
+      && value.details.every((detail) => hasOnlyFields(detail, ["kind", "text"])
+        && (detail.kind === "paragraph" || detail.kind === "bullet" || detail.kind === "numbered")
+        && isPublicText(detail.text, 2000))));
 }
 
 function isProject(value: unknown) {
