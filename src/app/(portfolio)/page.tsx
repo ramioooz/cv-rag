@@ -2,6 +2,8 @@ import Link from "next/link";
 import VisitorChat from "./visitor-chat";
 import { readPortfolio, visibleSections } from "./sections";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata() {
   const profile = (await readPortfolio())?.profile;
   return {
