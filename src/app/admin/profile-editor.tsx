@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import type { ActivePortfolioProfile, PortfolioDraft, PortfolioProfile } from "../../lib/portfolio/profile";
+import type { ActivePortfolioProfile, ExperienceDetail, PortfolioDraft, PortfolioProfile } from "../../lib/portfolio/profile";
 
 const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
 const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
@@ -11,7 +11,6 @@ const experienceFields = [
   { key: "role", label: "Role", maxLength: 160, required: true },
   { key: "organization", label: "Organization", maxLength: 160 },
   { key: "period", label: "Period", maxLength: 100 },
-  { key: "summary", label: "Summary", maxLength: 2000 },
 ] as const;
 const projectFields = [
   { key: "name", label: "Project name", maxLength: 160, required: true },
@@ -92,7 +91,10 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
     void run("publish", {
       profile: {
         ...clean({ name: draft.name, title: draft.title, summary: draft.summary }),
-        experience: draft.experience.map(clean),
+        experience: draft.experience.map(({ details, ...role }) => ({
+          ...clean(role),
+          ...(details && { details: details.map(({ kind, text }) => ({ kind, text: text.trim() })).filter(({ text }) => text) }),
+        })),
         projects: draft.projects.map(clean),
         skills: skills.split("\n").map((skill) => skill.trim()).filter(Boolean),
         ...(Object.keys(approvedContact).length > 0 && { contact: approvedContact }),
@@ -137,16 +139,55 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
               </label>
               <fieldset className="space-y-3">
                 <legend className="font-semibold">Experience</legend>
-                {draft.experience.map((item, index) => (
-                  <fieldset key={index} className="space-y-2 rounded-lg border border-stone-700 p-3">
-                    <legend className="px-1 text-sm">Role {index + 1}</legend>
-                    {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
-                      onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
-                        index === i ? { ...entry, [key]: value } : entry))} />)}
+                {draft.experience.map((item, index) => {
+                  const details: ExperienceDetail[] = item.details ?? (item.summary ? [{ kind: "paragraph", text: item.summary }] : []);
+                  function updateDetails(next: ExperienceDetail[]) {
+                    updateList("experience", draft.experience.map((entry, i) =>
+                      i === index ? { ...entry, summary: undefined, details: next } : entry));
+                  }
+                  return (
+                    <fieldset key={index} className="space-y-2 rounded-lg border border-stone-700 p-3">
+                      <legend className="px-1 text-sm">Role {index + 1}</legend>
+                      {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
+                        onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
+                          index === i ? { ...entry, [key]: value } : entry))} />)}
+                      <fieldset className="space-y-3">
+                        <legend className="text-sm font-semibold">Experience details</legend>
+                        {details.map((detail, detailIndex) => {
+                          function updateDetail(next: ExperienceDetail) {
+                            updateDetails(details.map((current, i) => i === detailIndex ? next : current));
+                          }
+                          return (
+                            <div key={detailIndex} className="space-y-2 rounded-lg border border-stone-700 p-3">
+                              <label className="block space-y-1 text-sm">
+                                <span>Format</span>
+                                <select className={inputStyle} value={detail.kind} onChange={(event) => {
+                                  const kind = event.target.value as ExperienceDetail["kind"];
+                                  updateDetail({ ...detail, kind });
+                                }}>
+                                  <option value="paragraph">Paragraph</option>
+                                  <option value="bullet">Bullet</option>
+                                  <option value="numbered">Numbered item</option>
+                                </select>
+                              </label>
+                              <label className="block space-y-1 text-sm">
+                                <span>Detail {detailIndex + 1}</span>
+                                <textarea className={inputStyle} rows={2} maxLength={2000} value={detail.text}
+                                  onChange={(event) => updateDetail({ ...detail, text: event.target.value })} />
+                              </label>
+                              <button type="button" className={secondary} onClick={() => updateDetails(
+                                details.filter((_, i) => i !== detailIndex))}>Remove detail</button>
+                            </div>
+                          );
+                      })}
+                      <button type="button" className={secondary} disabled={details.length >= 24}
+                        onClick={() => updateDetails([...details, { kind: "bullet", text: "" }])}>Add detail</button>
+                    </fieldset>
                     <button type="button" className={secondary} onClick={() => updateList("experience",
                       draft.experience.filter((_, i) => i !== index))}>Remove role</button>
                   </fieldset>
-                ))}
+                  );
+                })}
                 <button type="button" className={secondary} disabled={draft.experience.length >= 30}
                   onClick={() => updateList("experience", [...draft.experience, { role: "" }])}>Add role</button>
               </fieldset>
