@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { useState, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 
 function messageText(message: UIMessage) {
   return message.parts.map((part) => part.type === "text" ? part.text : "").join("");
@@ -42,12 +42,53 @@ function errorText(error: Error) {
   return "Chat is temporarily unavailable. Try again shortly.";
 }
 
+function AssistantAnswer({ content, reveal, follow }: {
+  content: string;
+  reveal: boolean;
+  follow: () => void;
+}) {
+  const [visibleLength, setVisibleLength] = useState(0);
+
+  useEffect(() => {
+    if (!reveal || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wordEnds = Array.from(content.matchAll(/\S+\s*/gu), (match) => match.index + match[0].length);
+    const wordsPerTick = Math.ceil(wordEnds.length / 24);
+    let revealed = 0;
+    const timer = window.setInterval(() => {
+      revealed = Math.min(revealed + wordsPerTick, wordEnds.length);
+      setVisibleLength(wordEnds[revealed - 1] ?? content.length);
+      if (revealed === wordEnds.length) window.clearInterval(timer);
+    }, 35);
+    return () => window.clearInterval(timer);
+  }, [content, reveal]);
+
+  useLayoutEffect(follow, [follow, reveal, visibleLength]);
+
+  return (
+    <>
+      <span className="sr-only motion-reduce:not-sr-only">{content}</span>
+      <span aria-hidden="true" className="motion-reduce:hidden">
+        {reveal ? content.slice(0, visibleLength) : content}
+      </span>
+    </>
+  );
+}
+
 export default function VisitorChat() {
   const [input, setInput] = useState("");
+  const conversation = useRef<HTMLDivElement>(null);
+  const followLatest = useRef(true);
   const { messages, sendMessage, status, error, clearError } = useChat({ transport });
   const busy = status === "submitted" || status === "streaming";
   const latest = messages.at(-1);
   const waiting = busy && (latest?.role !== "assistant" || !messageText(latest).trim());
+
+  const scrollToLatest = useCallback(() => {
+    const panel = conversation.current;
+    if (panel && followLatest.current) panel.scrollTop = panel.scrollHeight;
+  }, []);
+
+  useLayoutEffect(scrollToLatest, [messages, scrollToLatest]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -55,6 +96,7 @@ export default function VisitorChat() {
     if (!text || busy) return;
     clearError();
     setInput("");
+    followLatest.current = true;
     void sendMessage({ text });
   }
 
@@ -62,13 +104,25 @@ export default function VisitorChat() {
     <section aria-labelledby="visitor-chat-title" className="mt-12 max-w-3xl rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
       <h2 id="visitor-chat-title" className="text-xl font-semibold text-amber-200">Ask about this portfolio</h2>
       <p className="mt-2 text-sm text-stone-300">Ask about professional experience, projects, or skills.</p>
-      <div role="log" aria-label="Chat conversation" className="mt-4 max-h-96 space-y-3 overflow-y-auto">
+      <div
+        ref={conversation}
+        role="log"
+        aria-label="Chat conversation"
+        className="mt-4 max-h-96 space-y-3 overflow-y-auto pe-2 [scrollbar-color:var(--color-stone-500)_var(--color-stone-900)] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+        onScroll={({ currentTarget: panel }) => {
+          followLatest.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 48;
+        }}
+      >
         {messages.map((message) => {
           const content = messageText(message);
           return content && (
             <article key={message.id} className="rounded-lg border border-stone-700 p-3">
               <h3 className="text-sm font-semibold text-amber-200">{message.role === "user" ? "You" : "Portfolio assistant"}</h3>
-              <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">{content}</p>
+              <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">
+                {message.role === "assistant"
+                  ? <AssistantAnswer content={content} reveal={message.id === latest?.id} follow={scrollToLatest} />
+                  : content}
+              </p>
             </article>
           );
         })}
