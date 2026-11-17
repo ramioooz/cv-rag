@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { useRouter } from "next/navigation";
 import type { ActivePortfolioProfile, PortfolioDraft, PortfolioProfile } from "../../lib/portfolio/profile";
 
 const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
@@ -57,20 +56,18 @@ async function requestAction(body: object) {
 }
 
 export default function ProfileEditor({ active }: { active: ActivePortfolioProfile | null }) {
-  const router = useRouter();
   const initial = active?.profile;
   const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], projects: [], skills: [] });
   const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
   const [contact, setContact] = useState<NonNullable<PortfolioProfile["contact"]>>(initial?.contact ?? {});
   const [contactApproved, setContactApproved] = useState(false);
   const [pending, setPending] = useState<"draft" | "publish" | null>(null);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [feedback, setFeedback] = useState<{ action: "draft" | "publish"; error?: string } | null>(null);
+  const [saved, setSaved] = useState(false);
   const ingestionId = active?.activeResumeId;
 
   async function run(action: "draft" | "publish", extra: object = {}) {
-    setError("");
-    setNotice("");
+    setFeedback(null);
     setPending(action);
     try {
       const result = await requestAction({ action, ingestionId, ...extra });
@@ -78,13 +75,12 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
         const generated: PortfolioDraft = result.draft;
         setDraft(generated);
         setSkills(generated.skills.join("\n"));
-        setNotice("Draft ready. Review and edit each field before publishing.");
       } else {
-        setNotice("Portfolio profile approved and saved.");
-        router.refresh();
+        setSaved(true);
       }
+      setFeedback({ action });
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Try again.");
+      setFeedback({ action, error: cause instanceof Error ? cause.message : "Try again." });
     } finally {
       setPending(null);
     }
@@ -116,13 +112,16 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
       {active?.status === "no_resume" && <p>Approve and publish a resume above to start a profile.</p>}
       {ingestionId && (
         <>
+          {(saved || active.status === "published") && <p className="text-sm font-medium text-emerald-300">Profile status: Published</p>}
           <p className="text-sm text-stone-300">Generate a draft from the published resume or fill in the fields yourself. Generating a draft replaces the profile fields in this editor.</p>
           <button className={secondary} type="button" disabled={pending !== null} onClick={() => void run("draft")}>
             Generate draft from resume
           </button>
-          {pending && <p role="status">{pending === "draft" ? "Generating draft…" : "Publishing profile…"}</p>}
-          {error && <p role="alert" className="text-red-300">{error}</p>}
-          {notice && <p role="status">{notice}</p>}
+          <div role="status">
+            {pending === "draft" && "Generating draft…"}
+            {feedback?.action === "draft" && !feedback.error && "Draft ready. Review and edit each field before publishing."}
+          </div>
+          {feedback?.action === "draft" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
           <form onSubmit={publish}>
             <fieldset disabled={pending !== null} className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-2">
@@ -186,7 +185,15 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
                     onChange={(url) => setContact({ ...contact, url })} />
                 </div>}
               </fieldset>
-              <button className={primary} type="submit">Approve and publish profile</button>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                <button className={primary} type="submit">Approve and publish profile</button>
+                <div role="status">
+                  {pending === "publish" && "Publishing profile…"}
+                  {feedback?.action === "publish" && !feedback.error &&
+                    <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
+                </div>
+              </div>
+              {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
             </fieldset>
           </form>
         </>
