@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { readActivePortfolioProfile } from "../../lib/portfolio/profile";
+import { readActivePortfolioProfile, type PortfolioProfile } from "../../lib/portfolio/profile";
 
 export const readPortfolio = cache(() => readActivePortfolioProfile().catch(() => null));
 
@@ -25,3 +25,15 @@ export const sections = [
     description: "Public ways to get in touch.",
   },
 ] as const;
+
+export function visibleSections(profile: PortfolioProfile | null | undefined) {
+  if (!profile) return [];
+
+  const hasContent: Record<(typeof sections)[number]["slug"], boolean> = {
+    experience: profile.experience.length > 0,
+    projects: profile.projects.length > 0,
+    skills: profile.skills.length > 0,
+    contact: Boolean(profile.contact?.email || profile.contact?.url),
+  };
+  return sections.filter(({ slug }) => hasContent[slug]);
+}
