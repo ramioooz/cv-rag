@@ -1,11 +1,18 @@
 import { Suspense } from "react";
 import IngestionHistory from "./ingestion-history";
+import ProfileEditor from "./profile-editor";
 import ResumeEditor from "./resume-editor";
 import TestChat from "./test-chat";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasAdminSession } from "../../lib/admin/access";
 import { sessionCookie } from "../../lib/admin/session";
+import { readActivePortfolioProfile } from "../../lib/portfolio/profile";
+
+async function ActiveProfileEditor() {
+  const active = await readActivePortfolioProfile().catch(() => null);
+  return <ProfileEditor key={active?.activeResumeId ?? active?.status} active={active} />;
+}
 
 export default async function AdminPage() {
   const token = (await cookies()).get(sessionCookie)?.value;
@@ -31,6 +38,9 @@ export default async function AdminPage() {
         <ResumeEditor />
         <Suspense fallback={<p role="status" className="text-stone-300">Loading ingestion history…</p>}>
           <IngestionHistory />
+        </Suspense>
+        <Suspense fallback={<p role="status" className="text-stone-300">Loading portfolio profile…</p>}>
+          <ActiveProfileEditor />
         </Suspense>
         <TestChat />
       </main>
