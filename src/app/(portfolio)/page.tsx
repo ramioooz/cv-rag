@@ -1,17 +1,23 @@
 import Link from "next/link";
 import VisitorChat from "./visitor-chat";
-import { sections } from "./sections";
+import { readPortfolio, sections } from "./sections";
 
-export default function Home() {
+export async function generateMetadata() {
+  const profile = (await readPortfolio())?.profile;
+  return {
+    title: profile?.name ?? "Portfolio",
+    description: profile?.summary ?? "Professional experience, projects, and skills.",
+  };
+}
+
+export default async function Home() {
+  const profile = (await readPortfolio())?.profile;
   return (
     <>
       <section className="max-w-3xl">
-        <p className="font-mono text-xs font-semibold tracking-widest text-amber-200 uppercase">Sample portfolio</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl">Your Name</h1>
-        <p className="mt-3 text-xl text-stone-300 sm:text-2xl">Software engineer</p>
-        <p className="mt-5 max-w-xl text-base leading-7 text-stone-400">
-          Replace this introduction with what you build, the problems you like to solve, and the work you want visitors to see first.
-        </p>
+        <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">{profile?.name ?? "Portfolio"}</h1>
+        {profile?.title && <p className="mt-3 text-xl text-stone-300 sm:text-2xl">{profile.title}</p>}
+        {profile?.summary && <p className="mt-5 max-w-xl whitespace-pre-line text-base leading-7 text-stone-400">{profile.summary}</p>}
       </section>
       <section className="mt-12 grid gap-3 sm:grid-cols-2" aria-label="Explore the portfolio">
         {sections.map(({ slug, title, description }) => (
