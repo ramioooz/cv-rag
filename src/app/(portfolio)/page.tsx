@@ -30,7 +30,7 @@ export default async function Home() {
           ))}
         </section>
       )}
-      <VisitorChat />
+      <VisitorChat displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />
     </>
   );
 }

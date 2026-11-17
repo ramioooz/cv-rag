@@ -3,6 +3,7 @@
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { followUpQuestions, starterQuestions, type SuggestionTopic } from "./chat-suggestions";
 
 function messageText(message: UIMessage) {
   return message.parts.map((part) => part.type === "text" ? part.text : "").join("");
@@ -74,30 +75,62 @@ function AssistantAnswer({ content, reveal, follow }: {
   );
 }
 
-export default function VisitorChat() {
+function QuestionSuggestions({ label, questions, onSelect }: {
+  label: string;
+  questions: readonly string[];
+  onSelect: (question: string) => void;
+}) {
+  if (!questions.length) return null;
+
+  return (
+    <ul aria-label={label} className="mt-3 flex flex-wrap gap-2">
+      {questions.map((question) => (
+        <li key={question}>
+          <button type="button" onClick={() => onSelect(question)}
+            className="rounded-lg border border-stone-600 px-3 py-2 text-left text-sm text-amber-200 hover:border-amber-200 focus-visible:border-amber-200">
+            {question}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export default function VisitorChat({ topics = [], displayName }: {
+  topics?: readonly SuggestionTopic[];
+  displayName?: string;
+}) {
   const [input, setInput] = useState("");
+  const questionInput = useRef<HTMLInputElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
   const { messages, sendMessage, status, error, clearError } = useChat({ transport });
   const busy = status === "submitted" || status === "streaming";
   const latest = messages.at(-1);
   const waiting = busy && (latest?.role !== "assistant" || !messageText(latest).trim());
+  const latestAnswer = latest?.role === "assistant" ? messageText(latest).trim() : "";
+  const followUps = status === "ready" && !error && latestAnswer
+    ? followUpQuestions(topics, messages.filter(({ role }) => role === "user").map(messageText), latestAnswer, displayName)
+    : [];
 
   const scrollToLatest = useCallback(() => {
     const panel = conversation.current;
     if (panel && followLatest.current) panel.scrollTop = panel.scrollHeight;
   }, []);
 
-  useLayoutEffect(scrollToLatest, [messages, scrollToLatest]);
+  useLayoutEffect(scrollToLatest, [messages, followUps.length, scrollToLatest]);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = input.trim();
+  function sendQuestion(text: string) {
     if (!text || busy) return;
     clearError();
     setInput("");
     followLatest.current = true;
     void sendMessage({ text });
+  }
+
+  function selectQuestion(question: string) {
+    sendQuestion(question);
+    questionInput.current?.focus({ preventScroll: true });
   }
 
   return (
@@ -123,16 +156,25 @@ export default function VisitorChat() {
                   ? <AssistantAnswer content={content} reveal={message.id === latest?.id} follow={scrollToLatest} />
                   : content}
               </p>
+              {message.id === latest?.id && (
+                <QuestionSuggestions label="Follow-up questions" questions={followUps} onSelect={selectQuestion} />
+              )}
             </article>
           );
         })}
       </div>
       {waiting && <p role="status" className="mt-3 text-sm text-stone-300">Thinking…</p>}
       {error && <p role="alert" className="mt-3 text-sm text-amber-200">{errorText(error)}</p>}
-      <form onSubmit={submit} className="mt-4 space-y-2">
+      {status === "ready" && messages.length === 0 && (
+        <QuestionSuggestions label="Starter questions" questions={starterQuestions(topics, displayName)} onSelect={selectQuestion} />
+      )}
+      <form onSubmit={(event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        sendQuestion(input.trim());
+      }} className="mt-4 space-y-2">
         <label htmlFor="visitor-question" className="block text-sm font-medium">Your question</label>
         <div className="flex flex-wrap gap-2">
-          <input id="visitor-question" type="text" value={input} onChange={(event) => setInput(event.target.value)}
+          <input ref={questionInput} id="visitor-question" type="text" value={input} onChange={(event) => setInput(event.target.value)}
             maxLength={500} required className="min-w-0 flex-1 basis-48 rounded-lg border border-stone-600 bg-stone-950 p-2" />
           <button type="submit" disabled={busy || !input.trim()}
             className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">Send</button>
