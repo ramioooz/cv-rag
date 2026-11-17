@@ -10,10 +10,10 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
 
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
-      <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
+      <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-30 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
         Skip to content
       </a>
-      <header className="border-b border-stone-800">
+      <header className="sticky top-0 z-20 border-b border-stone-800 bg-stone-950">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-5 sm:px-8">
           <Link href="/" className="font-semibold text-amber-200">{state?.profile?.name ?? "Portfolio"}</Link>
           <nav aria-label="Portfolio">
@@ -32,7 +32,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
         )}
         {!state && <p className="mx-auto max-w-5xl px-5 pb-4 text-sm text-stone-300 sm:px-8">The portfolio profile is temporarily unavailable.</p>}
       </header>
-      <main id="portfolio-main" tabIndex={-1} className="mx-auto max-w-5xl px-5 py-12 sm:px-8 sm:py-20">
+      <main id="portfolio-main" tabIndex={-1} className="mx-auto max-w-5xl scroll-mt-28 px-5 py-12 sm:scroll-mt-20 sm:px-8 sm:py-20">
         {children}
       </main>
     </div>
