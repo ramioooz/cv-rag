@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { readPortfolio, sections } from "./sections";
+import { readPortfolio, visibleSections } from "./sections";
 
 export default async function PortfolioLayout({ children }: { children: ReactNode }) {
   const state = await readPortfolio();
@@ -19,7 +19,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
           <nav aria-label="Portfolio">
             <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-stone-300">
               <li><Link className="hover:underline focus-visible:underline" href="/">Home</Link></li>
-              {sections.map(({ slug, title }) => (
+              {visibleSections(state?.profile).map(({ slug, title }) => (
                 <li key={slug}><Link className="hover:underline focus-visible:underline" href={`/${slug}`}>{title}</Link></li>
               ))}
             </ul>
