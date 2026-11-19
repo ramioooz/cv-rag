@@ -150,7 +150,7 @@ and [pricing](https://ai.google.dev/gemini-api/docs/pricing).
 
 ## Scheduled maintenance
 
-The deployment exposes `POST /api/keep-alive`. Set a separate
+The deployment exposes `POST /api/maintenance/prune-rate-limits`. Set a separate
 `KEEP_ALIVE_SECRET` in its server environment. An authorized request performs
 database activity and deletes rate-limit records older than
 `RATE_LIMIT_RETENTION_DAYS` (default 7, whole days from 1 to 365). It returns
@@ -159,8 +159,19 @@ the number of deleted records. Keep this secret separate from admin credentials.
 To enable the workflow in a fork, enable GitHub Actions in the fork and add
 these repository secrets under Settings → Secrets and variables → Actions:
 
-- `KEEP_ALIVE_URL` is the full HTTPS URL to `/api/keep-alive` on your deployment.
+- `KEEP_ALIVE_URL` is the full HTTPS URL to `/api/maintenance/prune-rate-limits`
+  on your deployment. An existing `/api/keep-alive` URL also works. The workflow
+  derives the dedicated pruning URL and uses the old path on HTTP 404 or 405
+  during rollout.
 - `KEEP_ALIVE_SECRET` is the same value configured on your deployment.
+
+The legacy authenticated `POST /api/keep-alive` forwards to the same pruning
+handler. Both paths require the same secret and retention validation.
+
+Use `GET /api/health/live` for application responsiveness and
+`GET /api/health/ready` for a read-only database readiness check. Configure an
+external monitor to send outage and recovery notifications as described in the
+[health-check setup](../README.md#health-checks-and-availability-monitoring).
 
 Run **Supabase maintenance** from the Actions tab to check the configuration.
 The workflow skips when either secret is missing. It runs on the default
