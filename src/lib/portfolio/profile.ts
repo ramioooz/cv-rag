@@ -11,13 +11,14 @@ export type PortfolioProfile = {
   name: string;
   title?: string;
   summary?: string;
+  portrait?: string;
   experience: { role: string; organization?: string; period?: string; summary?: string; details?: ExperienceDetail[] }[];
   projects: { name: string; description?: string; url?: string }[];
   skills: string[];
   contact?: { email?: string; url?: string };
 };
 
-export type PortfolioDraft = Omit<PortfolioProfile, "name" | "contact"> & { name?: string };
+export type PortfolioDraft = Omit<PortfolioProfile, "name" | "contact" | "portrait"> & { name?: string };
 
 export type ActivePortfolioProfile =
   | { status: "no_resume"; activeResumeId: null; profile: null }
@@ -87,8 +88,14 @@ export function isPortfolioDraft(value: unknown): value is PortfolioDraft {
 }
 
 export function isPortfolioProfile(value: unknown): value is PortfolioProfile {
-  return hasOnlyFields(value, [...draftFields, "contact"]) && isPublicText(value.name, 120)
+  return hasOnlyFields(value, [...draftFields, "contact", "portrait"]) && isPublicText(value.name, 120)
+    && (value.portrait === undefined || isPortraitPath(value.portrait))
     && hasValidProfileFields(value) && isContact(value.contact);
+}
+
+export function isPortraitPath(value: unknown): value is string {
+  return typeof value === "string"
+    && /^portraits\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg$/.test(value);
 }
 
 function profileRequest(name: string, body?: object) {
