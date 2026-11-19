@@ -213,13 +213,47 @@ Node deployment uses `npm ci`, `npm run build`, and `npm start` with the same
 runtime variables and proxy settings.
 [Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)
 
+### Health checks and availability monitoring
+
+- `GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the
+  application can respond. It operates independently of database availability.
+- `GET /api/health/ready` performs a small read-only database check with a
+  three-second timeout. It returns HTTP 200 with `{"status":"ready"}` or
+  HTTP 503 with `{"status":"unavailable"}`. Responses expose a generic status
+  and use `Cache-Control: no-store`.
+
+To configure an external uptime monitor after deployment:
+
+1. Add an HTTPS GET monitor for your deployment’s `/api/health/ready` endpoint.
+2. Require HTTP 200 and the readiness status `ready`. Configure a ten-second
+   request timeout to allow for network latency and function startup.
+3. Start with a five-minute check interval and notify after two consecutive
+   failures. Enable recovery notifications when a subsequent check succeeds.
+4. Add a second monitor for `/api/health/live` if you want separate visibility
+   into application responsiveness and database availability.
+5. Verify the notification destination using the monitor’s test-notification
+   feature. Rehearse failure and recovery against a test deployment.
+
+Both health endpoints are read-only and bypass model providers. Monitor requests
+consume application requests and, for readiness, small database reads.
+Each monitored hostname must be accessible to the monitoring service. Configure
+any deployment-protection access needed for a protected preview before testing.
+
+[Liveness and readiness conventions](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
+
 ### Scheduled maintenance
 
 Enable GitHub Actions in your fork and set the repository secrets
-`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET`. Use your deployment’s full HTTPS
-maintenance endpoint and its configured maintenance secret. Run **Supabase
-maintenance** manually to check the setup. Confirm the step log says
-`Maintenance completed.`
+`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET`. Set the URL to your deployment’s full
+HTTPS `/api/maintenance/prune-rate-limits` endpoint and use its configured
+maintenance secret. The workflow also accepts an existing `/api/keep-alive`
+URL and derives the new pruning URL. The old authenticated POST route forwards
+to the same handler for compatibility. During rollout, the workflow retries the
+old path only if the new endpoint returns HTTP 404 or 405.
+
+Run **Supabase maintenance** manually to check the setup. Confirm the step log
+says `Maintenance completed.` The health checks and scheduled pruning have
+separate endpoints and schedules.
 [Schedule and retention settings](supabase/README.md#scheduled-maintenance)
 
 ## Release smoke checks
