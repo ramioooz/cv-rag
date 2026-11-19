@@ -82,7 +82,7 @@ jobs:
       - name: Fetch production project settings
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-        run: vercel pull --yes --environment=production --git-branch=main --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN"
+        run: vercel pull --yes --environment=production --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN"
       - name: Build production artifact
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
