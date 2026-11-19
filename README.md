@@ -153,7 +153,7 @@ npx supabase@3 migration list --remote
 1. Put the code in a GitHub repository you own or can import. If you started
    with a local clone, fork the source repository or push the clone to your
    own GitHub repository. Complete [local verification](#local-setup) and the
-   [hosted migration steps](#hosted-supabase) before deploying.
+   [hosted migration steps](#hosted-supabase) before the first deployment.
 2. Sign in to Vercel, select your team, and choose **Create New → Project**.
    Under **Import Git Repository**, connect GitHub and select the repository.
    For a private repository, grant the Vercel GitHub app access to that
@@ -183,16 +183,74 @@ npx supabase@3 migration list --remote
    after calibrating it for your deployment.
 
 After GitHub is connected, a push to a feature branch normally triggers a
-Preview deployment. Merging a PR into the configured production branch
-triggers a Production deployment. Review the result in Vercel's
-**Deployments** tab. Apply new Supabase migrations separately using the dry
-run and push in [Hosted Supabase](#hosted-supabase). The repository's GitHub Actions
-workflow calls the maintenance endpoint.
+Preview deployment. The checked-in `vercel.json` disables independent Git
+production deployments from `main`. The release workflow below coordinates
+production database migrations and application deployment after a merge.
+The scheduled maintenance workflow calls its separate cleanup endpoint.
 
 [Vercel Git import](https://vercel.com/docs/git#deploying-a-git-repository) ·
 [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings) ·
 [Vercel environment variables](https://vercel.com/docs/environment-variables) ·
 [Vercel Secret variables](https://vercel.com/changelog/environment-variables-now-use-config-and-secret-types)
+
+### Automated production releases
+
+After the first hosted setup, add these repository secrets under
+**Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | Project-scoped token with Project Settings, API Keys, and API Key Secrets Read permissions |
+| `SUPABASE_DB_PASSWORD` | Hosted PostgreSQL database password |
+| `SUPABASE_PROJECT_ID` | Hosted project reference |
+| `VERCEL_TOKEN` | Deployment access token scoped to the intended project or team |
+| `VERCEL_ORG_ID` | Hosting team ID |
+| `VERCEL_PROJECT_ID` | Hosting project ID |
+
+Runtime settings such as the model key and admin password are configured in
+the hosting project's Production environment. The release workflow pulls the
+production project settings before building its deployment artifact.
+
+The **Production release** workflow runs these stages:
+
+1. Pull requests to `main` run dependency installation, lint, type checking,
+   tests, and a production build with no production credentials.
+2. A merge to `main` runs those checks, then queues one production release.
+3. The release checks credential presence and confirms its revision is the
+   latest `main` commit. It pulls production settings and builds the deployment
+   artifact before changing the database.
+4. It links the intended hosted database, previews pending migrations, and
+   applies them in order. Existing migration history prevents reapplying
+   successful migrations. This step deploys migrations and skips vault changes.
+5. It deploys the prebuilt application and verifies fresh liveness and
+   readiness responses through authenticated requests to the exact deployment,
+   including deployments protected by hosting access controls. The run summary
+   links to the deployment.
+
+Only one production release runs at a time. An active release completes before
+another starts. Rapid merges can replace an older pending run with the newest
+pending run. A queued run for an obsolete revision stops before publishing.
+Keep database changes compatible with the application currently serving
+visitors, because the migration can succeed before an application deployment
+fails. Removing a column or changing its meaning may require staged releases.
+
+Open **Actions → Production release** to inspect each stage. To retry, select
+**Run workflow** on `main` so the latest revision is built and released. Manual
+runs on other branches skip production publication. Resolve failed credentials,
+checks, or migrations before retrying. If deployment or health verification
+fails after migration, inspect the deployment and fix forward or restore a
+compatible application version. Applied database migrations require a separate,
+reviewed corrective migration when needed.
+
+Quality-check failures stop the release before database changes. Database
+failures stop deployment. Health verification reports failure after publication
+so the operator can investigate the live deployment. The workflow uses pinned
+CLI versions and action revisions. Token renewal requires updating the matching
+repository secret before the next release.
+
+[Database deployment automation](https://supabase.com/docs/guides/deployment/managing-environments)
+· [Deployment build workflow](https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel)
+· [Git deployment controls](https://vercel.com/docs/project-configuration/git-configuration)
 
 ### Docker and other Node hosts
 
