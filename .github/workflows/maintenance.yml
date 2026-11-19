@@ -22,15 +22,33 @@ jobs:
             echo "Maintenance skipped. Configure both repository secrets to enable it."
             exit 0
           fi
-          if [[ "$KEEP_ALIVE_URL" != https://*/api/keep-alive ]]; then
-            echo "Maintenance requires an HTTPS URL ending in /api/keep-alive."
-            exit 1
-          fi
-          if ! status=$(curl --disable --globoff --silent --output /dev/null --write-out '%{http_code}' \
+          case "$KEEP_ALIVE_URL" in
+            https://*/api/keep-alive)
+              base_url="${KEEP_ALIVE_URL%/api/keep-alive}"
+              ;;
+            https://*/api/maintenance/prune-rate-limits)
+              base_url="${KEEP_ALIVE_URL%/api/maintenance/prune-rate-limits}"
+              ;;
+            *)
+              echo "Maintenance requires an HTTPS pruning endpoint URL."
+              exit 1
+              ;;
+          esac
+          call_endpoint() {
+            curl --disable --globoff --silent --output /dev/null --write-out '%{http_code}' \
               --proto '=https' --max-time 20 --request POST \
-              --header "Authorization: Bearer $KEEP_ALIVE_SECRET" --url "$KEEP_ALIVE_URL"); then
+              --header "Authorization: Bearer $KEEP_ALIVE_SECRET" --url "$1"
+          }
+          if ! status=$(call_endpoint "$base_url/api/maintenance/prune-rate-limits"); then
             echo "Could not reach the maintenance endpoint."
             exit 1
+          fi
+          if [[ "$status" == 404 || "$status" == 405 ]]; then
+            echo "Dedicated maintenance endpoint is awaiting rollout. Using the compatibility endpoint."
+            if ! status=$(call_endpoint "$base_url/api/keep-alive"); then
+              echo "Could not reach the maintenance endpoint."
+              exit 1
+            fi
           fi
           if [[ "$status" != 200 ]]; then
             echo "The maintenance endpoint rejected the request (HTTP $status)."
