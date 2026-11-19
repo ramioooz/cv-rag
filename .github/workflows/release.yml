@@ -45,6 +45,7 @@ jobs:
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      SUPABASE_DB_POOLER_HOST: ${{ vars.SUPABASE_DB_POOLER_HOST }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,12 +61,22 @@ jobs:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
         run: |
-          for setting in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+          for setting in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD SUPABASE_PROJECT_ID SUPABASE_DB_POOLER_HOST VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
             if [[ -z "${!setting}" ]]; then
               echo "::error::Missing release setting: $setting"
               exit 1
             fi
           done
+          node <<'NODE'
+          if (!/^[a-z0-9]+(?:[.-][a-z0-9]+)*\.pooler\.supabase\.com$/.test(process.env.SUPABASE_DB_POOLER_HOST)) {
+            console.error('::error::SUPABASE_DB_POOLER_HOST must be a shared pooler hostname without a scheme, port, or path.');
+            process.exit(1);
+          }
+          if (!/^[a-z]{20}$/.test(process.env.SUPABASE_PROJECT_ID)) {
+            console.error('::error::SUPABASE_PROJECT_ID must be the hosted project reference.');
+            process.exit(1);
+          }
+          NODE
       - name: Check release revision
         env:
           GH_TOKEN: ${{ github.token }}
@@ -98,8 +109,20 @@ jobs:
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
         run: |
           supabase link --project-ref "$SUPABASE_PROJECT_ID"
-          supabase db push --remote --dry-run --skip-vault
-          supabase db push --yes --remote --skip-vault
+          database_url=$(node <<'NODE'
+          const url = new URL('postgresql://localhost');
+          url.hostname = process.env.SUPABASE_DB_POOLER_HOST;
+          url.port = '5432';
+          url.username = `postgres.${process.env.SUPABASE_PROJECT_ID}`;
+          url.password = encodeURIComponent(process.env.SUPABASE_DB_PASSWORD);
+          url.pathname = '/postgres';
+          url.searchParams.set('sslmode', 'require');
+          process.stdout.write(url.href);
+          NODE
+          )
+          echo "::add-mask::${database_url//%/%25}"
+          supabase db push --remote="$database_url" --dry-run --skip-vault
+          supabase db push --yes --remote="$database_url" --skip-vault
       - name: Deploy production artifact
         id: deploy
         env:

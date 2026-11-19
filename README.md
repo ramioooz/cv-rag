@@ -203,9 +203,22 @@ After the first hosted setup, add these repository secrets under
 | `SUPABASE_ACCESS_TOKEN` | Project-scoped token with Project Settings, API Keys, and API Key Secrets Read permissions |
 | `SUPABASE_DB_PASSWORD` | Hosted PostgreSQL database password |
 | `SUPABASE_PROJECT_ID` | Hosted project reference |
-| `VERCEL_TOKEN` | Deployment access token scoped to the intended project or team |
+| `VERCEL_TOKEN` | Deployment access token scoped to the intended team; project-only tokens cannot retrieve the CLI's account settings |
 | `VERCEL_ORG_ID` | Hosting team ID |
 | `VERCEL_PROJECT_ID` | Hosting project ID |
+
+Under the **Variables** tab in the same Actions settings, add
+`SUPABASE_DB_POOLER_HOST`. In the hosted database dashboard, open **Connect →
+Session pooler** and copy only the hostname, such as
+`aws-0-us-east-1.pooler.supabase.com`. Copy the actual host shown for your
+project; do not derive it from the region or include a scheme, port, password,
+or path.
+
+Release migrations use this IPv4-compatible shared session pooler on port
+`5432`. The workflow builds the connection URL from the hostname and existing
+project-reference and database-password secrets, encodes reserved password
+characters, requires TLS, and masks the assembled URL before using it. The
+application's runtime connection settings remain separate.
 
 Runtime settings such as the model key and admin password are configured in
 the hosting project's Production environment. The release workflow pulls the
@@ -219,8 +232,9 @@ The **Production release** workflow runs these stages:
 3. The release checks credential presence and confirms its revision is the
    latest `main` commit. It pulls production settings and builds the deployment
    artifact before changing the database.
-4. It links the intended hosted database, previews pending migrations, and
-   applies them in order. Existing migration history prevents reapplying
+4. It links the intended hosted database, connects through the configured
+   session pooler, previews pending migrations, and applies them in order.
+   Existing migration history prevents reapplying
    successful migrations. This step deploys migrations and skips vault changes.
 5. It deploys the prebuilt application and verifies fresh liveness and
    readiness responses through authenticated requests to the exact deployment,
