@@ -224,11 +224,18 @@ Runtime settings such as the model key and admin password are configured in
 the hosting project's Production environment. The release workflow pulls the
 production project settings before building its deployment artifact.
 
-The **Production release** workflow runs these stages:
+The workflows separate validation from publication:
 
-1. Pull requests to `main` run dependency installation, lint, type checking,
-   tests, and a production build with no production credentials.
-2. A merge to `main` runs those checks, then queues one production release.
+1. **Continuous integration** (`.github/workflows/ci.yml`) runs for pull
+   requests to `main`. One job runs dependency installation, lint, type
+   checking, tests, and a production build. A second starts disposable local
+   database services in Docker and resets the database to execute every
+   repository migration, without seed data or hosted credentials. Cleanup
+   removes the containers and data volumes even when validation fails.
+2. **Continuous deployment** (`.github/workflows/cd.yml`) runs after changes
+   reach `main`. It calls the same integration workflow and waits for both
+   jobs to pass before publishing. Production publication is not a PR job,
+   so it does not appear as a skipped check on the PR.
 3. The release checks credential presence and confirms its revision is the
    latest `main` commit. It pulls production settings and builds the deployment
    artifact before changing the database.
@@ -248,7 +255,14 @@ Keep database changes compatible with the application currently serving
 visitors, because the migration can succeed before an application deployment
 fails. Removing a column or changing its meaning may require staged releases.
 
-Open **Actions → Production release** to inspect each stage. To retry, select
+Migration validation proves that the migration chain executes against a
+fresh local database. It does not detect a migration that was never written,
+prove compatibility with existing production data, or replace review of
+potentially destructive schema changes. The production dry run still lists
+pending migrations immediately before they are applied.
+
+Open **Actions → Continuous integration** for PR checks and
+**Actions → Continuous deployment** for release stages. To retry, select
 **Run workflow** on `main` so the latest revision is built and released. Manual
 runs on other branches skip production publication. Resolve failed credentials,
 checks, or migrations before retrying. If deployment or health verification
