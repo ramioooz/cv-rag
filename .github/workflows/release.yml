@@ -146,7 +146,7 @@ jobs:
             if [[ "$endpoint" == ready ]]; then expected=ready; fi
             response_file="$RUNNER_TEMP/health-$endpoint.json"
             status=$(vercel curl "/api/health/$endpoint" --deployment "$DEPLOYMENT_URL" \
-              --scope "$VERCEL_ORG_ID" --token "$VERCEL_TOKEN" -- \
+              --scope "$VERCEL_ORG_ID" -- \
               --fail --silent --show-error \
               --proto '=https' --connect-timeout 5 --max-time 10 \
               --retry 5 --retry-delay 5 --retry-max-time 60 --retry-all-errors \
