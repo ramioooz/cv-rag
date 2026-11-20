@@ -62,7 +62,7 @@ it("returns the shared answer and scored matches with temporary diagnostic overr
   const result = await POST(request("?threshold=0.8&limit=3"));
   expect(await result.json()).toEqual({ answer: "Built APIs.", chunks, activeResumeId: "resume-1" });
   expect(retrieve).toHaveBeenCalledWith("What did you build?", {
-    threshold: 0.8, limit: 3, signal: expect.any(AbortSignal),
+    threshold: 0.8, limit: 3, signal: expect.any(AbortSignal), history: [],
   });
   expect(generate).toHaveBeenCalledWith("What did you build?", [], chunks, expect.any(AbortSignal));
 });

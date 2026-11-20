@@ -43,4 +43,29 @@ describe("chunkResumePages", () => {
   it("rejects documents without usable text", () => {
     expect(() => chunkResumePages([" ", "Skills"])).toThrow("No resume text");
   });
+
+  it("keeps separate title and date lines with the right responsibilities", () => {
+    const chunks = chunkResumePages(["W O R K E X P E R I E N C E\nAnalyst | Example Group\nJuly 2024 - Present\n- Maintains forecasts.\nAssociate | Earlier Services\nJuly 2022 - June 2024\n- Reconciles accounts.\nC L I N I C A L  S K I L L S\nAssessment and handover"]);
+    expect(chunks[0].content).toContain("Analyst | Example Group\nJuly 2024 - Present");
+    expect(chunks[0].content).toContain("Maintains forecasts");
+    expect(chunks[0].content).not.toContain("Earlier Services");
+    expect(chunks[1].content).toContain("Associate | Earlier Services\nJuly 2022 - June 2024");
+    expect(chunks[1].content).not.toContain("Maintains forecasts");
+    expect(chunks[2].metadata.section).toBe("CLINICAL SKILLS");
+  });
+
+  it("keeps project and degree identifiers with the following dated entry", () => {
+    const chunks = chunkResumePages(["PROJECTS\nTelemetry Service (Independent Project)\nEngineer | 2024 - Present\n• Built sensors.\nEDUCATION\nBA Media Production\nExample Arts College\n2017 - 2020"]);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0].content).toContain("Telemetry Service (Independent Project)\nEngineer | 2024 - Present");
+    expect(chunks[1].content).toContain("BA Media Production\nExample Arts College\n2017 - 2020");
+  });
+
+  it("keeps separate role and plain employer names with their dated duties", () => {
+    const chunks = chunkResumePages(["EXPERIENCE\nSoftware Engineer\nAcme Inc.\nJan 2020 - Present\n• Built APIs.\nSoftware Developer\nMaple Works\n2018 - 2020\n• Built reports."]);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0].content).toContain("Software Engineer\nAcme Inc.\nJan 2020 - Present");
+    expect(chunks[0].content).not.toContain("Maple Works");
+    expect(chunks[1].content).toContain("Software Developer\nMaple Works\n2018 - 2020");
+  });
 });

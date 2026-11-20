@@ -6,7 +6,7 @@ const chunk = {
   id: "10000000-0000-4000-8000-000000000001",
   ingestion_id: "20000000-0000-4000-8000-000000000001",
   chunk_index: 0,
-  content: "Built TypeScript APIs.",
+  content: "Built TypeScript APIs. Optimized SQL queries.",
   metadata: {},
   similarity: 0.9,
 };
@@ -24,6 +24,10 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
   vi.stubEnv("SEMANTIC_CACHE_ENABLED", "true");
+  vi.stubEnv("PROVIDER_CHAT_RPM", "10");
+  vi.stubEnv("PROVIDER_CHAT_RPD", "100");
+  vi.stubEnv("PROVIDER_EMBEDDING_RPM", "10");
+  vi.stubEnv("PROVIDER_EMBEDDING_RPD", "100");
 });
 
 afterEach(() => {
@@ -37,18 +41,22 @@ function mockServices(initialAnswer: string | null, finishReason = "STOP") {
     switch (new URL(url).pathname.split("/").at(-1)) {
       case "check_rate_limit":
       case "touch_semantic_answer":
+      case "record_provider_usage":
         return Response.json(true);
+      case "admit_provider_request":
+        return Response.json({allowed:true});
       case "gemini-embedding-001:embedContent":
         return Response.json({ embedding: { values: embedding } });
-      case "match_reviewed_chunks":
-        return Response.json([chunk]);
+      case "retrieve_hybrid_resume":
+        return Response.json({activeResumeId:chunk.ingestion_id,chunks:[chunk]});
       case "lookup_semantic_answer":
         return Response.json(savedAnswer ? [{ id: entryId, answer: savedAnswer }] : []);
       case "store_semantic_answer":
         savedAnswer = JSON.parse(String(options?.body)).p_answer;
         return Response.json(true);
       case "gemini-3.1-flash-lite:streamGenerateContent": {
-        const event = { candidates: [{ content: { role: "model", parts: [{ text: chunk.content }] }, finishReason }] };
+        const draft = {answer:"Built TypeScript APIs.",suggestions:[{question:"Which SQL queries were optimized?",focus:"SQL",evidence:[{id:chunk.id,quote:"Optimized SQL queries."}]}]};
+        const event = { candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(draft) }] }, finishReason }] };
         return new Response(`data: ${JSON.stringify(event)}\n\n`, {
           headers: { "Content-Type": "text/event-stream" },
         });
@@ -75,11 +83,15 @@ function callsTo(endpoint: string) {
 it("reuses a completed answer for equivalent first-turn wording with one embedding per request", async () => {
   mockServices(null);
   expect(await chat("What are your skills?")).toContain('"delta":"Built TypeScript APIs."');
-  expect(await chat("Can you summarize your skills?")).toContain('"delta":"Built TypeScript APIs."');
+  const cached = await chat("Can you summarize your skills?");
+  expect(cached).toContain('"delta":"Built TypeScript APIs."');
+  expect(cached).toContain('"type":"data-suggestions"');
+  expect(cached).toContain("Which SQL queries were optimized?");
 
   expect(callsTo("check_rate_limit")).toHaveLength(2);
   expect(callsTo(":embedContent")).toHaveLength(2);
   expect(callsTo(":streamGenerateContent")).toHaveLength(1);
+  expect(callsTo("admit_provider_request")).toHaveLength(3);
   expect(callsTo("/store_semantic_answer")).toHaveLength(1);
   expect(callsTo("/touch_semantic_answer")).toHaveLength(1);
   const lookups = callsTo("/lookup_semantic_answer");

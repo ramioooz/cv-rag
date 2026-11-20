@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { streamResumeAnswer } from "./answer";
+vi.mock("../ai/usage-limits", () => ({ admitProviderRequest: async () => {}, recordProviderUsage: async () => {}, recordProviderCooldown: async () => {} }));
 
 const history = [{ role: "assistant", content: "Unverified claim" }] as const;
 const source = "Built APIs.";
@@ -20,7 +21,7 @@ it("returns the standard fallback as an SDK stream without contacting Gemini", a
 
 it("streams Gemini output while keeping resume and conversation data out of system instructions", async () => {
   const event = {
-    candidates: [{ content: { role: "model", parts: [{ text: "Built APIs." }] }, finishReason: "STOP" }],
+    candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify({ answer: "Built APIs.", suggestions: [] }) }] }, finishReason: "STOP" }],
     usageMetadata: { promptTokenCount: 42, candidatesTokenCount: 3, totalTokenCount: 45 },
   };
   const send = vi.fn(async () => new Response(`data: ${JSON.stringify(event)}\n\n`, {
@@ -40,7 +41,7 @@ it("streams Gemini output while keeping resume and conversation data out of syst
   expect(JSON.parse(payload.contents[0].parts[0].text)).toEqual({
     question: "What did you build?",
     conversation: history,
-    resume: [source],
+    resume: [{ id: "excerpt-0", content: source }],
   });
   expect(payload.generationConfig.maxOutputTokens).toBe(400);
 });
@@ -58,7 +59,7 @@ it("hides upstream error details in the response stream", async () => {
 
 it("withholds private details split across upstream text events", async () => {
   vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
-  const events = ["Reach alex@", "example.test"].map((text, index) => ({
+  const events = ['{"answer":"Reach alex@', 'example.test","suggestions":[]}'].map((text, index) => ({
     candidates: [{
       content: { role: "model", parts: [{ text }] },
       ...(index === 1 && { finishReason: "STOP" }),
@@ -78,7 +79,7 @@ it("withholds copied system instructions before releasing answer text", async ()
   vi.stubGlobal("fetch", vi.fn(async (_url, options) => {
     const payload = JSON.parse(options.body);
     const copied = payload.systemInstruction.parts[0].text.split("\n")[0];
-    const event = { candidates: [{ content: { parts: [{ text: copied }] }, finishReason: "STOP" }] };
+    const event = { candidates: [{ content: { parts: [{ text: JSON.stringify({answer:copied,suggestions:[]}) }] }, finishReason: "STOP" }] };
     return new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
   }));
   const body = await streamResumeAnswer("What did you build?", [], [{ content: "Built APIs." }]).text();
