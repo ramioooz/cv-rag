@@ -2,16 +2,24 @@ import { Suspense } from "react";
 import IngestionHistory from "./ingestion-history";
 import ProfileEditor from "./profile-editor";
 import ResumeEditor from "./resume-editor";
+import ResumeDownload from "./resume-download";
 import TestChat from "./test-chat";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasAdminSession } from "../../lib/admin/access";
 import { sessionCookie } from "../../lib/admin/session";
 import { readActivePortfolioProfile } from "../../lib/portfolio/profile";
+import { readActiveResumeDownload } from "../../lib/resume/download";
 
 async function ActiveProfileEditor() {
   const active = await readActivePortfolioProfile().catch(() => null);
   return <ProfileEditor key={active?.activeResumeId ?? active?.status} active={active} />;
+}
+
+async function ActiveResumeDownload() {
+  const active = await readActiveResumeDownload().catch(() => undefined);
+  const state = active && { activeResumeId: active.activeResumeId, filename: active.filename, approved: active.approved };
+  return <ResumeDownload key={`${active?.activeResumeId}:${active?.approved}`} active={state} />;
 }
 
 export default async function AdminPage() {
@@ -36,6 +44,9 @@ export default async function AdminPage() {
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
         <ResumeEditor />
+        <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
+          <ActiveResumeDownload />
+        </Suspense>
         <Suspense fallback={<p role="status" className="text-stone-300">Loading ingestion history…</p>}>
           <IngestionHistory />
         </Suspense>
