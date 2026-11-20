@@ -1,9 +1,14 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { readActiveResumeDownload } from "../../lib/resume/download";
 import { readPortfolio, visibleSections } from "./sections";
 
 export default async function PortfolioLayout({ children }: { children: ReactNode }) {
-  const state = await readPortfolio();
+  const [state, download] = await Promise.all([
+    readPortfolio(), readActiveResumeDownload().catch(() => null),
+  ]);
+  const downloadId = download?.approved && download.storagePath && download.activeResumeId === state?.activeResumeId
+    ? download.activeResumeId : null;
   const setupMessage = state?.status === "no_resume"
     ? "No résumé published yet."
     : state?.status === "profile_pending" ? "The portfolio profile is awaiting approval." : null;
@@ -17,11 +22,17 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-5 sm:px-8">
           <Link href="/" className="font-semibold text-amber-200">{state?.profile?.name ?? "Portfolio"}</Link>
           <nav aria-label="Portfolio">
-            <ul className="flex flex-wrap gap-x-4 gap-y-2 text-sm text-stone-300">
+            <ul className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-stone-300">
               <li><Link className="hover:underline focus-visible:underline" href="/">Home</Link></li>
               {visibleSections(state?.profile).map(({ slug, title }) => (
                 <li key={slug}><Link className="hover:underline focus-visible:underline" href={`/${slug}`}>{title}</Link></li>
               ))}
+              {downloadId && <li>
+                <a href={`/api/resume/download?ingestionId=${downloadId}`} download
+                  className="inline-flex items-center whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+                  Download CV
+                </a>
+              </li>}
             </ul>
           </nav>
         </div>
