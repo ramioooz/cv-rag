@@ -1,10 +1,13 @@
 import type { NextRequest } from "next/server";
 import { readActivePortfolioProfile } from "../../../../lib/portfolio/profile";
 import { supabaseRequest } from "../../../../lib/supabase/server";
+import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 
 export async function GET(request: NextRequest) {
+  const limited = await enforceRateLimit(request, "portraitRead");
+  if (limited) return limited;
   try {
     const active = await readActivePortfolioProfile();
     const portrait = active.profile?.portrait;

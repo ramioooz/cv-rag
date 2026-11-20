@@ -44,7 +44,7 @@ it("admits a valid request before retrieving context and streaming", async () =>
   expect(JSON.parse(options.body)).toEqual({
     p_ip_hash: expect.stringMatching(/^[a-f0-9]{64}$/),
     p_max: 10,
-    p_window: "1 minute",
+    p_window: "60 seconds",
   });
   expect(options.body).not.toContain(ip);
   expect(send.mock.invocationCallOrder[0]).toBeLessThan(retrieve.mock.invocationCallOrder[0]);

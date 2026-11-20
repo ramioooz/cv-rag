@@ -5,6 +5,7 @@ import { requireAdmin } from "../../../../../lib/admin/access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../../lib/http/body";
 import { isPortraitPath, readActivePortfolioProfile } from "../../../../../lib/portfolio/profile";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
+import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -24,6 +25,8 @@ export async function POST(request: NextRequest) {
   }
   const expectedFormat = imageTypes.get(request.headers.get("content-type")?.split(";")[0] ?? "");
   if (!expectedFormat) return fail("Choose a JPEG, PNG, or WebP image.", 415);
+  const limited = await enforceRateLimit(request, "portraitUpload");
+  if (limited) return limited;
 
   try {
     const active = await readActivePortfolioProfile();
@@ -62,6 +65,8 @@ export async function GET(request: NextRequest) {
   if (denied) return denied;
   const path = request.nextUrl.searchParams.get("path");
   if (!isPortraitPath(path)) return fail("Portrait not found.", 404);
+  const limited = await enforceRateLimit(request, "portraitPreview");
+  if (limited) return limited;
   try {
     const active = await readActivePortfolioProfile();
     if (!active.activeResumeId || !path.startsWith(`portraits/${active.activeResumeId}/`)) {

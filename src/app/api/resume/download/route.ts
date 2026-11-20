@@ -3,6 +3,7 @@ import { readLimitedBody } from "../../../../lib/http/body";
 import { readActivePortfolioProfile, type PortfolioProfile } from "../../../../lib/portfolio/profile";
 import { readActiveResumeDownload } from "../../../../lib/resume/download";
 import { supabaseRequest } from "../../../../lib/supabase/server";
+import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 
@@ -27,6 +28,8 @@ function attachmentDisposition(profile: PortfolioProfile | null | undefined) {
 }
 
 export async function GET(request: NextRequest) {
+  const limited = await enforceRateLimit(request, "resumeDownload");
+  if (limited) return limited;
   try {
     const active = await readActiveResumeDownload();
     const requested = request.nextUrl.searchParams.get("ingestionId");
