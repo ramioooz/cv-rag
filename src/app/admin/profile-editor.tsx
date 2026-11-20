@@ -60,7 +60,7 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
   const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], projects: [], skills: [] });
   const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
   const [contact, setContact] = useState<NonNullable<PortfolioProfile["contact"]>>(initial?.contact ?? {});
-  const [contactApproved, setContactApproved] = useState(false);
+  const [contactApproved, setContactApproved] = useState(Boolean(initial?.contact?.email || initial?.contact?.url));
   const [portrait, setPortrait] = useState(initial?.portrait);
   const [portraitEnabled, setPortraitEnabled] = useState(Boolean(initial?.portrait));
   const [pending, setPending] = useState<"draft" | "publish" | "image" | null>(null);
