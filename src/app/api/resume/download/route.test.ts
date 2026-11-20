@@ -9,6 +9,7 @@ const other = "22222222-2222-4222-8222-222222222222";
 const pdf = "%PDF-1.4\nOriginal contact: public@example.com\n%%EOF";
 const send = vi.fn();
 const active = { activeResumeId: id, filename: "original.pdf", storagePath: "private/original.pdf", approved: true };
+const profile = { name: "Alex Example", title: "Senior Software Engineer", experience: [], projects: [], skills: [] };
 const request = (query = "") => new NextRequest("https://portfolio.test/api/resume/download" + query);
 
 beforeEach(() => {
@@ -33,12 +34,13 @@ it.each([null, { ...active, approved: false }])("denies unavailable or unapprove
 it("serves the exact approved original PDF as an uncached attachment", async () => {
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile }))
     .mockResolvedValueOnce(Response.json(active));
   const result = await GET(request());
   expect(result.status).toBe(200);
   expect(await result.text()).toBe(pdf);
   expect(result.headers.get("content-type")).toBe("application/pdf");
-  expect(result.headers.get("content-disposition")).toBe('attachment; filename="resume.pdf"');
+  expect(result.headers.get("content-disposition")).toBe('attachment; filename="Alex Example - Senior Software Engineer.pdf"; filename*=UTF-8\'\'Alex%20Example%20-%20Senior%20Software%20Engineer.pdf');
   expect(result.headers.get("cache-control")).toContain("no-store");
   expect(result.headers.get("x-content-type-options")).toBe("nosniff");
   expect(send.mock.calls[1][0].pathname).toBe("/storage/v1/object/authenticated/resumes/private/original.pdf");
@@ -71,6 +73,7 @@ it.each([
 ])("withholds bytes if approval or the active file changes during storage access", async (updated) => {
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile }))
     .mockResolvedValueOnce(Response.json(updated));
   const result = await GET(request());
   expect(result.status).toBe(404);
@@ -97,4 +100,59 @@ it.each([404, 500])("handles storage failure %s without returning private diagno
   const result = await GET(request());
   expect(result.status).toBe(status === 404 ? 404 : 503);
   expect(await result.text()).not.toContain("private storage diagnostics");
+});
+
+it.each([
+  { saved: { ...profile, title: undefined }, expected: "Alex Example.pdf" },
+  { saved: { ...profile, name: 'Alex "Example" / Dev', title: "Senior\\Software: Engineer\r\nLead" }, expected: "Alex Example Dev - Senior Software Engineer Lead.pdf" },
+  { saved: { ...profile, name: "أليكس مثال", title: "مهندس برمجيات" }, expected: "أليكس مثال - مهندس برمجيات.pdf" },
+  { saved: { ...profile, name: "Alex O'Example", title: "Engineer (R&D)" }, expected: "Alex O'Example - Engineer (R&D).pdf" },
+  { saved: { ...profile, name: "CON", title: undefined }, expected: "resume - CON.pdf" },
+])("uses a safe descriptive filename: $expected", async ({ saved, expected }) => {
+  send.mockResolvedValueOnce(Response.json(active))
+    .mockResolvedValueOnce(new Response(pdf))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile: saved }))
+    .mockResolvedValueOnce(Response.json(active));
+  const result = await GET(request());
+  expect(result.status).toBe(200);
+  const disposition = result.headers.get("content-disposition")!;
+  expect(decodeURIComponent(disposition.split("filename*=UTF-8''")[1])).toBe(expected);
+  expect(disposition).not.toMatch(/[\r\n]/);
+  expect(disposition).toMatch(/^attachment; filename="[^"\\/]+\.pdf"; filename\*=UTF-8''/);
+});
+
+it("bounds multibyte filenames without breaking their encoding or PDF extension", async () => {
+  send.mockResolvedValueOnce(Response.json(active))
+    .mockResolvedValueOnce(new Response(pdf))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id,
+      profile: { ...profile, name: "é".repeat(120), title: "界".repeat(160) } }))
+    .mockResolvedValueOnce(Response.json(active));
+  const result = await GET(request());
+  expect(result.status).toBe(200);
+  const filename = decodeURIComponent(result.headers.get("content-disposition")!.split("filename*=UTF-8''")[1]);
+  expect(Buffer.byteLength(filename, "utf8")).toBeLessThan(255);
+  expect(filename).toMatch(/\.pdf$/);
+});
+
+it.each([
+  { status: "profile_pending", activeResumeId: id, profile: null },
+  { status: "published", activeResumeId: other, profile },
+])("uses a generic filename without a matching published profile", async (state) => {
+  send.mockResolvedValueOnce(Response.json(active))
+    .mockResolvedValueOnce(new Response(pdf))
+    .mockResolvedValueOnce(Response.json(state))
+    .mockResolvedValueOnce(Response.json(active));
+  const result = await GET(request());
+  expect(result.status).toBe(200);
+  expect(result.headers.get("content-disposition")).toBe('attachment; filename="resume.pdf"; filename*=UTF-8\'\'resume.pdf');
+});
+
+it("keeps approved downloads available when profile lookup fails", async () => {
+  send.mockResolvedValueOnce(Response.json(active))
+    .mockResolvedValueOnce(new Response(pdf))
+    .mockRejectedValueOnce(new Error("Profile lookup unavailable"))
+    .mockResolvedValueOnce(Response.json(active));
+  const result = await GET(request());
+  expect(result.status).toBe(200);
+  expect(result.headers.get("content-disposition")).toContain('filename="resume.pdf"');
 });
