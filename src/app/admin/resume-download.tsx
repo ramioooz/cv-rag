@@ -39,8 +39,8 @@ export default function ResumeDownload({ active }: { active: ResumeDownloadState
   return (
     <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="resume-download-title">
       <h2 id="resume-download-title" className="text-xl font-semibold text-amber-200">Public resume download</h2>
-      {active === undefined && <p role="alert">Could not load download approval. Refresh the page and try again.</p>}
-      {active === null && <p>Approve and publish a resume before allowing public downloads.</p>}
+      {active === undefined && <p role="alert" className="text-red-300">Could not load download approval. Refresh the page and try again.</p>}
+      {active === null && <p className="text-orange-300">Approve and publish a resume before allowing public downloads.</p>}
       {active && <>
         <p className="break-words text-sm text-stone-300">Active PDF: {active.filename}</p>
         <p id="resume-download-warning" className="text-sm text-stone-300">
@@ -59,12 +59,14 @@ export default function ResumeDownload({ active }: { active: ResumeDownloadState
             className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
             Save download preference
           </button>
-          <div role="status" className="text-sm">
+          <div role="status" className={`text-sm ${pending ? "text-orange-300" : "text-emerald-300"}`}>
             {pending ? "Saving download preference…" : feedback && !feedback.error ? "Download preference saved." : null}
           </div>
           {feedback?.error && <p role="alert" className="text-sm text-red-300">{feedback.error}</p>}
         </form>
-        <p className="text-sm">Public download: <strong>{stale ? "Refresh required" : savedApproval ? "Enabled" : "Disabled"}</strong></p>
+        <p className={`text-sm ${savedApproval && !stale ? "text-emerald-300" : "text-orange-300"}`}>
+          Public download: <strong>{stale ? "Refresh required" : savedApproval ? "Enabled" : "Disabled"}</strong>
+        </p>
         {savedApproval && !stale && <a href={`/api/resume/download?ingestionId=${active.activeResumeId}`}
           className="inline-block rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
           Download approved PDF
