@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Image from "next/image";
 import type { ActivePortfolioProfile, ExperienceDetail, PortfolioDraft, PortfolioProfile } from "../../lib/portfolio/profile";
 
 const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
@@ -60,10 +61,38 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
   const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
   const [contact, setContact] = useState<NonNullable<PortfolioProfile["contact"]>>(initial?.contact ?? {});
   const [contactApproved, setContactApproved] = useState(false);
-  const [pending, setPending] = useState<"draft" | "publish" | null>(null);
-  const [feedback, setFeedback] = useState<{ action: "draft" | "publish"; error?: string } | null>(null);
+  const [portrait, setPortrait] = useState(initial?.portrait);
+  const [portraitEnabled, setPortraitEnabled] = useState(Boolean(initial?.portrait));
+  const [pending, setPending] = useState<"draft" | "publish" | "image" | null>(null);
+  const [feedback, setFeedback] = useState<{ action: "draft" | "publish" | "image"; error?: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const ingestionId = active?.activeResumeId;
+
+  async function uploadPortrait(file: File | undefined) {
+    if (!file) return;
+    setFeedback(null);
+    setPending("image");
+    try {
+      if (file.size > 4 * 1024 * 1024) throw new Error("Choose an image of at most 4 MiB.");
+      const response = await fetch(`/api/admin/profile/image?ingestionId=${ingestionId}`, {
+        method: "POST",
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || !result?.portrait) {
+        throw new Error(result?.error ?? (response.status === 401
+          ? "Your session expired. Sign in again." : "Could not upload the portrait. Try again."));
+      }
+      setPortrait(result.portrait);
+      setSaved(false);
+      setFeedback({ action: "image" });
+    } catch (cause) {
+      setFeedback({ action: "image", error: cause instanceof Error ? cause.message : "Try again." });
+    } finally {
+      setPending(null);
+    }
+  }
 
   async function run(action: "draft" | "publish", extra: object = {}) {
     setFeedback(null);
@@ -87,10 +116,15 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
 
   function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (portraitEnabled && !portrait) {
+      setFeedback({ action: "publish", error: "Upload a portrait or turn off the profile photo before publishing." });
+      return;
+    }
     const approvedContact = contactApproved ? clean(contact) : {};
     void run("publish", {
       profile: {
         ...clean({ name: draft.name, title: draft.title, summary: draft.summary }),
+        ...(portraitEnabled && portrait && { portrait }),
         experience: draft.experience.map(({ details, ...role }) => ({
           ...clean(role),
           ...(details && { details: details.map(({ kind, text }) => ({ kind, text: text.trim() })).filter(({ text }) => text) }),
@@ -137,6 +171,41 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
                 <textarea className={inputStyle} rows={3} maxLength={2000} value={draft.summary ?? ""}
                   onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
               </label>
+              <fieldset className="space-y-3">
+                <legend className="font-semibold">Profile photo</legend>
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={portraitEnabled} onChange={(event) => {
+                    setPortraitEnabled(event.target.checked);
+                    setSaved(false);
+                  }} />
+                  Include a photo in the public profile
+                </label>
+                {portraitEnabled && <div className="space-y-3">
+                  {portrait && <Image src={`/api/admin/profile/image?path=${encodeURIComponent(portrait)}`}
+                    alt="Selected profile portrait" width={192} height={192} unoptimized
+                    className="aspect-square w-48 rounded-xl border border-stone-700 object-cover" />}
+                  <label className="block space-y-2 text-sm">
+                    <span>{portrait ? "Replace photo" : "Upload photo"}</span>
+                    <input type="file" accept="image/jpeg,image/png,image/webp" className="block w-full text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:text-stone-100"
+                      onChange={(event) => {
+                        void uploadPortrait(event.target.files?.[0]);
+                        event.target.value = "";
+                      }} />
+                  </label>
+                  <p className="text-sm text-stone-300">JPEG, PNG, or WebP, up to 4 MiB and 16 megapixels. The photo is displayed in a square. Changes appear after you approve and publish the profile.</p>
+                  {portrait && <button type="button" className={secondary} onClick={() => {
+                    setPortrait(undefined);
+                    setPortraitEnabled(false);
+                    setSaved(false);
+                    setFeedback(null);
+                  }}>Remove photo</button>}
+                </div>}
+                <div role="status" className="text-sm text-stone-300">
+                  {pending === "image" && "Uploading photo…"}
+                  {feedback?.action === "image" && !feedback.error && "Photo ready. Approve and publish the profile to display it."}
+                </div>
+                {feedback?.action === "image" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
+              </fieldset>
               <fieldset className="space-y-3">
                 <legend className="font-semibold">Experience</legend>
                 {draft.experience.map((item, index) => {

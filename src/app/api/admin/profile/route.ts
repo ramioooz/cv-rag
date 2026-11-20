@@ -46,6 +46,9 @@ export async function POST(request: NextRequest) {
     if (!isPortfolioProfile(profile)) {
       return fail("Check the name, field lengths, links, and private details before publishing.", 400);
     }
+    if (profile.portrait && !profile.portrait.startsWith(`portraits/${ingestionId}/`)) {
+      return fail("Choose a portrait uploaded for the active resume.", 400);
+    }
     if (profile.contact && contactApproved !== true) {
       return fail("Confirm that the contact details may be shown publicly.", 400);
     }
