@@ -4,7 +4,7 @@ import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { defaultRehypePlugins, Streamdown } from "streamdown";
-import { followUpQuestions, starterQuestions, type SuggestionTopic } from "./chat-suggestions";
+import { starterQuestions, type SuggestionTopic } from "./chat-suggestions";
 
 function messageText(message: UIMessage) {
   return message.parts.map((part) => part.type === "text" ? part.text : "").join("");
@@ -135,7 +135,8 @@ export default function VisitorChat({ topics = [], displayName }: {
   const waiting = busy && (latest?.role !== "assistant" || !messageText(latest).trim());
   const latestAnswer = latest?.role === "assistant" ? messageText(latest).trim() : "";
   const followUps = status === "ready" && !error && latestAnswer
-    ? followUpQuestions(topics, messages.filter(({ role }) => role === "user").map(messageText), latestAnswer, displayName)
+    ? latest?.parts.flatMap(part => part.type === "data-suggestions" && Array.isArray(part.data)
+      ? part.data.filter((question): question is string => typeof question === "string" && question.length <= 180).slice(0, 2) : []) ?? []
     : [];
 
   const scrollToLatest = useCallback(() => {

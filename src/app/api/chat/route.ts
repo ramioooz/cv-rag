@@ -21,8 +21,8 @@ export async function POST(request: Request) {
     const limited = await enforceRateLimit(request, "publicChat", signal);
     if (limited) return limited;
 
-    const context = await retrieveResumeContext(question, { signal });
     const history = messages.slice(0, -1);
+    const context = await retrieveResumeContext(question, { signal, history });
     const cache = semanticAnswerCache(question, history.length, context, signal);
     return streamResumeAnswer(question, history, context.chunks, signal, cache);
   } catch (error) {

@@ -30,9 +30,9 @@ export async function POST(request: NextRequest) {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
     const limited = await enforceRateLimit(request, "adminTestChat", signal);
     if (limited) return limited;
-    const { activeResumeId, chunks } = await diagnoseResumeContext(question, { threshold, limit, signal });
+    const { activeResumeId, chunks, search } = await diagnoseResumeContext(question, { threshold, limit, signal, history: messages.slice(0, -1) });
     const answer = await generateResumeAnswer(question, messages.slice(0, -1), chunks, signal);
-    return Response.json({ answer, chunks, activeResumeId }, { headers });
+    return Response.json({ answer, chunks, activeResumeId, search }, { headers });
   } catch (error) {
     return Response.json(
       { error: error instanceof ChatRequestError ? error.message : "Test chat is temporarily unavailable. Try again." },

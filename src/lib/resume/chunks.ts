@@ -12,6 +12,18 @@ const bullet = /^(?:[•●▪◦*]|-)\s+/;
 const dateRange = /\b(?:19|20)\d{2}\s*(?:[-–—]|\bto\b)\s*(?:(?:[a-z]{3,9}\.?\s+)?(?:19|20)\d{2}|present|current|now)\b/i;
 const maxWords = 400;
 const overlapWords = 20;
+const extraHeadings = ["CLINICAL PROFILE", "TEACHING PROFILE", "CLINICAL SKILLS", "CLINICAL CAPABILITIES", "TECHNICAL CAPABILITIES", "CAPABILITIES", "CURRENT APPOINTMENT", "EARLIER APPOINTMENTS", "RELEVANT APPOINTMENTS", "REGISTRATION & EDUCATION", "SELECTED WORK", "SELECTED OUTCOMES", "PROFESSIONAL DEVELOPMENT", "PROFESSIONAL LEARNING", "QUALITY IMPROVEMENT", "COMMUNITY CONTRIBUTION", "LANGUAGES & WORKING STYLE"];
+const commonHeadings = ["PROFILE", "SUMMARY", "PROFESSIONAL SUMMARY", "WORK EXPERIENCE", "EXPERIENCE", "EMPLOYMENT HISTORY", "EDUCATION", "SKILLS", "LANGUAGES", "CONTACT", "PROJECTS"];
+function normalizeHeading(value: string) {
+  const compact = value.replace(/\s+/g, "").toLowerCase();
+  const known = [...commonHeadings, ...extraHeadings].find(heading => heading.replace(/\s+/g, "").toLowerCase() === compact);
+  return known && !sectionHeading.test(value) ? known : value;
+}
+function identityLine(text: string) {
+  return Boolean(text) && !bullet.test(text) && text.split(/\s+/).length <= 24 && !/[.;]$/.test(text)
+    && (text.includes("|") || /\bproject\)\s*$/i.test(text) || /^(?:BA|BSc|BEng|BEd|MA|MSc|MBA|PhD|Bachelor|Master|Doctor)\b/i.test(text)
+      || /\b(engineer|developer|analyst|associate|nurse|teacher|coordinator|producer|editor|manager|director|consultant|specialist|technician|officer|hospital|university|college|studio|services|solutions|group)\b/i.test(text));
+}
 
 function readEntries(pages: readonly string[]): Entry[] {
   const entries: Entry[] = [];
@@ -24,15 +36,29 @@ function readEntries(pages: readonly string[]): Entry[] {
   for (const [index, page] of pages.entries()) {
     for (const rawLine of page.split(/\r?\n/)) {
       const text = rawLine.replace(/[\t\u00a0 ]+/g, " ").trim();
-      const heading = text.replace(/:$/, "").trimEnd();
+      const heading = normalizeHeading(text.replace(/:$/, "").trimEnd());
       const line = { text, page: index + 1 };
 
-      if (sectionHeading.test(heading)) {
+      if (sectionHeading.test(heading) || extraHeadings.includes(heading)) {
         finish();
         entry = { section: heading, lines: [] };
       } else if (!bullet.test(text) && text.split(" ").length <= 30 && dateRange.test(text)) {
+        const identity: SourceLine[] = [];
+        const previousIdentity = entry.lines.findLast(item => item.text)?.text ?? "";
+        if (/\bproject\)\s*$/i.test(previousIdentity) || /^(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+)?(?:19|20)\d{2}\b/i.test(text)) {
+          while (entry.lines.length && !entry.lines.at(-1)!.text) entry.lines.pop();
+          const employer = entry.lines.at(-1)?.text ?? "";
+          const role = entry.lines.at(-2)?.text ?? "";
+          if (identityLine(role) && employer && employer.split(/\s+/).length <= 12 && !bullet.test(employer)
+              && !/[!?;]/.test(employer) && (!/\.$/.test(employer) || /\b(?:inc|ltd|co|corp)\.$/i.test(employer))) {
+            identity.unshift(...entry.lines.splice(-2));
+          }
+          while (identity.length < 2 && entry.lines.length && identityLine(entry.lines.at(-1)!.text)) identity.unshift(entry.lines.pop()!);
+        }
         finish();
-        entry = { section: entry.section, header: line, lines: [] };
+        entry = { section: entry.section, header: { text: [...identity.map(item => item.text), text].join("\n"), page: identity[0]?.page ?? line.page }, lines: [] };
+      } else if (entry.header && entry.lines.every(item => !item.text) && identityLine(text)) {
+        entry.header.text += "\n" + text;
       } else {
         entry.lines.push(line);
       }
