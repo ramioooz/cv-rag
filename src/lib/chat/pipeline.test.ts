@@ -63,6 +63,12 @@ it("uses bounded conversational context for search without altering the original
   expect(buildSearchQuery("Question", [{ role: "user", content: "x".repeat(20_000) }]).embeddingText.length).toBeLessThanOrEqual(2000);
 });
 
+it("bounds multilingual history by characters across the complete conversation", async () => {
+  const { boundedHistory } = await import("./query");
+  const history = Array.from({length:5}, () => ({role:"user" as const,content:"😀".repeat(900)}));
+  expect(boundedHistory(history).reduce((sum, item) => sum + Array.from(item.content).length, 0)).toBe(2400);
+});
+
 it("retains lexical evidence below the old vector floor and selects bounded whole chunks", async () => {
   const { buildSearchQuery } = await import("./query");
   const { rankEvidence } = await import("./rerank");
@@ -81,4 +87,32 @@ it("finds relevant terms late in a long entry rather than inspecting only its he
   const { rankEvidence } = await import("./rerank");
   const content = Array.from({ length: 60 }, (_, index) => `word${index}`).join(" ") + "\nMedical licensing";
   expect(rankEvidence([{ id: "late", ingestion_id: "resume", chunk_index: 0, metadata: {}, similarity: 0.5, content }], buildSearchQuery("Medical licensing?"))).toHaveLength(1);
+});
+
+it("retains database stemmed matches even when local term matching differs", async () => {
+  const { buildSearchQuery } = await import("./query");
+  const { rankEvidence } = await import("./rerank");
+  expect(rankEvidence([{id:"stem",ingestion_id:"resume",chunk_index:0,metadata:{},similarity:0.5,lexical_rank:1,content:"Managed teams."}],buildSearchQuery("Management?"))).toHaveLength(1);
+});
+
+it("preserves a valid answer while dropping unsupported, repeated and wrong-time suggestions", async () => {
+  const { validateResumeResponse } = await import("./response");
+  const chunks=[{id:"past",content:"EXPERIENCE\nAssociate | Former Services\n2020 - 2022\n\nPrepared cash-flow reports."}];
+  const response=validateResumeResponse({answer:"Worked in finance.",suggestions:[
+    {question:"What is the current role at Former Services?",focus:"Former Services",evidence:[{id:"past",quote:"Prepared cash-flow reports."}]},
+    {question:"What reports were prepared?",focus:"reports",evidence:[{id:"unknown",quote:"Prepared cash-flow reports."}]},
+  ]},chunks,[]);
+  expect(response).toEqual({answer:"Worked in finance.",suggestions:[]});
+  expect(validateResumeResponse({answer:"Valid answer.",suggestions:"bad"},chunks,[])).toEqual({answer:"Valid answer.",suggestions:[]});
+});
+
+it("allows a source-supported question and withholds copied instructions or private information", async () => {
+  const { validateResumeResponse } = await import("./response");
+  const chunks=[{id:"skills",content:"SKILLS\nDeveloped systems with TypeScript and SQL."}];
+  const draft={answer:"Worked on systems.",suggestions:[{question:"Which systems used TypeScript?",focus:"TypeScript",evidence:[{id:"skills",quote:"Developed systems with TypeScript and SQL."}]}]};
+  expect(validateResumeResponse(draft,chunks,[]).suggestions).toEqual(["Which systems used TypeScript?"]);
+  expect(validateResumeResponse(draft,chunks,["Which systems used TypeScript?"]).suggestions).toEqual([]);
+  const wrongEmployer = {...draft,suggestions:[{question:"Which systems used TypeScript at Other Corp?",focus:"TypeScript",evidence:[{id:"skills",quote:"Developed systems with TypeScript and SQL."}]}]};
+  expect(validateResumeResponse(wrongEmployer,chunks,[]).suggestions).toEqual([]);
+  expect(validateResumeResponse({answer:"Email alex@example.test",suggestions:[]},chunks,[]).answer).toBe("I don't have that information.");
 });

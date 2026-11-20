@@ -12,7 +12,7 @@ export function rankEvidence(candidates: RetrievedChunk[], query: SearchQuery, l
     const proximity = positions.length > 1 ? 1 / (1 + (Math.max(...positions) - Math.min(...positions)) / 100) : 0;
     const score = (chunk.fusion_score ?? 0) * 60 + current * 3 + history * 0.7 + heading + proximity + chunk.similarity;
     return { ...chunk, ranking: { score, currentMatches: current, historyMatches: history, headingMatches: heading, proximity } };
-  }).filter(chunk => chunk.ranking.currentMatches > 0 || chunk.ranking.historyMatches > 0 || chunk.similarity >= 0.65)
+  }).filter(chunk => chunk.lexical_rank != null || chunk.ranking.currentMatches > 0 || chunk.ranking.historyMatches > 0 || chunk.similarity >= 0.65)
     .sort((a, b) => b.ranking.score - a.ranking.score || a.chunk_index - b.chunk_index || a.id.localeCompare(b.id));
   const selected: RetrievedChunk[] = [];
   const seen = new Set<string>();

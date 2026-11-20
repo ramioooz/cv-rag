@@ -45,6 +45,8 @@ leave the tracked [.env.example](.env.example) empty.
 | `SUPABASE_URL` | Project API URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase secret key |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | Server-only Gemini API key |
+| `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD` | Required positive shared chat request limits per minute/day |
+| `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Required positive shared embedding request limits per minute/day |
 | `ADMIN_SECRET` | Password for admin sign-in and optional direct ingestion |
 | `ADMIN_SESSION_SECRET` | Separate session-signing secret of at least 32 bytes |
 | `APP_ORIGIN` | Public origin when running behind a reverse proxy |
@@ -52,7 +54,7 @@ leave the tracked [.env.example](.env.example) empty.
 | `CHAT_TRUSTED_IP_HEADER` | Verified client IP header supplied by the proxy on non-Vercel production hosts |
 | `KEEP_ALIVE_SECRET` | Separate bearer secret for maintenance |
 | `RATE_LIMIT_RETENTION_DAYS` | Optional whole days from 1 to 365, default 7 |
-| `RESUME_MIN_SIMILARITY` | Optional retrieval threshold from 0 to 1, default 0.65 |
+| `RESUME_MIN_SIMILARITY` | Optional vector-candidate floor from 0 to 1, default 0; lexical candidates bypass it |
 | `SEMANTIC_CACHE_ENABLED` | Leave empty until cache calibration is verified |
 | `SEMANTIC_CACHE_MIN_SIMILARITY` | Optional cache cosine floor, default 0.95 |
 | `SEMANTIC_CACHE_CAPACITY` | Optional maximum cache rows, default 1,000 |
@@ -80,6 +82,40 @@ npm run build
 
 Automated tests use synthetic data and stand-ins for external providers.
 Live verification requires configured provider credentials.
+
+### Retrieval and model allowance
+
+Search combines vector similarity and PostgreSQL full-text matching, fuses
+their candidate ranks, then selects up to five complete chunks in code.
+Bounded recent history helps resolve follow-up references; only reviewed
+resume excerpts support the answer. One generation request produces both
+the answer and source-checked suggested questions. No rewrite or reranking
+generation request is made. A normal turn also makes one query-embedding
+request; publishing a resume requires separate document embeddings.
+
+Before rollout, check the project's tier and each configured model's actual
+allowance once in the provider console. Use a project without paid billing
+for a strict free-only deployment. The application does not query account
+or billing APIs, change billing, detect the tier, or guarantee a zero bill
+for a billed project. Set the four required request budgets conservatively,
+leaving room for other applications using the same provider project.
+Requests outside this database are not counted by these application limits.
+
+The additive migration provides atomic per-model minute/day admission and
+shared cooldowns across visitors and instances. Missing settings or failed
+admission prevent provider dispatch. Daily windows reset at Pacific midnight.
+A quota response records a shared cooldown; there are no automatic retries
+or alternate models/providers. Budgets limit requests, not provider token
+quotas: prompts are separately bounded to 28,000 UTF-8 bytes including
+instructions, with at most 16,000 source bytes and 400 output tokens.
+Returned token counts are recorded for observation.
+
+For local testing, apply the new migration to the intended disposable
+database, configure the budgets, then prepare, review and publish the CV
+again to use the improved reading order and job-entry chunks. Existing
+published data is not rewritten by the migration. Check follow-ups, a
+missing-information question and the public suggestions before rollout.
+Keep semantic caching disabled until its new response policy is verified.
 
 ### Client IP trust for operation rate limiting
 

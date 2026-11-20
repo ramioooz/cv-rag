@@ -47,6 +47,12 @@ function readEntries(pages: readonly string[]): Entry[] {
         const previousIdentity = entry.lines.findLast(item => item.text)?.text ?? "";
         if (/\bproject\)\s*$/i.test(previousIdentity) || /^(?:(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.?\s+)?(?:19|20)\d{2}\b/i.test(text)) {
           while (entry.lines.length && !entry.lines.at(-1)!.text) entry.lines.pop();
+          const employer = entry.lines.at(-1)?.text ?? "";
+          const role = entry.lines.at(-2)?.text ?? "";
+          if (identityLine(role) && employer && employer.split(/\s+/).length <= 12 && !bullet.test(employer)
+              && !/[!?;]/.test(employer) && (!/\.$/.test(employer) || /\b(?:inc|ltd|co|corp)\.$/i.test(employer))) {
+            identity.unshift(...entry.lines.splice(-2));
+          }
           while (identity.length < 2 && entry.lines.length && identityLine(entry.lines.at(-1)!.text)) identity.unshift(entry.lines.pop()!);
         }
         finish();
