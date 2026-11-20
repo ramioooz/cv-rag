@@ -15,6 +15,10 @@ describe("admin sign-in", () => {
   const fetchMock = vi.fn();
 
   beforeEach(() => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("VERCEL", undefined);
+    vi.stubEnv("CHAT_TRUSTED_IP_HEADER", undefined);
+    vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes");
     vi.stubEnv("ADMIN_SECRET", "test-password");
     vi.stubEnv("ADMIN_SESSION_SECRET", "example-session-secret-with-at-least-32-bytes");
     vi.stubEnv("SUPABASE_URL", "https://database.example");

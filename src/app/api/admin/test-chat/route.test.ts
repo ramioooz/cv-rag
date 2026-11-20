@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../lib/admin/session";
 import { POST } from "./route";
 
@@ -20,7 +20,18 @@ function request(query = "", authorized = true, content = "What did you build?")
   });
 }
 
+beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("CHAT_TRUSTED_IP_HEADER", undefined);
+  vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes");
+  vi.stubEnv("SUPABASE_URL", "https://database.example");
+  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_test");
+  vi.stubGlobal("fetch", async () => Response.json(true));
+});
+
 afterEach(() => {
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   vi.resetAllMocks();
 });
