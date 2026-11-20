@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../../lib/admin/access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../../lib/http/body";
 import { readActiveResumeDownload, resumeIdPattern, setResumeDownloadConsent } from "../../../../../lib/resume/download";
+import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
 
 const headers = { "Cache-Control": "no-store" };
 
@@ -12,6 +13,8 @@ function fail(error: string, status: number) {
 export async function GET(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
+  const limited = await enforceRateLimit(request, "consentRead");
+  if (limited) return limited;
   try {
     const active = await readActiveResumeDownload();
     return Response.json(active && {
@@ -38,6 +41,8 @@ export async function POST(request: NextRequest) {
     || typeof input.approved !== "boolean") {
     return fail("Select an active resume and choose whether to allow downloads.", 400);
   }
+  const limited = await enforceRateLimit(request, "consentUpdate");
+  if (limited) return limited;
   try {
     const status = await setResumeDownloadConsent(input.ingestionId, input.approved);
     return status === "stale"

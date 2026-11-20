@@ -3,6 +3,7 @@ import { requireAdmin } from "../../../../lib/admin/access";
 import { generateResumeAnswer } from "../../../../lib/chat/answer";
 import { ChatRequestError, parseChatRequest } from "../../../../lib/chat/request";
 import { diagnoseResumeContext } from "../../../../lib/chat/retrieval";
+import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 
 export const maxDuration = 30;
 
@@ -27,6 +28,8 @@ export async function POST(request: NextRequest) {
     const limit = optionalNumber(params, "limit", /^[1-5]$/);
     const { question, messages } = await parseChatRequest(request);
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
+    const limited = await enforceRateLimit(request, "adminTestChat", signal);
+    if (limited) return limited;
     const { activeResumeId, chunks } = await diagnoseResumeContext(question, { threshold, limit, signal });
     const answer = await generateResumeAnswer(question, messages.slice(0, -1), chunks, signal);
     return Response.json({ answer, chunks, activeResumeId }, { headers });

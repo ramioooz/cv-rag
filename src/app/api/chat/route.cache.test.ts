@@ -77,6 +77,7 @@ it("reuses a completed answer for equivalent first-turn wording with one embeddi
   expect(await chat("What are your skills?")).toContain('"delta":"Built TypeScript APIs."');
   expect(await chat("Can you summarize your skills?")).toContain('"delta":"Built TypeScript APIs."');
 
+  expect(callsTo("check_rate_limit")).toHaveLength(2);
   expect(callsTo(":embedContent")).toHaveLength(2);
   expect(callsTo(":streamGenerateContent")).toHaveLength(1);
   expect(callsTo("/store_semantic_answer")).toHaveLength(1);

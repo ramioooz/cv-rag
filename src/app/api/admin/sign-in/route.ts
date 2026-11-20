@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { adminCookieOptions, sameOriginUrl } from "../../../../lib/admin/access";
+import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 import {
   createSession, passwordMatches, sessionCookie, sessionLifetime,
 } from "../../../../lib/admin/session";
@@ -20,31 +21,8 @@ export async function POST(request: Request) {
     return reject("Sign-in is unavailable", 503);
   }
 
-  try {
-    const admission = await fetch(new URL("/rest/v1/rpc/check_rate_limit", SUPABASE_URL), {
-      method: "POST",
-      headers: {
-        apikey: SUPABASE_SERVICE_ROLE_KEY,
-        ...(SUPABASE_SERVICE_ROLE_KEY.startsWith("sb_secret_")
-          ? {}
-          : { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` }),
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        p_ip_hash: "admin-sign-in",
-        p_max: 10,
-        p_window: "5 minutes",
-      }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!admission.ok) return reject("Sign-in is unavailable", 503);
-    const allowed: unknown = await admission.json();
-    if (allowed === false) return reject("Too many sign-in attempts. Try again later.", 429);
-    if (allowed !== true) return reject("Sign-in is unavailable", 503);
-  } catch {
-    return reject("Sign-in is unavailable", 503);
-  }
+  const limited = await enforceRateLimit(request, "adminSignIn");
+  if (limited) return limited;
 
   const form = await request.formData().catch(() => null);
   const password = form?.get("password");

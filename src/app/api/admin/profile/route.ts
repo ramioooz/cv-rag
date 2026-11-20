@@ -3,6 +3,7 @@ import { requireAdmin } from "../../../../lib/admin/access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
 import { generatePortfolioDraft } from "../../../../lib/portfolio/draft";
 import { isPortfolioProfile, publishPortfolioProfile, readActivePortfolioProfile } from "../../../../lib/portfolio/profile";
+import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 
 export const maxDuration = 30;
 const headers = { "Cache-Control": "no-store" };
@@ -33,6 +34,8 @@ export async function POST(request: NextRequest) {
 
   try {
     if (action === "draft") {
+      const limited = await enforceRateLimit(request, "profileDraft");
+      if (limited) return limited;
       const active = await readActivePortfolioProfile();
       if (active.activeResumeId !== ingestionId) return fail(staleMessage, 409);
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
@@ -53,6 +56,8 @@ export async function POST(request: NextRequest) {
       return fail("Confirm that the contact details may be shown publicly.", 400);
     }
     if (Buffer.byteLength(JSON.stringify(profile)) > 64_000) return fail("The portfolio profile is too large.", 413);
+    const limited = await enforceRateLimit(request, "profilePublish");
+    if (limited) return limited;
     const status = await publishPortfolioProfile(ingestionId, profile);
     return status === "stale" ? fail(staleMessage, 409) : Response.json({ status }, { headers });
   } catch {

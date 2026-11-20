@@ -27,12 +27,17 @@ function request(path: string, body?: Uint8Array | string, authorized = true, ty
 }
 
 beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("CHAT_TRUSTED_IP_HEADER", undefined);
+  vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes");
   vi.stubEnv("ADMIN_SESSION_SECRET", secret);
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   active = { status: "published", activeResumeId: id, profile };
   files = new Map();
   vi.stubGlobal("fetch", async (url: URL, options: RequestInit) => {
+    if (url.pathname.endsWith("/check_rate_limit")) return Response.json(true);
     if (url.pathname.endsWith("/read_active_portfolio_profile")) return Response.json(active);
     if (url.pathname.endsWith("/publish_portfolio_profile")) {
       const input = JSON.parse(options.body as string);

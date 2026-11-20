@@ -81,7 +81,7 @@ npm run build
 Automated tests use synthetic data and stand-ins for external providers.
 Live verification requires configured provider credentials.
 
-### Client IP trust for chat rate limiting
+### Client IP trust for operation rate limiting
 
 Set a random server-only `IP_HASH_SALT` of at least 32 bytes. The application
 derives a keyed rate-limit identifier from the client address and sends only
@@ -96,13 +96,50 @@ a rate-limit bucket.
   a trusted reverse proxy. Set `CHAT_TRUSTED_IP_HEADER` to a header such as
   `x-portfolio-client-ip`. Configure the proxy to overwrite that header with
   a single verified client address on every request and discard caller-supplied
-  values. Chat admission fails closed if the trusted address is unavailable.
+  values. Admission fails closed if the trusted address is unavailable.
   Set `APP_ORIGIN` to the public origin, including the scheme and any non-default
   port. Admin forms, redirects, and cookie security use this origin when the
   server's internal address differs from the public URL. Keep streaming enabled
   at the proxy and turn off response buffering for chat.
 - **Local development.** Without a configured trusted header, requests share a
   development-only bucket. The hashing key is still required.
+
+### Operation allowances
+
+All request-count allowances use rolling windows per trusted client IP.
+Each operation has a separate counter; PDF upload and direct ingestion share
+one preparation counter. Clients sharing a public IP share each allowance.
+The existing `CHAT_TRUSTED_IP_HEADER` setting applies to all limited routes.
+
+| Operation | Allowance |
+| --- | --- |
+| Public chat | 10 per minute |
+| Admin sign-in | 10 per 5 minutes |
+| Admin test chat | 10 per minute |
+| Generate profile draft | 3 per 10 minutes |
+| Prepare PDF through upload or direct ingestion | 20 per 10 minutes, shared |
+| Upload portrait | 30 per 10 minutes |
+| Publish resume requiring new embeddings | 3 per 10 minutes |
+| Publish profile | 60 per minute |
+| Read public portrait | 300 per minute |
+| Preview portrait in administration | 300 per minute |
+| Download public PDF | 60 per minute |
+| Read download consent | 60 per minute |
+| Update download consent | 60 per minute |
+| Authenticated maintenance, including the legacy entry point | 10 per minute |
+
+Protected operations authenticate before consuming their allowance. Sign-in
+checks its allowance before verifying the password. Limits run before costly
+work. Requests denied because their allowance is exhausted do not add a
+counter row. Only derived identifiers
+and timestamps are stored, with the existing retention cleanup unchanged.
+
+Exhausted allowances return `429` and `Retry-After` in seconds. The retry delay
+is conservatively the full policy window. Requests return `503` if the trusted
+identity, database admission, or admission response cannot be verified.
+Health checks and sign-out remain outside the request-count limiter.
+Successfully published resume retries return their existing result without
+creating embeddings again or consuming another publication allowance.
 
 ## Admin workflows
 
