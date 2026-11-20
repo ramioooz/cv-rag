@@ -48,3 +48,37 @@ it("rejects a different model before dispatch instead of permitting an unbudgete
   await expect(guardedProviderFetch("chat", "test-model")("https://generativelanguage.googleapis.com/v1beta/models/other-model:generateContent", { method: "POST" })).rejects.toThrow();
   expect(send).not.toHaveBeenCalled();
 });
+
+it("uses bounded conversational context for search without altering the original question", async () => {
+  const { buildSearchQuery } = await import("./query");
+  const query = buildSearchQuery("Does she have less than five years?", [
+    { role: "user", content: "Tell me about Elena's classroom teaching." },
+    { role: "assistant", content: "She taught English and humanities." },
+  ]);
+  expect(query.question).toBe("Does she have less than five years?");
+  expect(query.embeddingText).toContain("classroom teaching");
+  expect(query.embeddingText).toContain("English and humanities");
+  expect(query.currentTerms).toContain("years");
+  expect(query.lexicalText).toContain("classroom");
+  expect(buildSearchQuery("Question", [{ role: "user", content: "x".repeat(20_000) }]).embeddingText.length).toBeLessThanOrEqual(2000);
+});
+
+it("retains lexical evidence below the old vector floor and selects bounded whole chunks", async () => {
+  const { buildSearchQuery } = await import("./query");
+  const { rankEvidence } = await import("./rerank");
+  const source = (id: string, content: string, similarity: number) => ({ id, ingestion_id: "resume", chunk_index: 0, metadata: {}, content, similarity });
+  const chunks = rankEvidence([
+    source("unrelated", "Painting landscapes.", 0.4),
+    source("right", "Teacher | Example School | 2020 - Present\nTeaches English.", 0.64),
+    source("copy", "Teacher | Example School | 2020 - Present\nTeaches English.", 0.63),
+  ], buildSearchQuery("Where did the English teacher work?"));
+  expect(chunks.map(chunk => chunk.id)).toEqual(["right"]);
+  expect(chunks[0].content).toContain("2020 - Present");
+});
+
+it("finds relevant terms late in a long entry rather than inspecting only its header", async () => {
+  const { buildSearchQuery } = await import("./query");
+  const { rankEvidence } = await import("./rerank");
+  const content = Array.from({ length: 60 }, (_, index) => `word${index}`).join(" ") + "\nMedical licensing";
+  expect(rankEvidence([{ id: "late", ingestion_id: "resume", chunk_index: 0, metadata: {}, similarity: 0.5, content }], buildSearchQuery("Medical licensing?"))).toHaveLength(1);
+});
