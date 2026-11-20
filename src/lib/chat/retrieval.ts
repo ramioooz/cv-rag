@@ -14,6 +14,27 @@ export type RetrievedChunk = {
 
 const defaultSimilarity = 0.65;
 const maxMatches = 5;
+const durationQuery = "How many years of professional experience does the resume state?";
+const person = "[\\p{L}\\p{M}][\\p{L}\\p{M}'’\\-]*(?: [\\p{L}\\p{M}][\\p{L}\\p{M}'’\\-]*){0,3}";
+const experience = "(?:(?:overall|total|professional|work|industry) )?experience";
+const duration = "(?:(?:(?:less|more|fewer) than|at least|at most|over|under|exactly|about) )?(?:\\d+(?:\\.\\d+)?\\+?|[a-z]+(?:-[a-z]+)?) years?(?: of)?";
+const overallDurationQuestions = [
+  `^(?:does|do) ${person} have ${duration} ${experience}$`,
+  `^(?:has|have) ${person} (?:got )?${duration} ${experience}$`,
+  `^how many years?(?: of)? ${experience}(?: (?:does|do) ${person} have)?$`,
+].map((pattern) => new RegExp(pattern, "iu"));
+
+function isOverallDurationQuestion(question: string) {
+  const normalized = question.normalize("NFKC").replace(/\s+/g, " ").trim().replace(/[?!.]+$/, "").trim();
+  return overallDurationQuestions.some((pattern) => pattern.test(normalized));
+}
+
+function isEmptyMatch(result: unknown, rpc: string) {
+  if (rpc === "match_reviewed_chunks") return Array.isArray(result) && result.length === 0;
+  return result !== null && typeof result === "object" && "activeResumeId" in result && "chunks" in result
+    && (result.activeResumeId === null || typeof result.activeResumeId === "string")
+    && Array.isArray(result.chunks) && result.chunks.length === 0;
+}
 
 function similarityThreshold() {
   const configured = process.env.RESUME_MIN_SIMILARITY?.trim();
@@ -26,7 +47,9 @@ function similarityThreshold() {
 
 type MatchOptions = { signal?: AbortSignal; threshold?: number; limit?: number };
 
-async function match(question: string, rpc: string, { signal, threshold, limit = maxMatches }: MatchOptions) {
+async function match(question: string, rpc: string, { signal, threshold, limit = maxMatches }: MatchOptions): Promise<{
+  result: unknown; embedding: number[]; threshold: number; limit: number;
+}> {
   const minSimilarity = threshold ?? similarityThreshold();
   const embedding = await embedQuery(redactResumeText(question).text, signal);
   const response = await supabaseRequest(`/rest/v1/rpc/${rpc}`, {
@@ -42,6 +65,9 @@ async function match(question: string, rpc: string, { signal, threshold, limit =
 
   if (!response.ok) throw new Error("Resume retrieval is unavailable.");
   const result: unknown = await response.json();
+  if (question !== durationQuery && isEmptyMatch(result, rpc) && isOverallDurationQuestion(question)) {
+    return match(durationQuery, rpc, { signal, threshold: minSimilarity, limit });
+  }
   return { result, embedding, threshold: minSimilarity, limit };
 }
 
