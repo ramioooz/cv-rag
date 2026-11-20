@@ -20,31 +20,78 @@ function indexBlocks(node: Structure, blocks: Map<string, Block>, inherited?: Bl
   }
 }
 
+type PositionedText = { text: string; x: number; y: number; width: number; height: number; block?: Block };
+
+function spatialOrder(items: PositionedText[], width: number): PositionedText[][] {
+  const ordered = (values: PositionedText[]) => [...values].sort((a, b) => b.y - a.y || a.x - b.x);
+  let best: { gap: number; left: PositionedText[]; right: PositionedText[]; spanning: PositionedText[] } | undefined;
+  for (let cut = width * 0.18; cut < width * 0.65; cut += 3) {
+    const left = items.filter(item => item.x + item.width <= cut);
+    const right = items.filter(item => item.x >= cut);
+    const spanning = items.filter(item => item.x < cut && item.x + item.width > cut);
+    if (left.length < Math.max(5, items.length * 0.12) || right.length < Math.max(5, items.length * 0.12)) continue;
+    const top = Math.min(Math.max(...left.map(i => i.y)), Math.max(...right.map(i => i.y)));
+    const bottom = Math.max(Math.min(...left.map(i => i.y)), Math.min(...right.map(i => i.y)));
+    if (top - bottom < 100 || spanning.some(item => item.y <= top && item.y >= bottom)) continue;
+    const gap = Math.min(...right.map(i => i.x)) - Math.max(...left.map(i => i.x + i.width));
+    if (gap >= 14 && (!best || gap > best.gap)) best = { gap, left, right, spanning };
+  }
+  if (!best) return [ordered(items)];
+  const top = Math.min(Math.max(...best.left.map(i => i.y)), Math.max(...best.right.map(i => i.y)));
+  const bottom = Math.max(Math.min(...best.left.map(i => i.y)), Math.min(...best.right.map(i => i.y)));
+  return [
+    ordered(best.spanning.filter(item => item.y > top)),
+    ordered(best.left),
+    ordered(best.right),
+    ordered(best.spanning.filter(item => item.y < bottom)),
+  ];
+}
+
 async function extractPageText(page: Page) {
   const structure = await page.getStructTree();
   const blocks = new Map<string, Block>();
   if (structure) indexBlocks(structure, blocks);
-
   const { items } = await page.getTextContent({ includeMarkedContent: blocks.size > 0 });
   const active: (Block | undefined)[] = [];
-  const started = new Set<Block>();
-  let result = "";
+  const positioned: PositionedText[] = [];
   for (const item of items) {
     if (!("str" in item)) {
       if (item.type === "endMarkedContent") active.pop();
       else active.push(blocks.get(item.id) ?? active.at(-1));
-      continue;
+    } else if (item.str.trim()) {
+      positioned.push({ text: item.str, x: item.transform[4], y: item.transform[5], width: item.width,
+        height: Math.max(1, item.height), block: active.at(-1) });
     }
-    const block = active.at(-1);
-    if (block && item.str.trim() && !started.has(block)) {
-      started.add(block);
-      result = result.trimEnd();
-      if (result) result += block.kind === "paragraph" ? "\n\n" : "\n";
-      if (block.kind === "item" && !visibleMarker.test(item.str.trimStart())) result += "• ";
-    }
-    result += item.str + (item.hasEOL ? "\n" : "");
   }
-  return result;
+  const started = new Set<Block>();
+  const output: string[] = [];
+  for (const column of spatialOrder(positioned, page.view[2] - page.view[0])) {
+    const rows: PositionedText[][] = [];
+    for (const item of column) {
+      const row = rows.at(-1);
+      if (row && Math.abs(row[0].y - item.y) <= Math.max(row[0].height, item.height) * 0.35) row.push(item);
+      else rows.push([item]);
+    }
+    let previous: PositionedText | undefined;
+    for (const row of rows) {
+      row.sort((a, b) => a.x - b.x);
+      let line = "";
+      let end = 0;
+      for (const item of row) {
+        if (line && item.x - end > 1 && !/\s$/.test(line) && !/^\s/.test(item.text)) line += " ";
+        line += item.text; end = item.x + item.width;
+      }
+      const first = row[0];
+      const block = first.block;
+      if (previous && (previous.y - first.y > Math.max(previous.height, first.height) * 1.9
+          || (block?.kind === "paragraph" && previous.block && previous.block !== block))) output.push("");
+      if (block?.kind === "item" && !started.has(block) && !visibleMarker.test(line.trimStart())) line = "• " + line;
+      for (const item of row) if (item.block) started.add(item.block);
+      output.push(line.trim()); previous = first;
+    }
+    if (column.length) output.push("");
+  }
+  return output.join("\n").trim();
 }
 
 export async function extractResumeChunks(bytes: Uint8Array) {
