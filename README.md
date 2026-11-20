@@ -153,7 +153,7 @@ npx supabase@3 migration list --remote
 1. Put the code in a GitHub repository you own or can import. If you started
    with a local clone, fork the source repository or push the clone to your
    own GitHub repository. Complete [local verification](#local-setup) and the
-   [hosted migration steps](#hosted-supabase) before deploying.
+   [hosted migration steps](#hosted-supabase) before the first deployment.
 2. Sign in to Vercel, select your team, and choose **Create New → Project**.
    Under **Import Git Repository**, connect GitHub and select the repository.
    For a private repository, grant the Vercel GitHub app access to that
@@ -183,16 +183,102 @@ npx supabase@3 migration list --remote
    after calibrating it for your deployment.
 
 After GitHub is connected, a push to a feature branch normally triggers a
-Preview deployment. Merging a PR into the configured production branch
-triggers a Production deployment. Review the result in Vercel's
-**Deployments** tab. Apply new Supabase migrations separately using the dry
-run and push in [Hosted Supabase](#hosted-supabase). The repository's GitHub Actions
-workflow calls the maintenance endpoint.
+Preview deployment. The checked-in `vercel.json` disables independent Git
+production deployments from `main`. The release workflow below coordinates
+production database migrations and application deployment after a merge.
+The scheduled maintenance workflow calls its separate cleanup endpoint.
 
 [Vercel Git import](https://vercel.com/docs/git#deploying-a-git-repository) ·
 [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings) ·
 [Vercel environment variables](https://vercel.com/docs/environment-variables) ·
 [Vercel Secret variables](https://vercel.com/changelog/environment-variables-now-use-config-and-secret-types)
+
+### Automated production releases
+
+After the first hosted setup, add these repository secrets under
+**Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+| --- | --- |
+| `SUPABASE_ACCESS_TOKEN` | Project-scoped token with Project Settings, API Keys, and API Key Secrets Read permissions |
+| `SUPABASE_DB_PASSWORD` | Hosted PostgreSQL database password |
+| `SUPABASE_PROJECT_ID` | Hosted project reference |
+| `VERCEL_TOKEN` | Deployment access token scoped to the intended team; project-only tokens cannot retrieve the CLI's account settings |
+| `VERCEL_ORG_ID` | Hosting team ID |
+| `VERCEL_PROJECT_ID` | Hosting project ID |
+
+Under the **Variables** tab in the same Actions settings, add
+`SUPABASE_DB_POOLER_HOST`. In the hosted database dashboard, open **Connect →
+Session pooler** and copy only the hostname, such as
+`aws-0-us-east-1.pooler.supabase.com`. Copy the actual host shown for your
+project; do not derive it from the region or include a scheme, port, password,
+or path.
+
+Release migrations use this IPv4-compatible shared session pooler on port
+`5432`. The workflow builds the connection URL from the hostname and existing
+project-reference and database-password secrets, encodes reserved password
+characters, requires TLS, and masks the assembled URL before using it. The
+application's runtime connection settings remain separate.
+
+Runtime settings such as the model key and admin password are configured in
+the hosting project's Production environment. The release workflow pulls the
+production project settings before building its deployment artifact.
+
+The workflows separate validation from publication:
+
+1. **Continuous integration** (`.github/workflows/ci.yml`) runs for pull
+   requests to `main`. One job runs dependency installation, lint, type
+   checking, tests, and a production build. A second starts disposable local
+   database services in Docker and resets the database to execute every
+   repository migration, without seed data or hosted credentials. Cleanup
+   removes the containers and data volumes even when validation fails.
+2. **Continuous deployment** (`.github/workflows/cd.yml`) runs after changes
+   reach `main`. It calls the same integration workflow and waits for both
+   jobs to pass before publishing. Production publication is not a PR job,
+   so it does not appear as a skipped check on the PR.
+3. The release checks credential presence and confirms its revision is the
+   latest `main` commit. It pulls production settings and builds the deployment
+   artifact before changing the database.
+4. It links the intended hosted database, connects through the configured
+   session pooler, previews pending migrations, and applies them in order.
+   Existing migration history prevents reapplying
+   successful migrations. This step deploys migrations and skips vault changes.
+5. It deploys the prebuilt application and verifies fresh liveness and
+   readiness responses through authenticated requests to the exact deployment,
+   including deployments protected by hosting access controls. The run summary
+   links to the deployment.
+
+Only one production release runs at a time. An active release completes before
+another starts. Rapid merges can replace an older pending run with the newest
+pending run. A queued run for an obsolete revision stops before publishing.
+Keep database changes compatible with the application currently serving
+visitors, because the migration can succeed before an application deployment
+fails. Removing a column or changing its meaning may require staged releases.
+
+Migration validation proves that the migration chain executes against a
+fresh local database. It does not detect a migration that was never written,
+prove compatibility with existing production data, or replace review of
+potentially destructive schema changes. The production dry run still lists
+pending migrations immediately before they are applied.
+
+Open **Actions → Continuous integration** for PR checks and
+**Actions → Continuous deployment** for release stages. To retry, select
+**Run workflow** on `main` so the latest revision is built and released. Manual
+runs on other branches skip production publication. Resolve failed credentials,
+checks, or migrations before retrying. If deployment or health verification
+fails after migration, inspect the deployment and fix forward or restore a
+compatible application version. Applied database migrations require a separate,
+reviewed corrective migration when needed.
+
+Quality-check failures stop the release before database changes. Database
+failures stop deployment. Health verification reports failure after publication
+so the operator can investigate the live deployment. The workflow uses pinned
+CLI versions and action revisions. Token renewal requires updating the matching
+repository secret before the next release.
+
+[Database deployment automation](https://supabase.com/docs/guides/deployment/managing-environments)
+· [Deployment build workflow](https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel)
+· [Git deployment controls](https://vercel.com/docs/project-configuration/git-configuration)
 
 ### Docker and other Node hosts
 
@@ -213,13 +299,47 @@ Node deployment uses `npm ci`, `npm run build`, and `npm start` with the same
 runtime variables and proxy settings.
 [Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)
 
+### Health checks and availability monitoring
+
+- `GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the
+  application can respond. It operates independently of database availability.
+- `GET /api/health/ready` performs a small read-only database check with a
+  three-second timeout. It returns HTTP 200 with `{"status":"ready"}` or
+  HTTP 503 with `{"status":"unavailable"}`. Responses expose a generic status
+  and use `Cache-Control: no-store`.
+
+To configure an external uptime monitor after deployment:
+
+1. Add an HTTPS GET monitor for your deployment’s `/api/health/ready` endpoint.
+2. Require HTTP 200 and the readiness status `ready`. Configure a ten-second
+   request timeout to allow for network latency and function startup.
+3. Start with a five-minute check interval and notify after two consecutive
+   failures. Enable recovery notifications when a subsequent check succeeds.
+4. Add a second monitor for `/api/health/live` if you want separate visibility
+   into application responsiveness and database availability.
+5. Verify the notification destination using the monitor’s test-notification
+   feature. Rehearse failure and recovery against a test deployment.
+
+Both health endpoints are read-only and bypass model providers. Monitor requests
+consume application requests and, for readiness, small database reads.
+Each monitored hostname must be accessible to the monitoring service. Configure
+any deployment-protection access needed for a protected preview before testing.
+
+[Liveness and readiness conventions](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
+
 ### Scheduled maintenance
 
 Enable GitHub Actions in your fork and set the repository secrets
-`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET`. Use your deployment’s full HTTPS
-maintenance endpoint and its configured maintenance secret. Run **Supabase
-maintenance** manually to check the setup. Confirm the step log says
-`Maintenance completed.`
+`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET`. Set the URL to your deployment’s full
+HTTPS `/api/maintenance/prune-rate-limits` endpoint and use its configured
+maintenance secret. The workflow also accepts an existing `/api/keep-alive`
+URL and derives the new pruning URL. The old authenticated POST route forwards
+to the same handler for compatibility. During rollout, the workflow retries the
+old path only if the new endpoint returns HTTP 404 or 405.
+
+Run **Supabase maintenance** manually to check the setup. Confirm the step log
+says `Maintenance completed.` The health checks and scheduled pruning have
+separate endpoints and schedules.
 [Schedule and retention settings](supabase/README.md#scheduled-maintenance)
 
 ## Release smoke checks
