@@ -5,6 +5,7 @@ import { PreviewError, readLimitedBody, recordIngestionFailure } from "../../../
 import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
+import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
 
 export const maxDuration = 60;
 
@@ -63,6 +64,8 @@ export async function POST(request: NextRequest) {
     if (result.status === "published") {
       return Response.json({ chunkCount: result.chunkCount }, { headers });
     }
+    const limited = await enforceRateLimit(request, "resumePublish", signal);
+    if (limited) return limited;
 
     let embeddings;
     try {

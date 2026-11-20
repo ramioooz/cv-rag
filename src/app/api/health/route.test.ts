@@ -14,11 +14,17 @@ const maintenanceRequest = (token = "maintenance-test-secret") => new Request(
 );
 
 beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("CHAT_TRUSTED_IP_HEADER", undefined);
+  vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes");
   vi.stubEnv("SUPABASE_URL", "https://database.example");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_test");
   vi.stubEnv("KEEP_ALIVE_SECRET", "maintenance-test-secret");
   vi.stubEnv("RATE_LIMIT_RETENTION_DAYS", "");
-  vi.stubGlobal("fetch", send.mockReset());
+  send.mockReset();
+  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => url.pathname.endsWith("/check_rate_limit")
+    ? Promise.resolve(Response.json(true)) : send(url, options));
 });
 
 afterEach(() => {

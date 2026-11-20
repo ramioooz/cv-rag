@@ -1,9 +1,8 @@
 import { streamResumeAnswer } from "../../../lib/chat/answer";
-import { chatClientId } from "../../../lib/chat/client-id";
 import { ChatRequestError, parseChatRequest } from "../../../lib/chat/request";
 import { retrieveResumeContext } from "../../../lib/chat/retrieval";
 import { semanticAnswerCache } from "../../../lib/chat/semantic-cache";
-import { supabaseRequest } from "../../../lib/supabase/server";
+import { enforceRateLimit } from "../../../lib/security/rate-limit";
 
 export const maxDuration = 30;
 
@@ -19,20 +18,8 @@ export async function POST(request: Request) {
   const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
   try {
     const { messages, question } = await parseChatRequest(request);
-    const admission = await supabaseRequest("/rest/v1/rpc/check_rate_limit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        p_ip_hash: chatClientId(request.headers),
-        p_max: 10,
-        p_window: "1 minute",
-      }),
-      signal: AbortSignal.any([signal, AbortSignal.timeout(5_000)]),
-    });
-    if (!admission.ok) return reject("Chat is temporarily unavailable. Try again.", 503);
-    const allowed: unknown = await admission.json();
-    if (allowed === false) return reject("Too many requests. Try again in a minute.", 429, { "Retry-After": "60" });
-    if (allowed !== true) return reject("Chat is temporarily unavailable. Try again.", 503);
+    const limited = await enforceRateLimit(request, "publicChat", signal);
+    if (limited) return limited;
 
     const context = await retrieveResumeContext(question, { signal });
     const history = messages.slice(0, -1);

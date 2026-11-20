@@ -21,10 +21,16 @@ function request(body?: unknown, authorized = true, origin = "https://portfolio.
 }
 
 beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("CHAT_TRUSTED_IP_HEADER", undefined);
+  vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes");
   vi.stubEnv("ADMIN_SESSION_SECRET", secret);
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", send.mockReset());
+  send.mockReset();
+  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => url.pathname.endsWith("/check_rate_limit")
+    ? Promise.resolve(Response.json(true)) : send(url, options));
 });
 
 afterEach(() => {

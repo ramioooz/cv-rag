@@ -20,8 +20,14 @@ function request(ingestionId = id, origin = "https://portfolio.test", contents =
 }
 
 beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "development");
+  vi.stubEnv("VERCEL", undefined);
+  vi.stubEnv("CHAT_TRUSTED_IP_HEADER", undefined);
+  vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes");
   embed.mockReset();
-  vi.stubGlobal("fetch", send.mockReset());
+  send.mockReset();
+  vi.stubGlobal("fetch", (url: URL, options: RequestInit) => url.pathname.endsWith("/check_rate_limit")
+    ? Promise.resolve(Response.json(true)) : send(url, options));
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
 });
