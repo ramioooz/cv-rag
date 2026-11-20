@@ -37,7 +37,8 @@ afterEach(() => {
 
 it("admits a valid request before retrieving context and streaming", async () => {
   send.mockResolvedValue(Response.json(true));
-  const result = await POST(request());
+  const history = [{role:"user",content:"Which projects are listed?"},{role:"assistant",content:"A reporting system."}];
+  const result = await POST(request(JSON.stringify({messages:[...history,{role:"user",content:"What did you build?"}]})));
   expect(await result.text()).toBe("stream");
   const [[url, options]] = send.mock.calls;
   expect(new URL(url).pathname).toBe("/rest/v1/rpc/check_rate_limit");
@@ -48,7 +49,8 @@ it("admits a valid request before retrieving context and streaming", async () =>
   });
   expect(options.body).not.toContain(ip);
   expect(send.mock.invocationCallOrder[0]).toBeLessThan(retrieve.mock.invocationCallOrder[0]);
-  expect(answer).toHaveBeenCalledWith("What did you build?", [], [], expect.any(AbortSignal), undefined);
+  expect(retrieve).toHaveBeenCalledWith("What did you build?", {history,signal:expect.any(AbortSignal)});
+  expect(answer).toHaveBeenCalledWith("What did you build?", history, [], expect.any(AbortSignal), undefined);
 });
 
 it("returns 429 without retrieval or generation when the database denies admission", async () => {
