@@ -3,9 +3,10 @@ import { embeddingDimensions, embeddingModelId } from "../ai/embeddings";
 import { supabaseRequest } from "../supabase/server";
 import { answerInstructions, chatModelId, isSafeResumeAnswer } from "./answer";
 import type { retrieveResumeContext } from "./retrieval";
+import { parseCachedResponse, type ResumeResponse } from "./response";
 
 // Bump this revision when redaction, security, or prompt construction changes.
-const cachePolicyRevision = 1;
+const cachePolicyRevision = 2;
 const intents = [
   ["skills", /^(what are your skills|can you summarize your skills|what skills do you have)$/],
   ["projects", /^(what are your projects|can you summarize your projects|what projects have you worked on)$/],
@@ -15,8 +16,8 @@ const intents = [
 
 type Context = Awaited<ReturnType<typeof retrieveResumeContext>>;
 export type SemanticAnswerCache = {
-  lookup: () => Promise<string | null>;
-  store: (answer: string) => Promise<void>;
+  lookup: () => Promise<ResumeResponse | null>;
+  store: (answer: ResumeResponse) => Promise<void>;
 };
 
 export function semanticAnswerCache(
@@ -64,13 +65,16 @@ export function semanticAnswerCache(
       const matches = await rpc("lookup_semantic_answer", { ...candidateScope, p_min_similarity: floor });
       if (!Array.isArray(matches) || matches.length !== 1) return null;
       const candidate = matches[0];
-      if (!candidate || typeof candidate.id !== "string" || typeof candidate.answer !== "string"
-          || !isSafeResumeAnswer(candidate.answer)) return null;
+      if (!candidate || typeof candidate.id !== "string" || typeof candidate.answer !== "string") return null;
+      const response = parseCachedResponse(candidate.answer, context.chunks);
+      if (!response || !isSafeResumeAnswer(response.answer)) return null;
       const current = await rpc("touch_semantic_answer", { ...scope, p_id: candidate.id });
-      return current === true ? candidate.answer : null;
+      return current === true ? response : null;
     },
     async store(answer) {
-      await rpc("store_semantic_answer", { ...candidateScope, p_answer: answer, p_capacity: capacity });
+      const serialized = JSON.stringify(answer);
+      if (serialized.length > 8192) return;
+      await rpc("store_semantic_answer", { ...candidateScope, p_answer: serialized, p_capacity: capacity });
     },
   };
 }

@@ -100,6 +100,27 @@ or every misleading answer.
 
 ## Semantic cache policy
 
+The retrieval migration adds a full-text index, hybrid candidate RPC and
+service-only shared provider usage/cooldown tables. Apply it before running
+the updated application. Check the four required model budgets described in
+the main README; without them publication embeddings and chat fail closed.
+Provider admission is serialized per model. Minute and Pacific-day request
+counters are shared by every deployment using this database. Token counts
+are observational and do not enforce a shared tokens-per-minute limit.
+
+Reprepare and review the source PDF to obtain the new spatial reading order
+and complete job headers. Publishing replaces the active resume through the
+existing reviewed publication transaction. The migration does not republish
+documents or alter the existing active resume.
+
+Cache policy revision 2 stores validated answer/suggestion bundles as JSON
+in the existing answer column. Old text entries miss under the new policy.
+Hits must pass response-shape and privacy checks; evidence and publication
+scope still apply. Suggestions are generated with the answer, never through
+an additional generation request. Invalid suggestions are discarded while
+preserving a safe answer. Quote checks reduce unsupported suggestions but
+cannot establish complete semantic entailment.
+
 Only cache first-turn questions that match an explicit portfolio-wide intent,
 such as a skills overview, project overview, education overview, or
 certification overview. Keep those intents separate. Bypass follow-ups,

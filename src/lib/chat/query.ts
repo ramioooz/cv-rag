@@ -14,9 +14,9 @@ export function boundedHistory(history: ChatHistory = []) {
   let remaining = 2400;
   return history.slice(-5).reverse().map(({ role, content }) => {
     const clean = redactResumeText(content).text;
-    if (hasInstructionOverride(clean)) return { role, content: "" };
+    if (remaining <= 0 || hasInstructionOverride(clean)) return { role, content: "" };
     const value = Array.from(clean).slice(0, Math.min(700, remaining)).join("");
-    remaining -= value.length;
+    remaining -= Array.from(value).length;
     return { role, content: value };
   }).filter(item => item.content).reverse();
 }

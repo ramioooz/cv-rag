@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { embedQuery, embedResumeChunks } from "./embeddings";
 
+vi.mock("./usage-limits", () => ({
+  admitProviderRequest: async () => {},
+  recordProviderUsage: async () => {},
+  recordProviderCooldown: async () => {},
+}));
+
 const fetchMock = vi.fn();
 const values = Array.from({ length: 768 }, () => 0.25);
 

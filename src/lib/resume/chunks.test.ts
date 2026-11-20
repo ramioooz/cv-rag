@@ -60,4 +60,12 @@ describe("chunkResumePages", () => {
     expect(chunks[0].content).toContain("Telemetry Service (Independent Project)\nEngineer | 2024 - Present");
     expect(chunks[1].content).toContain("BA Media Production\nExample Arts College\n2017 - 2020");
   });
+
+  it("keeps separate role and plain employer names with their dated duties", () => {
+    const chunks = chunkResumePages(["EXPERIENCE\nSoftware Engineer\nAcme Inc.\nJan 2020 - Present\n• Built APIs.\nSoftware Developer\nMaple Works\n2018 - 2020\n• Built reports."]);
+    expect(chunks).toHaveLength(2);
+    expect(chunks[0].content).toContain("Software Engineer\nAcme Inc.\nJan 2020 - Present");
+    expect(chunks[0].content).not.toContain("Maple Works");
+    expect(chunks[1].content).toContain("Software Developer\nMaple Works\n2018 - 2020");
+  });
 });
