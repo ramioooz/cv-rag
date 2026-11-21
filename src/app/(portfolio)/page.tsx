@@ -14,7 +14,8 @@ export async function generateMetadata() {
 }
 
 export default async function Home() {
-  const profile = (await readPortfolio())?.profile;
+  const portfolio = await readPortfolio();
+  const profile = portfolio?.profile ?? null;
   const cards = visibleSections(profile);
   return (
     <>
@@ -38,7 +39,9 @@ export default async function Home() {
           ))}
         </section>
       )}
-      <VisitorChat displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />
+      {portfolio?.status === "published" && (
+        <VisitorChat displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />
+      )}
     </>
   );
 }
