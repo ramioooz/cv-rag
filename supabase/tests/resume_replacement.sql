@@ -46,7 +46,7 @@ begin
     first_id := (public.stage_redacted_resume_preview('initial.pdf','fixtures/initial.pdf',chunk)->>'ingestionId')::uuid;
     insert into storage.objects(bucket_id,name) values('resumes','fixtures/initial.pdf');
     draft := public.initialize_resume_replacement(first_id);
-    if draft->'profile' is not null or draft->>'workflowStage'<>'prepared' or draft->>'downloadApproved'<>'false' then raise exception 'Initial draft must start with only prepared chunks'; end if;
+    if draft->'profile' is distinct from 'null'::jsonb or draft->>'workflowStage'<>'prepared' or draft->>'downloadApproved'<>'false' then raise exception 'Initial draft must start with only prepared chunks'; end if;
     draft:=public.save_resume_replacement_chunks(first_id,0,expanded_contents);
     if jsonb_array_length(draft->'chunks')<>2 then raise exception 'Chunk addition was not saved'; end if;
     draft:=public.save_resume_replacement_chunks(first_id,(draft->>'revision')::bigint,contents);
@@ -73,7 +73,7 @@ begin
     insert into storage.objects(bucket_id,name) values('resumes','fixtures/next.pdf');
     draft := public.initialize_resume_replacement(next_id);
     if draft->>'downloadApproved'<>'false' or draft->'portraitChoice'->>'mode'<>'keep'
-       or draft->'profile' is not null or public.read_active_portfolio_release()<>before_state then
+       or draft->'profile' is distinct from 'null'::jsonb or public.read_active_portfolio_release()<>before_state then
         raise exception 'Preparing a replacement changed live state or exposed a profile before chunk approval';
     end if;
     saved := public.save_resume_replacement_chunks(next_id,0,contents);
@@ -82,11 +82,11 @@ begin
         raise exception 'Stale candidate revision accepted';
     exception when sqlstate 'PT409' then null; end;
     saved := public.approve_resume_replacement_chunks(next_id,(saved->>'revision')::bigint);
-    if saved->>'workflowStage'<>'chunks_approved' or saved->'profile' is not null then raise exception 'Chunk approval exposed a profile early'; end if;
+    if saved->>'workflowStage'<>'chunks_approved' or saved->'profile' is distinct from 'null'::jsonb then raise exception 'Chunk approval exposed a profile early'; end if;
     saved := public.save_resume_replacement_profile(next_id,(saved->>'revision')::bigint,profile,false,'{"mode":"keep"}',false);
     saved := public.approve_resume_replacement_profile(next_id,(saved->>'revision')::bigint);
     saved := public.save_resume_replacement_chunks(next_id,(saved->>'revision')::bigint,contents);
-    if saved->>'workflowStage'<>'prepared' or saved->'profile' is not null then raise exception 'Chunk edits retained a stale profile approval'; end if;
+    if saved->>'workflowStage'<>'prepared' or saved->'profile' is distinct from 'null'::jsonb then raise exception 'Chunk edits retained a stale profile approval'; end if;
     saved := public.approve_resume_replacement_chunks(next_id,(saved->>'revision')::bigint);
     saved := public.save_resume_replacement_profile(next_id,(saved->>'revision')::bigint,profile,false,'{"mode":"keep"}',false);
     saved := public.approve_resume_replacement_profile(next_id,(saved->>'revision')::bigint);
