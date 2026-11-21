@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { publishResumeReplacement, saveResumeReplacement, type ReplacementDraft } from "./replacement";
+import { publishResumeReplacement, saveResumeReplacementChunks, type ReplacementDraft } from "./replacement";
+import { ProviderQuotaError, ProviderUnavailableError } from "../ai/usage-limits";
 
 vi.mock("server-only", () => ({}));
 const { embed } = vi.hoisted(() => ({ embed: vi.fn() }));
@@ -19,7 +20,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch",send.mockReset());
   embed.mockReset().mockResolvedValue([Array<number>(768).fill(0.1)]);
   draft = {ingestionId:id,filename:"source.pdf",expectedActiveIngestionId:oldId,revision:1,reviewHash:hash,
-    profile:{name:"Alex Example",title:"Engineer",experience:[],projects:[],skills:["TypeScript"]},
+    workflowStage:"profile_approved",profile:{name:"Alex Example",title:"Engineer",experience:[],projects:[],skills:["TypeScript"]},
     contactApproved:false,portraitChoice:{mode:"none"},sourcePortrait:null,downloadApproved:true,status:"draft",receipt:null,
     chunks:[{content:"Built reporting systems.",metadata:{page:1,slug:"experience-1",section:"Experience"}}]};
   send.mockImplementation(async (url:URL, options:RequestInit) => {
@@ -53,7 +54,7 @@ it("denies stale, changed or unsafe reviews before provider work",async()=>{
 });
 
 it("returns a matching historical receipt without claiming or embedding again",async()=>{
-  draft.status="published";draft.chunks=[];draft.receipt={...receipt(),isCurrent:false};
+  draft.status="published";draft.workflowStage="published";draft.chunks=[];draft.receipt={...receipt(),isCurrent:false};
   expect(await publishResumeReplacement(id,1,hash,signal())).toEqual(draft.receipt);
   expect(embed).not.toHaveBeenCalled();expect(calls("claim_resume_replacement")).toHaveLength(0);
 });
@@ -67,10 +68,9 @@ it("does not repeat work for a publishing review or a competing publication clai
   expect(embed).not.toHaveBeenCalled();
 });
 
-it("withholds private candidate text and foreign portrait paths before any draft write",async()=>{
-  const edit={expectedRevision:1,contents:["alex@example.test"],profile:draft.profile,contactApproved:false,portraitChoice:{mode:"none" as const},downloadApproved:false};
-  await expect(saveResumeReplacement(id,edit)).rejects.toThrow();
-  await expect(saveResumeReplacement(id,{...edit,contents:["Built systems."],portraitChoice:{mode:"upload",path:`portraits/${oldId}/${token}.jpg`}})).rejects.toThrow();
+it("withholds private candidate text before any draft write",async()=>{
+  const edit={expectedRevision:1,contents:["alex@example.test"]};
+  await expect(saveResumeReplacementChunks(id,edit)).rejects.toThrow();
   expect(send).not.toHaveBeenCalled();
 });
 
@@ -100,4 +100,33 @@ it("does not dispatch provider work after an aborted publication",async()=>{
   const controller=new AbortController();controller.abort();
   await expect(publishResumeReplacement(id,1,hash,controller.signal)).rejects.toThrow();
   expect(embed).not.toHaveBeenCalled();
+});
+
+it("copies a kept portrait when storage reports a missing destination as HTTP 400",async()=>{
+  draft.portraitChoice={mode:"keep"};draft.sourcePortrait=`portraits/${oldId}/${token}.jpg`;
+  const normal=send.getMockImplementation()!;
+  let copied=false;
+  send.mockImplementation((url:URL,options:RequestInit)=>{
+    if(url.pathname.includes("/object/info/files/")) return Promise.resolve(Response.json({statusCode:"404",code:"NoSuchKey"},{status:400}));
+    if(url.pathname.includes("/files/")) {
+      if(options.method==="HEAD") return Promise.resolve(copied?new Response(null,{headers:{"Content-Type":"image/jpeg","Content-Length":"4"}}):new Response(null,{status:400}));
+      if(options.method==="POST") {copied=true;return Promise.resolve(new Response(null,{status:201}));}
+      return Promise.resolve(new Response(new Uint8Array([255,216,255,217]),{headers:{"Content-Type":"image/jpeg"}}));
+    }
+    return normal(url,options);
+  });
+  expect(await publishResumeReplacement(id,1,hash,signal())).toEqual(receipt());
+  expect(copied).toBe(true);
+  expect(JSON.parse(calls("publish_resume_replacement")[0][1].body).p_portrait_path).toMatch(new RegExp(`^portraits/${id}/`));
+});
+
+it("reports a clear local setup message when shared embedding budgets are missing",async()=>{
+  embed.mockRejectedValue(new ProviderUnavailableError("Configure explicit model request budgets."));
+  await expect(publishResumeReplacement(id,1,hash,signal())).rejects.toThrow(/embedding RPM and RPD limits/);
+  expect(calls("publish_resume_replacement")).toHaveLength(0);
+});
+it("reports the embedding quota cooldown without leaking provider details",async()=>{
+  embed.mockRejectedValue(new ProviderQuotaError(60));
+  await expect(publishResumeReplacement(id,1,hash,signal())).rejects.toThrow(/shared embedding allowance.*cooldown/i);
+  expect(calls("publish_resume_replacement")).toHaveLength(0);
 });

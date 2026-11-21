@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../../lib/admin/access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../../lib/http/body";
-import { readResumeReplacement, saveResumeReplacement, ReplacementError, type ReplacementEdit } from "../../../../../lib/resume/replacement";
+import { approveResumeReplacementChunks, approveResumeReplacementProfile, readResumeReplacement, saveResumeReplacementChunks, saveResumeReplacementProfile, ReplacementError } from "../../../../../lib/resume/replacement";
 import { resumeIdPattern } from "../../../../../lib/resume/download";
 import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
 
@@ -38,7 +38,12 @@ export async function POST(request: NextRequest) {
     const signal=AbortSignal.any([request.signal,AbortSignal.timeout(15_000)]);
     const limited=await enforceRateLimit(request,"pdfPrepare",signal);
     if (limited) return limited;
-    const {ingestionId,...edit}=input;
-    return Response.json(await saveResumeReplacement(ingestionId,edit as ReplacementEdit,signal),{headers});
+    const {ingestionId,action,...edit}=input as Record<string,unknown>;
+    const candidateId = ingestionId as string;
+    if (action === "saveChunks") return Response.json(await saveResumeReplacementChunks(candidateId,edit as never,signal),{headers});
+    if (action === "approveChunks") return Response.json(await approveResumeReplacementChunks(candidateId,(edit as {expectedRevision:number}).expectedRevision,signal),{headers});
+    if (action === "saveProfile") return Response.json(await saveResumeReplacementProfile(candidateId,edit as never,signal),{headers});
+    if (action === "approveProfile") return Response.json(await approveResumeReplacementProfile(candidateId,(edit as {expectedRevision:number}).expectedRevision,signal),{headers});
+    throw new ReplacementError(400,"Choose a valid replacement workflow action.");
   } catch (error) { return failure(error); }
 }

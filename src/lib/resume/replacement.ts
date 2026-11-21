@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import { embedResumeChunks } from "../ai/embeddings";
+import { ProviderQuotaError, ProviderUnavailableError } from "../ai/usage-limits";
 import { readLimitedBody } from "../http/body";
 import { isPortfolioDraft, isPortfolioProfile, isPortraitPath, type PortfolioDraft, type PortfolioProfile } from "../portfolio/profile";
 import { hasInstructionOverride } from "../security/untrusted-text";
@@ -16,12 +17,14 @@ export type ReplacementReceipt = {
 };
 export type ReplacementDraft = {
   ingestionId: string; filename: string; expectedActiveIngestionId: string | null; revision: number; reviewHash: string;
-  profile: ReplacementProfile; contactApproved: boolean; portraitChoice: PortraitChoice; sourcePortrait: string | null;
+  workflowStage: "prepared" | "chunks_approved" | "profile_draft" | "profile_approved" | "published";
+  profile: ReplacementProfile | null; contactApproved: boolean; portraitChoice: PortraitChoice; sourcePortrait: string | null;
   downloadApproved: boolean; status: "draft" | "publishing" | "published" | "stale";
   receipt: ReplacementReceipt | null; chunks: { content: string; metadata: Record<string, unknown> }[];
 };
-export type ReplacementEdit = {
-  expectedRevision: number; contents: string[]; profile: ReplacementProfile; contactApproved: boolean;
+export type ReplacementChunksEdit = { expectedRevision: number; contents: string[] };
+export type ReplacementProfileEdit = {
+  expectedRevision: number; profile: ReplacementProfile; contactApproved: boolean;
   portraitChoice: PortraitChoice; downloadApproved: boolean;
 };
 export class ReplacementError extends Error {
@@ -57,7 +60,8 @@ function parseDraft(value: unknown, id: string): ReplacementDraft {
   if (!object(value) || value.ingestionId !== id || typeof value.filename !== "string" || value.filename.length > 200
       || (value.expectedActiveIngestionId !== null && (typeof value.expectedActiveIngestionId !== "string" || !resumeIdPattern.test(value.expectedActiveIngestionId)))
       || !revision(value.revision) || typeof value.reviewHash !== "string" || !hashPattern.test(value.reviewHash)
-      || !isReplacementProfile(value.profile) || typeof value.contactApproved !== "boolean" || typeof value.downloadApproved !== "boolean"
+      || !["prepared","chunks_approved","profile_draft","profile_approved","published"].includes(String(value.workflowStage))
+      || (value.profile !== null && !isReplacementProfile(value.profile)) || typeof value.contactApproved !== "boolean" || typeof value.downloadApproved !== "boolean"
       || (value.sourcePortrait !== null && (!isPortraitPath(value.sourcePortrait) || !value.sourcePortrait.startsWith(`portraits/${value.expectedActiveIngestionId}/`)))
       || !validPortrait(value.portraitChoice,id,value.sourcePortrait as string | null)
       || !["draft","publishing","published","stale"].includes(String(value.status)) || !Array.isArray(value.chunks) || value.chunks.length > 2048) throw unavailable();
@@ -72,7 +76,8 @@ function parseDraft(value: unknown, id: string): ReplacementDraft {
   });
   if (hasInstructionOverride(chunks.map(chunk => chunk.content).join("\n")) || (value.status !== "published" && !chunks.length)) throw unavailable();
   const receipt = value.receipt === null ? null : parseReceipt(value.receipt,id);
-  if ((value.status === "published") !== Boolean(receipt) || (receipt && (receipt.revision !== value.revision || receipt.reviewHash !== value.reviewHash))) throw unavailable();
+  if ((value.status === "published") !== Boolean(receipt) || (receipt && (receipt.revision !== value.revision || receipt.reviewHash !== value.reviewHash))
+      || (value.workflowStage === "prepared" || value.workflowStage === "chunks_approved" ? value.profile !== null : value.profile === null)) throw unavailable();
   return { ...value, chunks, receipt } as ReplacementDraft;
 }
 async function rpc(name: string, body: object, signal?: AbortSignal): Promise<unknown> {
@@ -101,19 +106,38 @@ export async function readResumeReplacement(id: string, signal?: AbortSignal): P
     throw error;
   }
 }
-export async function saveResumeReplacement(id: string, edit: ReplacementEdit, signal?: AbortSignal): Promise<ReplacementDraft> {
+export async function saveResumeReplacementChunks(id: string, edit: ReplacementChunksEdit, signal?: AbortSignal): Promise<ReplacementDraft> {
   checkId(id);
   if (!object(edit) || !revision(edit.expectedRevision) || !Array.isArray(edit.contents) || !edit.contents.length
-      || !edit.contents.every(safeContent) || hasInstructionOverride(edit.contents.join("\n")) || !isReplacementProfile(edit.profile)
+      || !edit.contents.every(safeContent) || hasInstructionOverride(edit.contents.join("\n"))) {
+    throw new ReplacementError(400,"Review valid, sanitized candidate chunks before saving.");
+  }
+  return parseDraft(await rpc("save_resume_replacement_chunks",{
+    p_ingestion_id:id,p_expected_revision:edit.expectedRevision,p_contents:edit.contents,
+  },signal),id);
+}
+export async function approveResumeReplacementChunks(id: string, expectedRevision: number, signal?: AbortSignal) {
+  checkId(id);
+  if (!revision(expectedRevision)) throw new ReplacementError(400,"Save the candidate chunks before approving them.");
+  return parseDraft(await rpc("approve_resume_replacement_chunks",{p_ingestion_id:id,p_expected_revision:expectedRevision},signal),id);
+}
+export async function saveResumeReplacementProfile(id: string, edit: ReplacementProfileEdit, signal?: AbortSignal): Promise<ReplacementDraft> {
+  checkId(id);
+  if (!object(edit) || !revision(edit.expectedRevision) || !isReplacementProfile(edit.profile)
       || typeof edit.contactApproved !== "boolean" || typeof edit.downloadApproved !== "boolean"
       || !object(edit.portraitChoice) || !["none","keep","upload"].includes(String(edit.portraitChoice.mode))
       || (edit.portraitChoice.mode !== "keep" && !validPortrait(edit.portraitChoice,id))) {
-    throw new ReplacementError(400,"Review valid profile fields, sanitized chunks and the replacement photo before saving.");
+    throw new ReplacementError(400,"Review valid profile fields and replacement photo before saving.");
   }
-  return parseDraft(await rpc("save_resume_replacement",{
-    p_ingestion_id:id,p_expected_revision:edit.expectedRevision,p_contents:edit.contents,p_profile:edit.profile,
+  return parseDraft(await rpc("save_resume_replacement_profile",{
+    p_ingestion_id:id,p_expected_revision:edit.expectedRevision,p_profile:edit.profile,
     p_contact_approved:edit.contactApproved,p_portrait_choice:edit.portraitChoice,p_download_approved:edit.downloadApproved,
   },signal),id);
+}
+export async function approveResumeReplacementProfile(id: string, expectedRevision: number, signal?: AbortSignal) {
+  checkId(id);
+  if (!revision(expectedRevision)) throw new ReplacementError(400,"Save the profile review before approving it.");
+  return parseDraft(await rpc("approve_resume_replacement_profile",{p_ingestion_id:id,p_expected_revision:expectedRevision},signal),id);
 }
 function storageUrl(bucket: "resumes" | "files", path: string) {
   return `/storage/v1/object/authenticated/${bucket}/${path.split("/").map(encodeURIComponent).join("/")}`;
@@ -122,6 +146,13 @@ async function checkStoredFile(bucket: "resumes" | "files", path: string, signal
   signal.throwIfAborted();
   const response = await supabaseRequest(storageUrl(bucket,path),{method:"HEAD",signal});
   if (missing && response.status === 404) return false;
+  if (missing && response.status === 400) {
+    const metadata = await supabaseRequest(`/storage/v1/object/info/${bucket}/${path}`, {signal});
+    if (metadata.status === 400) {
+      const detail: unknown = JSON.parse(new TextDecoder().decode(await readLimitedBody(metadata,4096)));
+      if (object(detail) && detail.statusCode === "404" && detail.code === "NoSuchKey") return false;
+    }
+  }
   const length = Number(response.headers.get("content-length"));
   const expected = bucket === "resumes" ? "application/pdf" : "image/jpeg";
   if (!response.ok || response.headers.get("content-type")?.split(";")[0] !== expected || !Number.isSafeInteger(length) || length < 3 || length > 4*1024*1024) {
@@ -161,9 +192,9 @@ export async function prepareReplacementPortrait(draft: ReplacementDraft, signal
   await checkStoredFile("files",path,signal);
   return path;
 }
-function reviewedProfile(draft: ReplacementDraft) {
-  const { contact, ...profile } = draft.profile;
-  return { ...profile, ...(draft.contactApproved && contact && Object.keys(contact).length && {contact}) };
+function reviewedProfile(value: ReplacementProfile, contactApproved: boolean) {
+  const { contact, ...profile } = value;
+  return { ...profile, ...(contactApproved && contact && Object.keys(contact).length && {contact}) };
 }
 export async function publishResumeReplacement(id: string, expectedRevision: number, reviewHash: string, signal: AbortSignal): Promise<ReplacementReceipt | {status:"publishing"}> {
   checkId(id);signal.throwIfAborted();
@@ -172,7 +203,7 @@ export async function publishResumeReplacement(id: string, expectedRevision: num
   if (draft.revision !== expectedRevision || draft.reviewHash !== reviewHash || draft.status === "stale") throw conflict();
   if (draft.receipt) return draft.receipt;
   if (draft.status === "publishing") return {status:"publishing"};
-  if (draft.revision < 1 || !isPortfolioProfile(reviewedProfile(draft))) throw new ReplacementError(400,"Save a complete reviewed profile before publishing.");
+  if (draft.workflowStage !== "profile_approved" || !draft.profile || !isPortfolioProfile(reviewedProfile(draft.profile,draft.contactApproved))) throw new ReplacementError(400,"Approve a complete profile before publishing.");
   const claimed = await rpc("claim_resume_replacement",{p_ingestion_id:id,p_revision:expectedRevision,p_review_hash:reviewHash},signal);
   if (!object(claimed)) throw unavailable();
   if (claimed.status === "published") return parseReceipt(claimed.receipt,id);
@@ -185,7 +216,16 @@ export async function publishResumeReplacement(id: string, expectedRevision: num
     signal.throwIfAborted();
     let embeddings: number[][];
     try { embeddings = await embedResumeChunks(draft.chunks.map(chunk=>chunk.content),signal); }
-    catch { throw new ReplacementError(502,"Could not prepare embeddings. The live portfolio was not changed."); }
+    catch (error) {
+      if (error instanceof ProviderQuotaError) {
+        throw new ReplacementError(429, "The shared embedding allowance is temporarily exhausted. Wait for its cooldown, then try again. The live CV was not changed.");
+      }
+      if (error instanceof ProviderUnavailableError && error.message === "Configure explicit model request budgets.") {
+        throw new ReplacementError(503, "Embedding request limits are not configured for this environment. Set the shared embedding RPM and RPD limits, then try again. The live CV was not changed.");
+      }
+      if (signal.aborted) throw new ReplacementError(503, "Embedding preparation timed out or was cancelled. The live CV was not changed.");
+      throw new ReplacementError(502, "The embedding service could not prepare this CV. Check its configuration or availability, then try again. The live CV was not changed.");
+    }
     signal.throwIfAborted();
     activationAttempted = true;
     return parseReceipt(await rpc("publish_resume_replacement",{

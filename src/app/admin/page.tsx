@@ -5,13 +5,13 @@ import IngestionHistory from "./ingestion-history";
 import ProfileEditor from "./profile-editor";
 import ResumeEditor from "./resume-editor";
 import ResumeDownload from "./resume-download";
-import TestChat from "./test-chat";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasAdminSession } from "../../lib/admin/access";
 import { sessionCookie } from "../../lib/admin/session";
 import { readActivePortfolioProfile } from "../../lib/portfolio/profile";
 import { readActiveResumeDownload } from "../../lib/resume/download";
+import Link from "next/link";
 
 async function ActiveProfileEditor() {
   const active = await readActivePortfolioProfile().catch(() => null);
@@ -29,6 +29,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!hasAdminSession(token)) redirect("/admin/sign-in");
 
   const { replacementId } = await searchParams;
+  const hasCandidateRoute = replacementId !== undefined;
   let replacement = null;
   let replacementError = "";
   if (replacementId !== undefined) {
@@ -38,6 +39,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       catch (error) { replacementError = error instanceof ReplacementError ? error.message : "Could not load the replacement review. Refresh or prepare the PDF again."; }
     }
   }
+  const activeProfile = await readActivePortfolioProfile().catch(() => null);
+  const hasLiveProfile = activeProfile?.status === "published" || activeProfile?.status === "profile_pending";
   return (
     <div className="min-h-dvh bg-stone-950 text-stone-100">
       <header className="border-b border-stone-800">
@@ -56,16 +59,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
         <ResumeEditor key={replacement?.ingestionId ?? "new"} initial={replacement} initialError={replacementError} />
-        <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
+        {hasCandidateRoute && <Link href="/admin" className="inline-block text-sm text-amber-200 underline">Return to administration</Link>}
+        {hasLiveProfile && <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
           <ActiveResumeDownload />
-        </Suspense>
-        <Suspense fallback={<p role="status" className="text-stone-300">Loading ingestion history…</p>}>
-          <IngestionHistory />
-        </Suspense>
-        <Suspense fallback={<p role="status" className="text-stone-300">Loading portfolio profile…</p>}>
-          <ActiveProfileEditor />
-        </Suspense>
-        <TestChat />
+        </Suspense>}
+        {!hasCandidateRoute && hasLiveProfile && <>
+          <Suspense fallback={<p role="status" className="text-stone-300">Loading ingestion history…</p>}>
+            <IngestionHistory />
+          </Suspense>
+          <Suspense fallback={<p role="status" className="text-stone-300">Loading portfolio profile…</p>}>
+            <ActiveProfileEditor />
+          </Suspense>
+        </>}
       </main>
     </div>
   );

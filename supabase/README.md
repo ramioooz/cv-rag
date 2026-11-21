@@ -71,10 +71,16 @@ professional text that resembles an identifier. Review the preview before
 publishing, and use a source PDF with private information removed whenever
 possible.
 
-The admin preview lists automatically flagged categories and lets you correct
-the text before you approve publication. Publication embeds and stores that
-same text. Prepare the PDF again if its preview predates the review migration
-or if another resume was published while you were reviewing it.
+The admin replacement flow stores a private candidate and its editable chunks
+first. Explicit candidate-chat tests use deterministic lexical ranking and the
+existing bounded answer call; they do not embed candidate chunks. Chunk edits
+clear chunk and profile approval. Only after chunk approval can a profile draft
+be generated or profile fields be entered. The profile and PDF-access choice
+must then be saved and approved before final publication. The final transaction
+embeds and activates the approved chunks and profile together. Preparing a PDF
+or opening the admin page makes no provider requests. Prepare the PDF again if
+its preview predates the review migration or if another resume was published
+while you were reviewing it.
 
 Chat retrieval skips resumes published before the review requirement. Reprepare
 and approve an older resume to make it searchable. The chat connection uses the
