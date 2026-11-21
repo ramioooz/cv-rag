@@ -1,89 +1,38 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../../lib/admin/access";
-import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
-import { PreviewError, readLimitedBody, recordIngestionFailure } from "../../../../../lib/resume/prepare";
-import { redactResumeText } from "../../../../../lib/resume/redaction";
-import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
-import { supabaseRequest } from "../../../../../lib/supabase/server";
+import { BodyTooLargeError, readLimitedBody } from "../../../../../lib/http/body";
+import { publishResumeReplacement, ReplacementError } from "../../../../../lib/resume/replacement";
+import { resumeIdPattern } from "../../../../../lib/resume/download";
 import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
 
 export const maxDuration = 60;
-
-const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const staleMessage = "This preview is out of date or unavailable. Prepare the PDF again.";
-const publicationError = "Could not confirm publication. Try again to check its status.";
-const headers = { "Cache-Control": "no-store" };
-
-function rpc(name: string, body: object, signal: AbortSignal) {
-  return supabaseRequest(`/rest/v1/rpc/${name}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-    signal,
-  });
-}
+const headers = { "Cache-Control":"no-store" };
 
 export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
-
-  let attemptedPublication: string | undefined;
   try {
-    const bytes = await readLimitedBody(request, 512 * 1024);
-    let input: { ingestionId?: unknown; contents?: unknown } | null;
-    try {
-      input = JSON.parse(new TextDecoder().decode(bytes));
-    } catch {
-      input = null;
+    let input: unknown;
+    try { input = JSON.parse(new TextDecoder().decode(await readLimitedBody(request,512*1024))); }
+    catch (error) {
+      if (error instanceof BodyTooLargeError) throw error;
+      throw new ReplacementError(400,"Provide an exact saved replacement review.");
     }
-    if (typeof input?.ingestionId !== "string" || !idPattern.test(input.ingestionId)) {
-      throw new PreviewError("Select a prepared resume to publish.", 400);
+    if (!input || typeof input !== "object" || Array.isArray(input)
+        || Object.keys(input).some(key=>!["ingestionId","revision","reviewHash"].includes(key))
+        || !("ingestionId" in input) || typeof input.ingestionId !== "string" || !resumeIdPattern.test(input.ingestionId)
+        || !("revision" in input) || typeof input.revision !== "number" || !Number.isSafeInteger(input.revision) || input.revision < 1
+        || !("reviewHash" in input) || typeof input.reviewHash !== "string" || !/^[a-f0-9]{64}$/.test(input.reviewHash)) {
+      throw new ReplacementError(400,"Save and review the complete replacement before publishing.");
     }
-
-    const { contents } = input;
-    if (!Array.isArray(contents) || !contents.length || contents.some((content) =>
-      typeof content !== "string" || !content.trim() || content.length > 16_384 || content.includes("\0")
-    )) {
-      throw new PreviewError("Each reviewed chunk must contain valid text.", 400);
-    }
-    if (contents.some((content) => redactResumeText(content).categories.length > 0)) {
-      throw new PreviewError("The reviewed text still contains recognizable private details. Remove them before publishing.", 400);
-    }
-
-    if (hasInstructionOverride(contents.join("\n"))) {
-      throw new PreviewError("Remove text that looks like a model instruction before publishing.", 400);
-    }
-
-    attemptedPublication = input.ingestionId;
-    const params = { p_ingestion_id: attemptedPublication, p_contents: contents };
-    const signal = AbortSignal.timeout(50_000);
-    const preview = await rpc("read_reviewed_resume", params, signal);
-    if (preview.status === 409) throw new PreviewError(staleMessage, 409);
-    if (!preview.ok) throw new PreviewError("Could not load the preview. Try again.", 502);
-    const result = await preview.json();
-    if (result.status === "published") {
-      return Response.json({ chunkCount: result.chunkCount }, { headers });
-    }
-    const limited = await enforceRateLimit(request, "resumePublish", signal);
+    const signal = AbortSignal.any([request.signal,AbortSignal.timeout(50_000)]);
+    const limited = await enforceRateLimit(request,"resumePublish",signal);
     if (limited) return limited;
-
-    let embeddings;
-    try {
-      embeddings = await embedResumeChunks(contents, signal);
-    } catch {
-      throw new PreviewError("Could not create embeddings. Check the provider configuration or try again.", 502);
-    }
-
-    const publication = await rpc("publish_reviewed_resume", { ...params, p_embeddings: embeddings }, signal);
-    if (publication.status === 409) throw new PreviewError(staleMessage, 409);
-    if (!publication.ok) throw new PreviewError(publicationError, 502);
-    return Response.json({ chunkCount: await publication.json() }, { headers });
+    const result = await publishResumeReplacement(input.ingestionId,input.revision,input.reviewHash,signal);
+    return Response.json(result,{status:"status" in result ? 202 : 200,headers});
   } catch (error) {
-    const message = error instanceof PreviewError ? error.message : publicationError;
-    if (attemptedPublication) await recordIngestionFailure(attemptedPublication, "publication", message);
-    return Response.json(
-      { error: message },
-      { status: error instanceof PreviewError ? error.status : 503, headers },
-    );
+    return Response.json({error:error instanceof ReplacementError ? error.message
+      : error instanceof BodyTooLargeError ? "The replacement request is too large." : "Could not confirm replacement publication. Check its status before trying again."},
+    {status:error instanceof ReplacementError ? error.status : error instanceof BodyTooLargeError ? 413 : 503,headers});
   }
 }
