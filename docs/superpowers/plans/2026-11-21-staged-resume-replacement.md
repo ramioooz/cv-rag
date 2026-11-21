@@ -141,12 +141,12 @@ Consumes Task 1 RPCs; produces the shared TypeScript interfaces above.
 
 Files: portrait route/tests, profile route/new boundary tests, portfolio draft helper.
 
-- [ ] Add failing cases: candidate portrait upload/preview requires an authenticated, fresh prepared replacement; arbitrary paths and stale drafts are denied; live portrait behavior remains valid; no public route serves a candidate portrait.
-- [ ] Extend portrait POST/GET to classify active versus eligible prepared ingestion using replacement state. Preserve existing 4 MiB, 16-megapixel, single-image and image-conversion limits. Accept keep only through the service's approved-source copy, never arbitrary client paths.
-- [ ] Add failing optional-generation cases: explicit candidate request reads candidate sanitized chunks, not live chunks; changed candidate revision or live state rejects results; existing live-profile actions still work.
-- [ ] Extend `generatePortfolioDraft(ingestionId, signal, source = "published")` with a validated prepared source. Use the shared configured chat provider with `maxRetries: 0`. Keep the existing 4,096-output-token cap, impose a 64,000-byte sanitized source limit, and refuse oversized optional generation with a manual-editing message instead of silently omitting evidence.
-- [ ] Validate the candidate revision before and after generation. Return a generated draft for review; never publish it. Do not overwrite newer editor state with an obsolete generation result.
-- [ ] Run candidate portrait/profile boundary tests plus existing shared-provider guards. Expected: no external model calls in automated checks. Commit.
+- [x] Add failing cases: candidate portrait upload/preview requires an authenticated, fresh prepared replacement; arbitrary paths and stale drafts are denied; live portrait behavior remains valid; no public route serves a candidate portrait.
+- [x] Extend portrait POST/GET to classify active versus eligible prepared ingestion using replacement state. Preserve existing 4 MiB, 16-megapixel, single-image and image-conversion limits. Accept keep only through the service's approved-source copy, never arbitrary client paths.
+- [x] Add failing optional-generation cases: explicit candidate request reads candidate sanitized chunks, not live chunks; changed candidate revision or live state rejects results; existing live-profile actions still work.
+- [x] Extend `generatePortfolioDraft(ingestionId, signal, source = "published")` with a validated prepared source. Use the shared configured chat provider with `maxRetries: 0`. Keep the existing 4,096-output-token cap, impose a 64,000-byte sanitized source limit, and refuse oversized optional generation with a manual-editing message instead of silently omitting evidence.
+- [x] Validate the candidate revision before and after generation. Return a generated draft for review; never publish it. Do not overwrite newer editor state with an obsolete generation result.
+- [x] Run candidate portrait/profile boundary tests plus existing shared-provider guards. Expected: no external model calls in automated checks. Commit.
 
 ## Task 4: Coordinated review interface and resume-after-reload
 

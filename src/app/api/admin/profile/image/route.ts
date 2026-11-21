@@ -1,3 +1,4 @@
+import { readResumeReplacement } from "../../../../../lib/resume/replacement";
 import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 import sharp from "sharp";
@@ -16,6 +17,13 @@ function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers });
 }
 
+async function eligible(ingestionId: string) {
+  const active = await readActivePortfolioProfile();
+  if (active.activeResumeId === ingestionId) return true;
+  try { return (await readResumeReplacement(ingestionId, AbortSignal.timeout(5000))).status === "draft"; }
+  catch { return false; }
+}
+
 export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
@@ -29,8 +37,7 @@ export async function POST(request: NextRequest) {
   if (limited) return limited;
 
   try {
-    const active = await readActivePortfolioProfile();
-    if (active.activeResumeId !== ingestionId) return fail("The active resume changed. Refresh the page.", 409);
+    if (!await eligible(ingestionId)) return fail("The active resume changed. Refresh the page.", 409);
     const bytes = await readLimitedBody(request, 4 * 1024 * 1024);
     let image: Uint8Array<ArrayBuffer>;
     try {
@@ -45,6 +52,7 @@ export async function POST(request: NextRequest) {
     } catch {
       return fail("Could not read the image. Choose a valid image of at most 16 megapixels.", 422);
     }
+    if (!await eligible(ingestionId)) return fail("The resume or replacement changed. Reload the review.", 409);
     const portrait = `portraits/${ingestionId}/${randomUUID()}.jpg`;
     const result = await supabaseRequest(`/storage/v1/object/files/${portrait}`, {
       method: "POST",
@@ -68,8 +76,8 @@ export async function GET(request: NextRequest) {
   const limited = await enforceRateLimit(request, "portraitPreview");
   if (limited) return limited;
   try {
-    const active = await readActivePortfolioProfile();
-    if (!active.activeResumeId || !path.startsWith(`portraits/${active.activeResumeId}/`)) {
+    const ingestionId = path.split("/")[1];
+    if (!await eligible(ingestionId)) {
       return fail("Portrait not found.", 404);
     }
     const result = await supabaseRequest(`/storage/v1/object/authenticated/files/${path}`);

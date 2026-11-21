@@ -1,3 +1,4 @@
+import { readResumeReplacement } from "../../../../lib/resume/replacement";
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
 
-  let input: { action?: unknown; ingestionId?: unknown; profile?: unknown; contactApproved?: unknown } | null;
+  let input: { action?: unknown; ingestionId?: unknown; profile?: unknown; contactApproved?: unknown; revision?: unknown } | null;
   try {
     input = JSON.parse(new TextDecoder().decode(await readLimitedBody(request, 66_000)));
   } catch (error) {
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
       : fail("Invalid portfolio request.", 400);
   }
 
-  const { action, ingestionId, profile, contactApproved } = input ?? {};
+  const { action, ingestionId, profile, contactApproved, revision } = input ?? {};
   if ((action !== "draft" && action !== "publish") || typeof ingestionId !== "string"
     || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ingestionId)) {
     return fail("Select a published resume to continue.", 400);
@@ -36,9 +37,18 @@ export async function POST(request: NextRequest) {
     if (action === "draft") {
       const limited = await enforceRateLimit(request, "profileDraft");
       if (limited) return limited;
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
+      if (revision !== undefined) {
+        if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) return fail("Save the candidate review first.", 400);
+        const before = await readResumeReplacement(ingestionId, signal);
+        if (before.status !== "draft" || before.revision !== revision) return fail(staleMessage, 409);
+        const draft = await generatePortfolioDraft(ingestionId, signal, "prepared");
+        const after = await readResumeReplacement(ingestionId, signal);
+        if (!draft || after.status !== "draft" || after.revision !== before.revision || after.reviewHash !== before.reviewHash) return fail(staleMessage, 409);
+        return Response.json({ draft }, { headers });
+      }
       const active = await readActivePortfolioProfile();
       if (active.activeResumeId !== ingestionId) return fail(staleMessage, 409);
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
       const draft = await generatePortfolioDraft(ingestionId, signal);
       if (!draft || (await readActivePortfolioProfile()).activeResumeId !== ingestionId) {
         return fail(staleMessage, 409);
