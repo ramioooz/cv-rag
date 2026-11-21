@@ -112,15 +112,15 @@ Files: new migration, new SQL checks and CI workflow.
 
 Interfaces: service-only `initialize_resume_replacement`, `read_resume_replacement`, `save_resume_replacement`, `claim_resume_replacement`, `release_resume_replacement_claim`, `publish_resume_replacement` and stable `read_active_portfolio_release` RPCs.
 
-- [ ] Write rollback-only SQL cases for initial publication, prepared replacement leaving the live release untouched, full activation, consent/contact off and keeping/replacing/removing the portrait. Run against a disposable database before the migration; expect missing new RPC failures.
-- [ ] Add the private draft table keyed to ingestion ID. Store revision, server-computed live-state fingerprint, reviewed content hash, profile/contact/portrait/PDF choices, a 90-second publication lease and a successful receipt. Use service-only privileges and RLS.
-- [ ] Initialize only eligible prepared ingestions with a matching expected active ID. Seed profile/contact/photo from the current approved state; set PDF consent to false. Return blank profile fields for first publication. Read legacy prepared attempts safely: initialize only when still fresh, otherwise return conflict.
-- [ ] Save with optimistic revision checks. Recompute canonical review hash from stored JSON, contents and choices. Reject stale live snapshots and active publication leases. Never accept a caller-supplied hash as proof of review.
-- [ ] Claim a saved review atomically. Return an existing matching receipt first; return `publishing` for an unexpired claim. An expired claim permits an explicit new attempt, never an automatic provider retry. A lease token is required for final activation/release.
-- [ ] Activate under the same resume/profile/consent publication lock. Recheck live fingerprint, revision, review hash, lease, valid profile/contact/photo choices and embeddings. Call existing low-level publication operations within the outer transaction and record the receipt only on success.
-- [ ] Extend SQL checks to force an error after low-level chunk movement and assert the previous live profile/chunks/consent remain unchanged. Exercise changed live profile/consent, competing draft revision, mismatched vectors, duplicate activation, successful receipt after a later replacement, and anonymous/authenticated privilege denial.
-- [ ] Run the migration chain and SQL file in a disposable database. Expected: all assertions pass and fixture transaction rolls back. Add the same SQL command after CI migration reset using the disposable database container; no hosted credentials.
-- [ ] Commit the migration, SQL guards and CI hook with a neutral task-specific message.
+- [x] Write rollback-only SQL cases for initial publication, prepared replacement leaving the live release untouched, full activation, consent/contact off and keeping/replacing/removing the portrait. Run against a disposable database before the migration; expect missing new RPC failures.
+- [x] Add the private draft table keyed to ingestion ID. Store revision, server-computed live-state fingerprint, reviewed content hash, profile/contact/portrait/PDF choices, a 90-second publication lease and a successful receipt. Use service-only privileges and RLS.
+- [x] Initialize only eligible prepared ingestions with a matching expected active ID. Seed profile/contact/photo from the current approved state; set PDF consent to false. Return blank profile fields for first publication. Read legacy prepared attempts safely: initialize only when still fresh, otherwise return conflict.
+- [x] Save with optimistic revision checks. Recompute canonical review hash from stored JSON, contents and choices. Reject stale live snapshots and active publication leases. Never accept a caller-supplied hash as proof of review.
+- [x] Claim a saved review atomically. Return an existing matching receipt first; return `publishing` for an unexpired claim. An expired claim permits an explicit new attempt, never an automatic provider retry. A lease token is required for final activation/release.
+- [x] Activate under the same resume/profile/consent publication lock. Recheck live fingerprint, revision, review hash, lease, valid profile/contact/photo choices and embeddings. Call existing low-level publication operations within the outer transaction and record the receipt only on success.
+- [x] Extend SQL checks to force an error after low-level chunk movement and assert the previous live profile/chunks/consent remain unchanged. Exercise changed live profile/consent, competing draft revision, mismatched vectors, duplicate activation, successful receipt after a later replacement, and anonymous/authenticated privilege denial.
+- [x] Run the migration chain and SQL file in a disposable database. Expected: all assertions pass and fixture transaction rolls back. Add the same SQL command after CI migration reset using the disposable database container; no hosted credentials.
+- [x] Commit the migration, SQL guards and CI hook with a neutral task-specific message.
 
 ## Task 2: Complete replacement service and protected APIs
 
@@ -189,4 +189,4 @@ Files: root/database README files and this plan's verification checklist.
 - [x] Each review-focus failure is covered by a named SQL/service/UI check.
 - [x] Existing live edit/recovery routes remain supported; no CV-only replacement publication path remains.
 - [x] No new dependencies, provider retries, mandatory generation calls or production test hooks.
-- [ ] Final file list and implementation delegation approved before execution.
+- [x] Final file list and implementation delegation approved before execution.
