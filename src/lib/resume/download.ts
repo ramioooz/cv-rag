@@ -7,7 +7,7 @@ export type ResumeDownloadState = {
   approved: boolean;
 };
 
-type ActiveResumeDownload = ResumeDownloadState & { storagePath: string | null };
+export type ActiveResumeDownload = ResumeDownloadState & { storagePath: string | null };
 
 export const resumeIdPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
@@ -19,9 +19,12 @@ function validPath(value: unknown): value is string | null {
 export async function readActiveResumeDownload(): Promise<ActiveResumeDownload | null> {
   const response = await supabaseRequest("/rest/v1/rpc/read_active_resume_download", { method: "POST" });
   if (!response.ok) throw new Error("Could not read resume download approval.");
-  const value = await response.json();
+  return parseActiveResumeDownload(await response.json());
+}
+
+export function parseActiveResumeDownload(value: unknown): ActiveResumeDownload | null {
   if (value === null) return null;
-  if (!value || typeof value.activeResumeId !== "string" || !resumeIdPattern.test(value.activeResumeId)
+  if (!value || typeof value !== "object" || !("activeResumeId" in value) || !("filename" in value) || !("approved" in value) || !("storagePath" in value) || typeof value.activeResumeId !== "string" || !resumeIdPattern.test(value.activeResumeId)
     || typeof value.filename !== "string" || typeof value.approved !== "boolean" || !validPath(value.storagePath)) {
     throw new Error("Resume download approval returned an invalid result.");
   }

@@ -164,11 +164,11 @@ Files: profile fields, replacement editor, existing resume/profile editors, admi
 
 Files: release library, profile/download parsers, request-cached section reader, layout/tests and download route/tests.
 
-- [ ] Extend current layout/download tests with one release containing matching profile and PDF IDs. Assert navigation uses that release rather than two independently read snapshots, preserves download-off and derives the filename from the reviewed name/title.
-- [ ] Factor strict existing state parsers into exported functions. Implement `readActivePortfolioRelease()` using the single stable RPC. Reject invalid or mismatched states without exposing a PDF or candidate data.
-- [ ] Add `readPortfolioRelease = cache(...)` in the section helper; retain `readPortfolio()` as the shared state's compatibility accessor for home/section pages. Make layout use the same cached release for navigation, title and consent.
-- [ ] Make PDF delivery read the coherent release, preserve the exact original bytes and retain the final active-ID/path/consent recheck. Keep existing stale-link, withdrawn-consent and safe filename guards. Do not broaden public portrait access to old or candidate paths.
-- [ ] Run existing layout, download, portrait and consent tests. Expected: legacy pending profiles remain safe; new complete activation has a matching approved profile and descriptive filename. Commit.
+- [x] Extend current layout/download tests with one release containing matching profile and PDF IDs. Assert navigation uses that release rather than two independently read snapshots, preserves download-off and derives the filename from the reviewed name/title.
+- [x] Factor strict existing state parsers into exported functions. Implement `readActivePortfolioRelease()` using the single stable RPC. Reject invalid or mismatched states without exposing a PDF or candidate data.
+- [x] Add `readPortfolioRelease = cache(...)` in the section helper; retain `readPortfolio()` as the shared state's compatibility accessor for home/section pages. Make layout use the same cached release for navigation, title and consent.
+- [x] Make PDF delivery read the coherent release, preserve the exact original bytes and retain the final active-ID/path/consent recheck. Keep existing stale-link, withdrawn-consent and safe filename guards. Do not broaden public portrait access to old or candidate paths.
+- [x] Run existing layout, download, portrait and consent tests. Expected: legacy pending profiles remain safe; new complete activation has a matching approved profile and descriptive filename. Commit.
 
 ## Task 6: One local rehearsal, documentation and review PR
 
