@@ -34,10 +34,10 @@ export default function ResumeEditor({ initial = null, initialError = "" }: { in
       <input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required disabled={pending}
         className="block w-full min-w-0 rounded-lg text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200" />
       <p className="text-sm text-stone-300">Up to 4 MiB and 25 pages. Use a PDF with selectable text. Preparing a replacement leaves the current portfolio live.</p>
-      <button disabled={pending} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 disabled:opacity-50">Prepare preview</button>
+      <button disabled={pending} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 disabled:opacity-50">Prepare chunks</button>
     </form>
     {pending && <p role="status">Preparing preview…</p>}
     {error && <p role="alert" className="text-red-300">{error}</p>}
-    {replacement && <ResumeReplacement key={replacement.ingestionId} initial={replacement} onPublished={() => router.refresh()} />}
+    {replacement && <ResumeReplacement key={replacement.ingestionId} initial={replacement} onPublished={() => { router.replace("/admin"); router.refresh(); }} />}
   </section>;
 }

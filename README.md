@@ -67,7 +67,8 @@ chat APIs require the corresponding server settings. See the
 
 Before deploying, run the quality checks below and verify the full local flow.
 Sign in at `/admin`, upload and review a synthetic resume, publish it, and
-verify a grounded answer and an unsupported question in **Test chat**. Use
+test grounded and unsupported questions against the candidate chunks before
+approving them. Use
 the local database for failure and resume replacement checks. When you're done,
 run `npx supabase@3 stop` to stop the containers.
 
@@ -180,15 +181,22 @@ creating embeddings again or consuming another publication allowance.
 ## Admin workflows
 
 1. Open `/admin` and sign in with `ADMIN_SECRET`.
-2. Choose **Resume PDF** and select **Prepare preview**. Use a PDF with
+2. Choose **Resume PDF** and select **Prepare chunks**. Use a PDF with
    selectable text, up to 4 MiB and 25 pages.
-3. Review every extracted chunk, correct text, and remove remaining private
-   details. Select **Approve reviewed text and publish**. Publication replaces
-   the active resume only after the reviewed chunks and their embeddings are
-   ready. A failed publication leaves the active resume available.
-4. Use **Test chat** to inspect answers, retrieved chunks, and similarity
-   scores. Adjust the optional threshold or limit to diagnose retrieval.
-5. Check **Ingestion history** for the active resume and recent attempts.
+3. Review extracted chunks, correct or add text, remove chunks, and remove
+   remaining private details. Save the edits, then test candidate chat with an
+   explicit question. Candidate test retrieval uses deterministic lexical
+   ranking and makes one bounded answer-generation request; preparing or
+   opening the page makes no model requests.
+4. Approve the chunks to reveal the profile step. Generate an optional profile
+   draft from those approved chunks or edit it manually. Save and approve the
+   profile, then publish the complete replacement. The chunks, profile, photo,
+   contact choice, and original-PDF access switch together; a failed
+   publication leaves the active release available.
+5. During replacement, **View original CV** remains available for immediate
+   revocation of the currently live PDF. The replacement's PDF choice applies
+   only after the new release is published.
+6. Check **Ingestion history** for the active resume and recent attempts.
    Restoring earlier content requires preparing and publishing its PDF again.
    Sign out when finished.
 
@@ -250,7 +258,7 @@ npx supabase@3 migration list --remote
    `VERCEL=1` and uses Vercel's client-IP header. If you added or changed
    environment variables in Project Settings, redeploy to use those values.
 6. Sign in at `/admin`, publish a reviewed resume, and verify retrieval in
-   **Test chat**. When you're ready for visitor traffic, set
+   the public portfolio chat. When you're ready for visitor traffic, set
    `PUBLIC_CHAT_ENABLED=true`, redeploy, and run the
    [release smoke checks](#release-smoke-checks). Enable cache reuse only
    after calibrating it for your deployment.
@@ -423,7 +431,8 @@ and retrieval against the approved resume.
 
 - Open the portfolio pages. Check that `/admin` redirects before sign-in.
 - Sign in, upload a PDF, verify the preview removes recognizable private
-  details, publish, and check history and **Test chat**. Sign out and confirm
+  details, test the candidate chat, approve chunks and profile, publish, and
+  check history. Sign out and confirm
   protected requests require a session again.
 - Ask a supported question and an unsupported question in visitor chat.
   Check that the grounded answer and fallback render over the stream.

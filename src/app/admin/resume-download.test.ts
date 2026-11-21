@@ -10,6 +10,7 @@ it.each([true, false])("shows saved consent %s and exposes a CV view only when a
     active: { activeResumeId: id, filename: "original.pdf", approved },
   }));
   const checkbox = html.match(/<input[^>]*id="public-resume-download"[^>]*>/)?.[0];
+  expect(html).toContain("View original CV");
   expect(checkbox).toBeDefined();
   expect(checkbox?.includes('checked=""')).toBe(approved);
   expect(html.includes(`/api/resume/download?ingestionId=${id}`)).toBe(approved);

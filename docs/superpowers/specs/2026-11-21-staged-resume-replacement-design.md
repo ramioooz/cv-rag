@@ -1,199 +1,66 @@
-# Staged resume replacement
+# Staged CV replacement wizard
 
-Status: written design approved by the user. Implementation awaits final plan/file-list approval and delegation.
+Status: approved by the user on 2026-11-21.
 
-Implementation plan: `docs/superpowers/plans/2026-11-21-staged-resume-replacement.md`.
+## Goal
 
-## Approved intent
+Make CV replacement a clear, step-by-step admin workflow. The owner uploads a CV, reviews and tests its extracted chunks, approves those chunks, then creates and approves the profile. The new CV and profile become public together only after both approvals.
 
-Replace a CV as one complete, reviewed update. Keep the existing approved
-portfolio available while its replacement is prepared. The new resume,
-profile, portrait choice and original-PDF download consent become live together.
-Implement and verify locally, then submit a review PR. Production changes need
-separate approval after local review.
-
-The user approved the goal, staged replacement architecture, four components
-and data flow in the conversation. This document makes the remaining engineering
-choices explicit for approval before an implementation plan is written.
-
-## Existing behavior and reproduced failure
-
-Resume preparation is already private. Publication immediately replaces the
-active chunks. Public profile lookup joins that active ingestion to a profile
-with the same ingestion ID. A replacement has no matching profile, so the public
-pages enter `profile_pending`. Portrait upload and publication also require an
-active-ingestion path. New ingestions default to download consent disabled, and
-the descriptive download filename needs the matching approved profile.
-
-A rollback-only local reproduction confirmed all four effects. The old profile
-is retained but no longer selected. Separate profile/photo/download approval
-restores readiness. Thirty-eight existing related checks passed; no production
-changes were made during this investigation.
+Keep the current portfolio fully live until final activation succeeds. Implement and rehearse locally, then open one review PR. Production rollout requires separate approval.
 
 ## Approaches considered
 
-1. **Staged replacement with atomic activation — selected.** Review all candidate
-   content before changing the live version. More coordination is required, but
-   publication cannot leave the site waiting for later profile approval.
-2. **Warnings around separate publication steps.** Smaller change, but still
-   permits a partially updated public site. It does not meet the approved goal.
+1. **Chunk-first staged wizard — recommended.** Reveal one step at a time: upload and prepare chunks; inspect/edit and test candidate chat; approve chunks; generate/edit and approve the profile; review original-CV access; publish the complete release. This matches the owner's workflow and avoids duplicate profile forms on the initial CV screen.
+2. **Separate CV and profile pages.** Simpler screens, but makes it harder to tell which candidate is active and adds navigation between related approvals.
+3. **Publish chunks before profile approval.** Shorter process, but can expose an incomplete portfolio or leave the site in `profile_pending`; it breaks the requirement that the live release switches as a whole.
 
-Automatically granting old approvals to new content was excluded. The owner must
-review the new text and explicitly decide whether to expose the new original PDF.
+## User flow
 
-## Components and data flow
+1. On first visit, show the CV upload control and a **Prepare chunks** action. Do not display the full profile editor or unrelated settings inside the replacement flow.
+2. Parse and redact the PDF locally. Store the candidate privately, separate from the active resume. Show extracted chunks with edit, add, remove and ordering controls.
+3. Show **Test candidate chat** beside/below the candidate chunks. It explicitly uses the candidate chunks, not the current live chunks. A test is manual and uses the existing shared provider limits. It may use one embedding request and one answer-generation request. Opening the page and preparing chunks make no model requests.
+4. **Approve chunks** saves and locks the exact reviewed chunk revision. Changes afterward require re-approval and invalidate any earlier profile draft tied to that revision.
+5. Only after chunk approval, reveal **Update profile**. The owner can explicitly generate a profile draft from the approved candidate chunks or enter/edit profile details manually. No profile form appears earlier or is duplicated in the replacement step.
+6. Review public contact separately from original-PDF access. Original-PDF consent starts off for every candidate. The owner approves the profile before proceeding.
+7. Before final activation, show one concise summary: approved chunk revision, approved profile, contact choice, portrait choice if in scope, original-PDF access choice, and resulting PDF filename. **Publish replacement** activates the complete release atomically.
+8. A save, validation, provider, storage or database failure leaves the currently published release unchanged and presents actionable feedback. For an uncertain final response, expose a status check and do not automatically repeat model work.
 
-1. Upload the original PDF through the existing protected preparation route.
-   Extract and redact text locally into an unpublished candidate. No model call
-   is required for preparation.
-2. Initialize a persisted replacement draft from the current approved profile and
-   portrait. Copying fields is a starting point for review, not publication.
-   Original-PDF download consent starts disabled for every candidate.
-3. Review and save the candidate chunks, profile fields, contact disclosure,
-   portrait choice and PDF download choice in the replacement editor.
-4. On **Publish replacement**, validate the exact saved revision and current live
-   state. Prepare any required portrait asset and embeddings while the old version
-   remains active. Reuse the shared request budgets; no hidden model retry or
-   additional mandatory profile-generation call is introduced.
-5. One database transaction validates the candidate again, publishes the reviewed
-   chunks, stores its approved profile, sets its reviewed PDF consent and records
-   completion. Every public reader observes a committed old or new release.
-6. Any validation, storage, embedding or transaction failure leaves the old live
-   version unchanged. A stale review is rejected rather than silently rebased.
+## Candidate state and activation
 
-## Private draft state
+Retain private candidate chunks and revision/hash checks. Model the workflow explicitly with stages such as `prepared`, `chunks_approved`, `profile_draft`, `profile_approved`, and `published`, with server-side transitions and concurrency checks. Candidate chat is allowed only against the selected eligible candidate. Candidate data remains inaccessible to public readers.
 
-Proposed implementation choice: add a service-only replacement-draft table keyed
-by the existing prepared ingestion. Reuse prepared chunks and private PDF storage.
-The record contains:
+Profile generation reads only the approved candidate chunks and is optional. Generated output is a draft and must be reviewed. The profile is required before final activation; the old profile is not silently copied, rebased, or published against the new CV. This avoids presenting duplicated profile fields and ensures the public profile describes the selected CV.
 
-- A revision and the expected active ingestion.
-- A server-computed fingerprint of the live profile, portrait and PDF consent at
-  initialization. Changes to those live settings invalidate the review as well
-  as a different active ingestion.
-- The candidate profile, contact approval, portrait choice and download approval.
-- A fingerprint of the exact reviewed payload and publication receipt for safe
-  status checks after an interrupted response.
+A valid approved profile, approved candidate chunks and their embeddings, the portrait decision, public-contact choice and new original-PDF access choice are activated in one database transaction. The deployment continues serving the old release until this succeeds. A stale live release or candidate revision blocks activation. A successful retry returns the stored receipt without embedding again.
 
-All draft writes use an expected revision. Saving candidate edits invalidates the
-previous review fingerprint. Final submission identifies the exact saved revision
-and reviewed payload; a competing edit returns a conflict before provider work
-when detectable. The transaction repeats these checks after external work.
+## PDF and live consent controls
 
-The current published profile and download settings remain editable separately.
-The replacement interface must clearly distinguish those live controls from the
-candidate controls. Live edits make an open replacement stale.
+The staged wizard's original-PDF choice controls the candidate being prepared and defaults off. The existing live **View original CV** control changes consent for the currently active CV immediately and provides an essential way to revoke current public access without preparing a replacement. It is not a duplicate state: its target is the live CV, while the wizard choice targets the future CV. Keep clear labels and explanations unless a later design supplies another immediate live-revocation control.
 
-First publication follows the same path with an empty profile draft when no
-approved profile exists. A name and valid reviewed profile are required before
-activation. Already-pending profiles remain recoverable through the existing
-protected profile publication flow; migration does not approve old content.
+The homepage and admin preview use the same consent-protected inline PDF route. Keep original bytes unchanged and preserve descriptive filename, no-store headers, active-ID checks and final consent recheck.
 
-## Profile and portrait review
+## Chat and cost
 
-The replacement editor starts from existing approved fields, including the public
-contact choice, and requires review before activation. Turning off public contact
-omits it from the published candidate. Existing profile validation remains in force.
+Candidate chat only runs after an explicit test action. Reuse configured Gemini models, shared database quota, existing bounded input/output tokens, no paid fallback, no automatic retries, and no billing/account lookup. Display provider/quota/configuration failure clearly without leaking credentials or provider diagnostics. Diagnose the reported `Could not prepare embeddings` failure in the local rehearsal and ensure provider admission failures are distinguishable from transport/model failures in safe user-facing feedback.
 
-The portrait choices are **keep current**, **replace**, or **none**. Keeping the
-current portrait prepares a private copy under the candidate ingestion path,
-preserving current ownership/path validation. Uploading a replacement uses the
-existing image limits and conversion. No model call is needed for either choice.
-No public endpoint exposes candidate images; the authenticated editor can preview
-only allowed active/candidate paths. Validate the prepared image exists before
-activation. Failure to prepare it blocks publication without affecting the live
-portrait. Choosing none is an explicit valid decision.
+## Scope and constraints
 
-Generating a fresh profile is optional. It reads the candidate's sanitized chunks,
-never the old live chunks. The existing shared guarded provider must be used for
-this optional request too. Preserve a bounded profile-generation payload/output;
-the 400-token chat-answer cap is not the profile-generation cap. Manual editing and
-retaining reviewed existing content remain available without generation.
+- Keep existing admin authentication, origin protections, operation rate limits, redaction, instruction filtering, bounded request sizes, private storage and service-only database access.
+- Do not change public content during preparation, chunk approval, chat testing, profile drafting or profile approval.
+- Do not duplicate profile editing in the chunk-review step.
+- Do not expose candidate content, PDF or portraits publicly before atomic activation.
+- No new provider, paid fallback, billing check, automatic provider retry, dependency or production mutation.
+- Preserve immediate revocation for the active PDF.
+- One focused local rehearsal with synthetic candidates and a provider stub, full required checks, one independent branch review and one review PR. No expanding retrieval benchmarks or per-question patches.
 
-## Atomic activation and compatibility
+## Verification
 
-Use an additive migration and a new service-only activation RPC. Serialize it with
-the same publication lock used by profile and consent updates. Within that one
-transaction, require:
+Using an isolated local database and loopback-only application, prove:
 
-- A valid prepared candidate, expected live-state fingerprint and saved revision.
-- Exact reviewed content and one valid vector per reviewed chunk.
-- A valid approved profile and contact decision.
-- A permitted candidate portrait path, or an explicit no-photo choice.
-- A boolean download choice for this candidate, defaulting to false.
-
-The RPC can compose existing low-level publication operations within its outer
-transaction. No public/admin HTTP path may continue switching the CV alone for a
-replacement. Update the existing publish endpoint to require the complete reviewed
-replacement; reject incomplete legacy requests before embedding.
-
-An identical retry after successful activation returns the recorded receipt without
-embedding again. A different payload for an already completed candidate is a conflict.
-If status cannot be determined, report uncertainty and allow a status check; never
-silently dispatch another provider request. Do not promise free retries for failures
-that occurred before any publication receipt was recorded.
-
-Private staging uploads may remain after an unsuccessful attempt. They must never
-be exposed or used to delete the current live assets. Automatic storage cleanup is
-outside this change unless required to safely release a task-owned temporary file.
-
-## Public reads and download filename
-
-The new approved profile supplies the name/title for the original PDF filename in
-the same activation that makes that PDF current. Keep original PDF bytes unchanged.
-Public contact sanitization never rewrites the downloadable source file.
-
-Proposed implementation choice: supply public navigation/profile/download metadata
-from one request-cached release read so a request crossing activation cannot combine
-two independent snapshots and temporarily hide the download button. Download delivery
-still rechecks the active version and consent before releasing bytes.
-
-The guarantee is no intermediate `profile_pending` state during successful replacement.
-It does not make old browser pages or separate HTTP requests a single transaction.
-Existing stale-link and consent-revocation protections remain; no blanket access to
-previous PDFs or portraits is added.
-
-## Security and scope
-
-- Retain session authentication, origin checks, operation-specific rate limits,
-  redaction, instruction filtering, bounded bodies and service-only database access.
-- Review hashes and state fingerprints are computed server-side; do not trust
-  client-provided approval flags to bypass existing field/path validation.
-- Keep original-PDF consent separate from public contact consent. A final publish
-  confirms the visible new-file choice; previous download consent is not inherited.
-- No new dependency, provider, billing API, paid fallback or model runtime.
-- No automatic production repair, profile publication, migration or deployment.
-- Do not turn this into another retrieval evaluation project.
-
-## Proposed implementation areas
-
-These are areas for the subsequent exact file plan, not permission to implement:
-
-- Add a replacement-state library, protected draft route and additive SQL migration.
-- Extend preparation to initialize the draft and publication to activate the full bundle.
-- Reuse profile fields in the replacement review; preserve separate live profile editing.
-- Extend portrait handling and optional generation to a validated prepared candidate.
-- Read public release metadata consistently and preserve download privacy checks.
-- Add only essential failure, stale-state, atomicity and replacement-flow guards; extend
-  relevant existing tests rather than duplicating them.
-- Document the local replacement rehearsal and rollout requirements.
-
-## Verification and completion
-
-Use synthetic local data and a disposable database or rollback-only fixtures. Prove:
-
-1. Initial publication and a complete replacement both yield an approved profile,
-   correct photo choice and a descriptive original-PDF filename.
-2. While reviewing a replacement, the existing profile, portrait, download choice,
-   filename and chat evidence remain current.
-3. Validation, image preparation, provider denial/failure and transaction failure do
-   not change any live part. An identical successful retry does not re-embed.
-4. A changed live CV/profile/consent or candidate revision blocks stale activation.
-5. Keeping/replacing/removing a photo works; candidates stay private. Download on/off
-   and public contact on/off are respected independently.
-6. A fresh public page after activation shows the full approved replacement and the
-   intended navigation/download state. Existing stale-link protection remains intact.
-
-Run focused checks, the repository's required quality checks and one complete local
-replacement rehearsal. Submit one PR with results and local review instructions.
-The user reviews and merges. Production rollout remains a separate decision.
+- First-time and replacement flows remain on the chunk step after upload; the profile step is hidden until chunk approval.
+- Chunk edits/additions/removals persist, the test chat uses candidate evidence, and candidate chat is manually invoked within shared limits.
+- Profile generation is explicit, uses approved candidate chunks, and never publishes without approval.
+- Profile/contact/photo/PDF choices are not repeated across workflow sections. Existing live consent remains immediately revocable.
+- Provider/quota denial, storage failure, stale revisions and forced transaction failure preserve the old release.
+- Final activation publishes chunks, matching profile, consent and filename together. A receipt retry does not repeat embeddings.
+- Reload resumes at the correct saved workflow step and never silently loses an approved review.

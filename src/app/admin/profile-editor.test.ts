@@ -27,18 +27,41 @@ it.each([
   expect(html.includes('type="email"')).toBe(approved);
 });
 
-it("requires saving the complete candidate before publishing and keeps PDF approval off", () => {
+it("keeps profile fields hidden until chunks are approved", () => {
   const draft: ReplacementDraft = {
     ingestionId: "11111111-1111-4111-8111-111111111111", filename: "candidate.pdf", expectedActiveIngestionId: null,
-    revision: 0, reviewHash: "a".repeat(64), profile: { name: "Candidate", experience: [], projects: [], skills: [] },
+    revision: 0, reviewHash: "a".repeat(64), workflowStage: "prepared", profile: null,
     contactApproved: false, portraitChoice: { mode: "none" }, sourcePortrait: null, downloadApproved: false,
     status: "draft", receipt: null, chunks: [{ content: "Reviewed skills", metadata: { page: 1 } }],
   };
   const html = renderToStaticMarkup(createElement(ResumeReplacement, { initial: draft }));
-  expect(html).toContain("Save replacement review");
-  expect(html).toMatch(/<button[^>]*disabled=""[^>]*>Approve and publish replacement<\/button>/);
-  const consent = html.match(/<input[^>]*id="replacement-pdf-consent"[^>]*>/)?.[0];
-  expect(consent).toBeDefined();
-  expect(consent).not.toContain('checked=""');
-  expect(html).not.toContain("Approve reviewed text and publish");
+  expect(html).toContain("Review and test CV chunks");
+  expect(html).toContain("Test chat against this CV");
+  expect(html).toContain("Approve chunks");
+  expect(html).not.toContain("Update profile");
+  expect(html).not.toContain('>Name</span>');
+  expect(html).not.toContain("Publish replacement");
+});
+
+it("reveals profile entry after chunk approval and publishing only after profile approval", () => {
+  const base: ReplacementDraft = {
+    ingestionId: "11111111-1111-4111-8111-111111111111", filename: "candidate.pdf", expectedActiveIngestionId: null,
+    revision: 1, reviewHash: "a".repeat(64), workflowStage: "chunks_approved", profile: null,
+    contactApproved: false, portraitChoice: { mode: "none" }, sourcePortrait: null, downloadApproved: false,
+    status: "draft", receipt: null, chunks: [{ content: "Reviewed skills", metadata: { page: 1 } }],
+  };
+  const afterChunkApproval = renderToStaticMarkup(createElement(ResumeReplacement, { initial: base }));
+  expect(afterChunkApproval).toContain("Open profile review");
+  expect(afterChunkApproval).not.toContain('>Name</span>');
+  expect(afterChunkApproval).not.toContain("Publish replacement");
+
+  const profile: ReplacementDraft = { ...base, workflowStage: "profile_draft", profile: { name: "Candidate", experience: [], projects: [], skills: [] } };
+  const afterProfileSave = renderToStaticMarkup(createElement(ResumeReplacement, { initial: profile }));
+  expect(afterProfileSave).toContain('>Name</span>');
+  expect(afterProfileSave).toContain("Approve profile");
+  expect(afterProfileSave).not.toContain("Publish replacement");
+
+  const approved: ReplacementDraft = { ...profile, workflowStage: "profile_approved" };
+  const afterProfileApproval = renderToStaticMarkup(createElement(ResumeReplacement, { initial: approved }));
+  expect(afterProfileApproval).toContain("Publish replacement");
 });

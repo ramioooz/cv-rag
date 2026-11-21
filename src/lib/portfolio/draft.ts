@@ -51,7 +51,7 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
   let rows: { content: string }[];
   if (source === "prepared") {
     const candidate = await readResumeReplacement(ingestionId, signal);
-    if (candidate.status !== "draft") throw new Error("Replacement is unavailable.");
+    if (candidate.status !== "draft" || candidate.workflowStage !== "chunks_approved") throw new Error("Approve the candidate chunks before creating a profile draft.");
     rows = candidate.chunks;
   } else {
     const query = new URLSearchParams({ select: "content", ingestion_id: "eq." + ingestionId, order: "chunk_index.asc" });

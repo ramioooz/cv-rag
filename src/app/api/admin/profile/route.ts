@@ -41,10 +41,10 @@ export async function POST(request: NextRequest) {
       if (revision !== undefined) {
         if (typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 0) return fail("Save the candidate review first.", 400);
         const before = await readResumeReplacement(ingestionId, signal);
-        if (before.status !== "draft" || before.revision !== revision) return fail(staleMessage, 409);
+        if (before.status !== "draft" || before.workflowStage !== "chunks_approved" || before.revision !== revision) return fail("Approve the candidate chunks before generating a profile draft.", 409);
         const draft = await generatePortfolioDraft(ingestionId, signal, "prepared");
         const after = await readResumeReplacement(ingestionId, signal);
-        if (!draft || after.status !== "draft" || after.revision !== before.revision || after.reviewHash !== before.reviewHash) return fail(staleMessage, 409);
+        if (!draft || after.status !== "draft" || after.workflowStage !== "chunks_approved" || after.revision !== before.revision || after.reviewHash !== before.reviewHash) return fail(staleMessage, 409);
         return Response.json({ draft }, { headers });
       }
       const active = await readActivePortfolioProfile();

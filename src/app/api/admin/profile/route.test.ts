@@ -17,7 +17,7 @@ function request(body: object, authorized = true) {
 beforeEach(() => {
   vi.stubEnv("ADMIN_SESSION_SECRET", secret);
   vi.clearAllMocks();
-  mocks.read.mockResolvedValue({ ingestionId: id, revision: 1, reviewHash: "a".repeat(64), status: "draft" });
+  mocks.read.mockResolvedValue({ ingestionId: id, revision: 1, reviewHash: "a".repeat(64), status: "draft", workflowStage: "chunks_approved" });
   mocks.generate.mockResolvedValue(draft);
   mocks.active.mockResolvedValue({ activeResumeId: id });
   mocks.publish.mockResolvedValue("published");
@@ -37,7 +37,8 @@ it("generates from the selected saved candidate only", async () => {
 it("rejects stale candidate revisions before generation and changed revisions after it", async () => {
   expect((await POST(request({action: "draft", ingestionId: id, revision: 0}))).status).toBe(409);
   expect(mocks.generate).not.toHaveBeenCalled();
-  mocks.read.mockResolvedValueOnce({ revision: 1, reviewHash: "a", status: "draft" }).mockResolvedValueOnce({ revision: 2, reviewHash: "b", status: "draft" });
+  mocks.read.mockResolvedValueOnce({ revision: 1, reviewHash: "a", status: "draft", workflowStage: "chunks_approved" })
+    .mockResolvedValueOnce({ revision: 2, reviewHash: "b", status: "draft", workflowStage: "chunks_approved" });
   expect((await POST(request({action: "draft", ingestionId: id, revision: 1}))).status).toBe(409);
 });
 it("retains independent live profile publication and generation", async () => {
