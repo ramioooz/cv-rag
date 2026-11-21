@@ -54,7 +54,7 @@ export default function ResumeDownload({ active }: { active: ResumeDownloadState
               onChange={(event) => { setApproved(event.target.checked); setFeedback(null); }} />
             Allow visitors to download my original resume PDF
           </label>
-          <p className="text-sm text-stone-300">Changes take effect when saved. Publishing a replacement resume requires fresh download approval.</p>
+          <p className="text-sm text-stone-300">Changes take effect when saved. For a replacement CV, review its original-PDF approval in the complete replacement review before publishing.</p>
           <button type="submit" disabled={pending || stale || approved === savedApproval}
             className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
             Save download preference

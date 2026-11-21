@@ -152,13 +152,13 @@ Files: portrait route/tests, profile route/new boundary tests, portfolio draft h
 
 Files: profile fields, replacement editor, existing resume/profile editors, admin page, ingestion history, download instructions and related existing UI tests.
 
-- [ ] Extract controlled profile/contact/photo fields while keeping existing public-contact persistence tests green. Extend those tests to confirm saved photo/name/title values survive the extraction.
-- [ ] Replace the CV-only publish action with a candidate review containing reviewed chunks, editable profile fields, keep/replace/none photo choice and explicit original-PDF consent. Clearly distinguish this candidate from independent current-live controls.
-- [ ] Implement save-before-publish behavior. Edits make the current saved review dirty; publication is disabled until the exact visible values are saved/validated. Show the filename implied by the reviewed name/title and explain that original PDF bytes include original contact details.
-- [ ] Optional generation and portrait upload only update candidate fields. Show a stale review error rather than merging changed live settings silently. Keep profile/contact choices independent of PDF consent.
-- [ ] Read the selected candidate from `/admin?replacementId=...` after validating the UUID. Preserve the draft through refresh and link prepared history entries back to review. A stale/legacy candidate gets a re-prepare instruction, not a blank editable replacement.
-- [ ] Preserve the standalone live-profile editor for existing edits and recovery of a currently pending profile. Do not automatically copy or publish an older profile during migration. Update download help text to explain consent is decided before replacement activation.
-- [ ] Locally check candidate save/reload, dirty/saved publication state, first publication, generation error/manual editing and a competing editor. Expected: no changes to public content until final activation. Commit.
+- [x] Extract controlled profile/contact/photo fields while keeping existing public-contact persistence tests green. Extend those tests to confirm saved photo/name/title values survive the extraction.
+- [x] Replace the CV-only publish action with a candidate review containing reviewed chunks, editable profile fields, keep/replace/none photo choice and explicit original-PDF consent. Clearly distinguish this candidate from independent current-live controls.
+- [x] Implement save-before-publish behavior. Edits make the current saved review dirty; publication is disabled until the exact visible values are saved/validated. Show the filename implied by the reviewed name/title and explain that original PDF bytes include original contact details.
+- [x] Optional generation and portrait upload only update candidate fields. Show a stale review error rather than merging changed live settings silently. Keep profile/contact choices independent of PDF consent.
+- [x] Read the selected candidate from `/admin?replacementId=...` after validating the UUID. Preserve the draft through refresh and link prepared history entries back to review. A stale/legacy candidate gets a re-prepare instruction, not a blank editable replacement.
+- [x] Preserve the standalone live-profile editor for existing edits and recovery of a currently pending profile. Do not automatically copy or publish an older profile during migration. Update download help text to explain consent is decided before replacement activation.
+- [x] Locally check candidate save/reload and dirty/saved publication state. Exercise first publication, generation error/manual editing and a competing editor in the single isolated rehearsal in Task 6. Expected: no changes to public content until final activation. Commit.
 
 ## Task 5: Consistent public release and original PDF delivery
 
