@@ -113,7 +113,8 @@ begin
     if public.read_active_portfolio_profile()->'profile' ? 'contact'
        or public.read_active_resume_download()->>'approved'<>'false'
        or public.read_active_portfolio_profile()->'profile'->>'portrait'<>kept_photo then raise exception 'Replacement choices were not activated together'; end if;
-    if public.claim_resume_replacement(first_id,1,(public.read_resume_replacement(first_id)->>'reviewHash'))->'receipt'->>'isCurrent'<>'false' then raise exception 'Historical retry claimed to be live'; end if;
+    if public.claim_resume_replacement(first_id,(public.read_resume_replacement(first_id)->>'revision')::bigint,
+        public.read_resume_replacement(first_id)->>'reviewHash')->'receipt'->>'isCurrent'<>'false' then raise exception 'Historical retry claimed to be live'; end if;
 
     third_id := (public.stage_redacted_resume_preview('third.pdf','fixtures/third.pdf',chunk)->>'ingestionId')::uuid;
     insert into storage.objects(bucket_id,name) values('resumes','fixtures/third.pdf');
