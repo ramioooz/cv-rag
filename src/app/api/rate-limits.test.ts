@@ -37,7 +37,7 @@ const cases = [
     body: "not processed", type: "image/png" },
   { name: "portrait preview", path: `/api/admin/profile/image?path=portraits/${id}/${id}.jpg`, handler: portraitPreview, max: 300, seconds: 60, protected: true },
   { name: "resume publication", path: "/api/admin/resume/publish", handler: publish, max: 3, seconds: 600, protected: true,
-    body: JSON.stringify({ ingestionId: id, contents: ["Reviewed experience"] }), reads: ["read_reviewed_resume"] },
+    body: JSON.stringify({ ingestionId: id, revision: 1, reviewHash: "a".repeat(64) }) },
   { name: "public portrait", path: "/api/portfolio/image", handler: portrait, max: 300, seconds: 60 },
   { name: "public download", path: "/api/resume/download", handler: download, max: 60, seconds: 60 },
   { name: "consent read", path: "/api/admin/resume/download", handler: consentRead, max: 60, seconds: 60, protected: true },
@@ -88,7 +88,7 @@ it.each(cases)("denies $name before costly work", async (spec) => {
   expect(admissions).toHaveLength(1);
   expect(JSON.parse(admissions[0][1].body)).toMatchObject({ p_max: spec.max, p_window: `${spec.seconds} seconds` });
   expect(send.mock.calls.filter(([url]) => !url.pathname.endsWith("check_rate_limit"))
-    .map(([url]) => url.pathname.split("/").at(-1))).toEqual(spec.reads ?? []);
+    .map(([url]) => url.pathname.split("/").at(-1))).toEqual([]);
 });
 
 it.each(cases.filter((spec) => spec.protected))("authenticates $name before consuming allowance", async (spec) => {

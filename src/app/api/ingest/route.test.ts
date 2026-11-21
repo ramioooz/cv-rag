@@ -4,6 +4,10 @@ import { NextRequest } from "next/server";
 import { POST as upload } from "../admin/resume/upload/route";
 import { createSession } from "../../../lib/admin/session";
 
+vi.mock("../../../lib/resume/replacement", () => ({
+  initializeResumeReplacement: vi.fn(async (ingestionId: string) => ({ ingestionId, status: "draft", revision: 0 })),
+}));
+
 vi.mock("../../../lib/resume/pdf", () => ({
   extractResumeChunks: async (bytes: Uint8Array) => {
     structuredClone(bytes, { transfer: [bytes.buffer] });
@@ -62,6 +66,7 @@ it("prepares a private object and returns its preview without publishing", async
   expect(await result.json()).toEqual({
     ingestionId: attempt.id,
     expectedActiveIngestionId: null,
+    replacement: { ingestionId: attempt.id, status: "draft", revision: 0 },
     redactions: [],
     chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }],
   });

@@ -3,6 +3,7 @@ import { BodyTooLargeError, readLimitedBody as readBody } from "../http/body";
 import { UnsafeInstructionError } from "../security/untrusted-text";
 import { supabaseRequest } from "../supabase/server";
 import { extractResumeChunks } from "./pdf";
+import { initializeResumeReplacement } from "./replacement";
 
 const maxPdfBytes = 4 * 1024 * 1024;
 
@@ -89,7 +90,8 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
     });
     if (!stage.ok) throw new PreviewError("Could not save the preview. Try again.", 502);
     const { expectedActiveIngestionId } = await stage.json();
-    return { ingestionId, expectedActiveIngestionId, ...preview };
+    const replacement = await initializeResumeReplacement(ingestionId);
+    return { ingestionId, expectedActiveIngestionId, ...preview, replacement };
   } catch (error) {
     const summary = error instanceof PreviewError ? error.message : "Resume preparation is unavailable. Try again.";
     await recordIngestionFailure(ingestionId, "preparation", summary);
