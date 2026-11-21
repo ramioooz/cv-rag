@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { supabaseRequest } from "../../lib/supabase/server";
 
 type ActivePublication = {
@@ -68,6 +69,7 @@ export default async function IngestionHistory() {
                     {attempt.finished_at && <p>Preparation finished <Timestamp value={attempt.finished_at} /></p>}
                     {attempt.published_at && <p>Published <Timestamp value={attempt.published_at} /></p>}
                     {attempt.publication_failed_at && <p>Publication failed <Timestamp value={attempt.publication_failed_at} /></p>}
+                    {attempt.status === "prepared" && <Link className="inline-block text-amber-200 underline underline-offset-4" href={`/admin?replacementId=${encodeURIComponent(attempt.id)}`}>Review replacement</Link>}
                     {attempt.error_summary && <p>{attempt.error_summary}</p>}
                   </li>
                 ))}

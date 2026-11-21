@@ -1,3 +1,5 @@
+import { readResumeReplacement, ReplacementError } from "../../lib/resume/replacement";
+import { resumeIdPattern } from "../../lib/resume/download";
 import { Suspense } from "react";
 import IngestionHistory from "./ingestion-history";
 import ProfileEditor from "./profile-editor";
@@ -22,10 +24,20 @@ async function ActiveResumeDownload() {
   return <ResumeDownload key={`${active?.activeResumeId}:${active?.approved}`} active={state} />;
 }
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: { searchParams: Promise<{replacementId?: string | string[]}> }) {
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!hasAdminSession(token)) redirect("/admin/sign-in");
 
+  const { replacementId } = await searchParams;
+  let replacement = null;
+  let replacementError = "";
+  if (replacementId !== undefined) {
+    if (typeof replacementId !== "string" || !resumeIdPattern.test(replacementId)) replacementError = "Select a valid replacement from ingestion history.";
+    else {
+      try { replacement = await readResumeReplacement(replacementId, AbortSignal.timeout(5000)); }
+      catch (error) { replacementError = error instanceof ReplacementError ? error.message : "Could not load the replacement review. Refresh or prepare the PDF again."; }
+    }
+  }
   return (
     <div className="min-h-dvh bg-stone-950 text-stone-100">
       <header className="border-b border-stone-800">
@@ -43,7 +55,7 @@ export default async function AdminPage() {
       </header>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
-        <ResumeEditor />
+        <ResumeEditor key={replacement?.ingestionId ?? "new"} initial={replacement} initialError={replacementError} />
         <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
           <ActiveResumeDownload />
         </Suspense>
