@@ -52,7 +52,7 @@ begin
     draft:=public.save_resume_replacement_chunks(first_id,(draft->>'revision')::bigint,contents);
     if jsonb_array_length(draft->'chunks')<>1 then raise exception 'Chunk removal was not saved'; end if;
     begin
-        perform public.claim_resume_replacement(first_id,0,draft->>'reviewHash');
+        perform public.claim_resume_replacement(first_id,(draft->>'revision')::bigint,draft->>'reviewHash');
         raise exception 'Publication accepted before chunk and profile approval';
     exception when sqlstate 'PT400' then null; end;
     saved := pg_temp.approve_replacement(first_id,contents,profile,true,'{"mode":"none"}',true);
