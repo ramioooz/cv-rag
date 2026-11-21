@@ -41,7 +41,7 @@ export default async function IngestionHistory() {
   return (
     <section aria-labelledby="ingestion-history-title" className="space-y-3 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
       <h2 id="ingestion-history-title" className="text-xl font-semibold text-amber-200">Ingestion history</h2>
-      <p className="text-sm text-stone-300">History records outcomes. Restoring an earlier resume requires preparing and publishing its PDF again.</p>
+      <p className="text-sm text-stone-300">Resume review reopens a prepared CV that has not been published yet. To restore an older CV, upload its PDF again and publish it as a replacement.</p>
       {history ? (
         <>
           <p className="break-words">
@@ -69,7 +69,7 @@ export default async function IngestionHistory() {
                     {attempt.finished_at && <p>Preparation finished <Timestamp value={attempt.finished_at} /></p>}
                     {attempt.published_at && <p>Published <Timestamp value={attempt.published_at} /></p>}
                     {attempt.publication_failed_at && <p>Publication failed <Timestamp value={attempt.publication_failed_at} /></p>}
-                    {attempt.status === "prepared" && <Link className="inline-block text-amber-200 underline underline-offset-4" href={`/admin?replacementId=${encodeURIComponent(attempt.id)}`}>Review replacement</Link>}
+                    {attempt.status === "prepared" && <Link className="inline-block text-amber-200 underline underline-offset-4" href={`/admin?replacementId=${encodeURIComponent(attempt.id)}`}>Resume review</Link>}
                     {attempt.error_summary && <p>{attempt.error_summary}</p>}
                   </li>
                 ))}

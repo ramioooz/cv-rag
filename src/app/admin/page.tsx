@@ -41,6 +41,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
   const activeProfile = await readActivePortfolioProfile().catch(() => null);
   const hasLiveProfile = activeProfile?.status === "published" || activeProfile?.status === "profile_pending";
+  const showHistory = !hasCandidateRoute || !replacement;
   return (
     <div className="min-h-dvh bg-stone-950 text-stone-100">
       <header className="border-b border-stone-800">
@@ -63,10 +64,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {hasLiveProfile && <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
           <ActiveResumeDownload />
         </Suspense>}
-        {!hasCandidateRoute && hasLiveProfile && <>
+        {showHistory && hasLiveProfile && <>
           <Suspense fallback={<p role="status" className="text-stone-300">Loading ingestion history…</p>}>
             <IngestionHistory />
           </Suspense>
+        </>}
+        {!hasCandidateRoute && hasLiveProfile && <>
           <Suspense fallback={<p role="status" className="text-stone-300">Loading portfolio profile…</p>}>
             <ActiveProfileEditor />
           </Suspense>
