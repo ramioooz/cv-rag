@@ -32,6 +32,8 @@ it("hides visitor chat when no resume is published", async () => {
   const html = await homeMarkup();
 
   expect(html).toContain(">Portfolio</h1>");
+  expect(html).toContain("No résumé published yet.");
+  expect(html).toContain('href="/admin">Open administration</a>');
   expect(html).not.toContain("VISITOR_CHAT");
 });
 
