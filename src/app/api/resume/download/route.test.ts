@@ -37,7 +37,7 @@ it.each([null, { ...active, approved: false }])("denies unavailable or unapprove
   expect(send).toHaveBeenCalledTimes(1);
 });
 
-it("serves the exact approved original PDF as an uncached attachment", async () => {
+it("serves the exact approved original PDF for uncached browser viewing", async () => {
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))
     .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile }))
@@ -46,7 +46,7 @@ it("serves the exact approved original PDF as an uncached attachment", async () 
   expect(result.status).toBe(200);
   expect(await result.text()).toBe(pdf);
   expect(result.headers.get("content-type")).toBe("application/pdf");
-  expect(result.headers.get("content-disposition")).toBe('attachment; filename="Alex Example - Senior Software Engineer.pdf"; filename*=UTF-8\'\'Alex%20Example%20-%20Senior%20Software%20Engineer.pdf');
+  expect(result.headers.get("content-disposition")).toBe('inline; filename="Alex Example - Senior Software Engineer.pdf"; filename*=UTF-8\'\'Alex%20Example%20-%20Senior%20Software%20Engineer.pdf');
   expect(result.headers.get("cache-control")).toContain("no-store");
   expect(result.headers.get("x-content-type-options")).toBe("nosniff");
   expect(send.mock.calls[1][0].pathname).toBe("/storage/v1/object/authenticated/resumes/private/original.pdf");
@@ -124,7 +124,7 @@ it.each([
   const disposition = result.headers.get("content-disposition")!;
   expect(decodeURIComponent(disposition.split("filename*=UTF-8''")[1])).toBe(expected);
   expect(disposition).not.toMatch(/[\r\n]/);
-  expect(disposition).toMatch(/^attachment; filename="[^"\\/]+\.pdf"; filename\*=UTF-8''/);
+  expect(disposition).toMatch(/^inline; filename="[^"\\/]+\.pdf"; filename\*=UTF-8''/);
 });
 
 it("bounds multibyte filenames without breaking their encoding or PDF extension", async () => {
@@ -150,7 +150,7 @@ it.each([
     .mockResolvedValueOnce(Response.json(active));
   const result = await GET(request());
   expect(result.status).toBe(200);
-  expect(result.headers.get("content-disposition")).toBe('attachment; filename="resume.pdf"; filename*=UTF-8\'\'resume.pdf');
+  expect(result.headers.get("content-disposition")).toBe('inline; filename="resume.pdf"; filename*=UTF-8\'\'resume.pdf');
 });
 
 it("keeps approved downloads available when profile lookup fails", async () => {

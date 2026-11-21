@@ -190,3 +190,13 @@ Files: root/database README files and this plan's verification checklist.
 - [x] Existing live edit/recovery routes remain supported; no CV-only replacement publication path remains.
 - [x] No new dependencies, provider retries, mandatory generation calls or production test hooks.
 - [x] Final file list and implementation delegation approved before execution.
+
+## Approved scope addition: View CV links
+
+The user approved changing both existing CV links to browser viewing, using the existing consent-protected PDF endpoint. No embedded viewer or new dependency. Browser preferences may still cause a download.
+
+Files: portfolio layout, administration resume-download component, PDF route, and their three existing test files.
+
+- [x] Update existing tests to require `View CV` / `View approved CV`, `target="_blank"`, `rel="noopener noreferrer"`, no download attribute, and inline PDF disposition with the existing descriptive filename. Run the three files and observe the old attachment behavior fail.
+- [x] Update the two links and change the PDF disposition to inline. Preserve exact original bytes, consent checks, rate limits, filename sanitization and no-store headers.
+- [x] Run the full suite, lint and type checking; commit this addition on the existing replacement feature branch. Include it in the planned review PR.

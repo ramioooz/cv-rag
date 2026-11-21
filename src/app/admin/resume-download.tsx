@@ -67,9 +67,9 @@ export default function ResumeDownload({ active }: { active: ResumeDownloadState
         <p className={`text-sm ${savedApproval && !stale ? "text-emerald-300" : "text-orange-300"}`}>
           Public download: <strong>{stale ? "Refresh required" : savedApproval ? "Enabled" : "Disabled"}</strong>
         </p>
-        {savedApproval && !stale && <a href={`/api/resume/download?ingestionId=${active.activeResumeId}`}
+        {savedApproval && !stale && <a href={`/api/resume/download?ingestionId=${active.activeResumeId}`} target="_blank" rel="noopener noreferrer"
           className="inline-block rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
-          Download approved PDF
+          View approved CV
         </a>}
         <p className="text-sm text-stone-300">Revoking consent stops future downloads. It cannot remove copies that visitors already downloaded.</p>
       </>}

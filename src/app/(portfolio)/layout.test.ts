@@ -39,33 +39,36 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("offers a direct PDF download after Contact for the approved active resume", async () => {
+it("opens the approved CV in a new tab after Contact", async () => {
   const nav = await navigation();
   expect(nav).toContain(`href="/api/resume/download?ingestionId=${id}"`);
-  expect(nav).toMatch(/<a\b[^>]*\bdownload=""[^>]*>Download CV<\/a>/);
-  expect(nav.indexOf("Download CV")).toBeGreaterThan(nav.indexOf(">Contact</a>"));
+  const link = nav.match(/<a\b[^>]*>View CV<\/a>/)?.[0];
+  expect(link).toContain('target="_blank"');
+  expect(link).toContain('rel="noopener noreferrer"');
+  expect(link).not.toMatch(/\sdownload(?:=|\s|>)/);
+  expect(nav.indexOf("View CV")).toBeGreaterThan(nav.indexOf(">Contact</a>"));
 });
 
 it("hides the download when consent is disabled", async () => {
   download!.approved = false;
-  expect(await navigation()).not.toContain("Download CV");
+  expect(await navigation()).not.toContain("View CV");
 });
 
 it("hides the download on a new page load after consent is revoked", async () => {
-  expect(await navigation()).toContain("Download CV");
+  expect(await navigation()).toContain("View CV");
   download!.approved = false;
-  expect(await navigation()).not.toContain("Download CV");
+  expect(await navigation()).not.toContain("View CV");
 });
 
 it("requires fresh consent after the active resume is replaced", async () => {
   activeResumeId = replacement;
   download = { ...download!, activeResumeId: replacement, approved: false };
-  expect(await navigation()).not.toContain("Download CV");
+  expect(await navigation()).not.toContain("View CV");
 });
 
 it("does not show a stale approval for another resume", async () => {
   activeResumeId = replacement;
-  expect(await navigation()).not.toContain("Download CV");
+  expect(await navigation()).not.toContain("View CV");
 });
 
 it.each(["no-active", "missing-file", "unavailable"])("keeps navigation usable when download state is %s", async (condition) => {
@@ -74,5 +77,5 @@ it.each(["no-active", "missing-file", "unavailable"])("keeps navigation usable w
   if (condition === "unavailable") unavailable = true;
   const nav = await navigation();
   expect(nav).toContain(">Home</a>");
-  expect(nav).not.toContain("Download CV");
+  expect(nav).not.toContain("View CV");
 });
