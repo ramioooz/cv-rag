@@ -8,6 +8,11 @@ import { POST as publish } from "../route";
 
 vi.mock("server-only", () => ({}));
 
+const replacement = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock("../../../../../lib/resume/replacement", () => ({
+  readResumeReplacement: replacement.read,
+}));
+
 const id = "11111111-1111-4111-8111-111111111111";
 const secret = "test-session-secret-with-over-32-bytes";
 const profile = { name: "Alex Example", experience: [], projects: [], skills: [] };
@@ -36,6 +41,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   active = { status: "published", activeResumeId: id, profile };
   files = new Map();
+  replacement.read.mockReset().mockRejectedValue(new Error("Unavailable draft"));
   vi.stubGlobal("fetch", async (url: URL, options: RequestInit) => {
     if (url.pathname.endsWith("/check_rate_limit")) return Response.json(true);
     if (url.pathname.endsWith("/read_active_portfolio_profile")) return Response.json(active);
@@ -104,4 +110,19 @@ it("rejects stale uploads and prevents arbitrary storage paths from being served
   expect((await preview(request(`/api/admin/profile/image?path=portraits/${other}/${id}.jpg`))).status).toBe(404);
   active.profile = { ...profile, portrait: "../resumes/private.pdf" };
   expect((await publicImage(request("/api/portfolio/image"))).status).toBe(503);
+});
+
+it("accepts a fresh candidate portrait privately without changing the active profile", async () => {
+  const candidate = "22222222-2222-4222-8222-222222222222";
+  replacement.read.mockResolvedValue({ ingestionId: candidate, status: "draft" });
+  const bytes = await sharp({ create: { width: 20, height: 20, channels: 3, background: "blue" } }).png().toBuffer();
+  const result = await upload(request(`/api/admin/profile/image?ingestionId=${candidate}`, bytes));
+  expect(result.status).toBe(201);
+  const { portrait } = await result.json();
+  expect((await preview(request(`/api/admin/profile/image?path=${portrait}`))).status).toBe(200);
+  expect((await publicImage(request(`/api/portfolio/image?path=${portrait}`))).status).toBe(404);
+  expect(active.profile).toEqual(profile);
+  replacement.read.mockResolvedValue({ ingestionId: candidate, status: "stale" });
+  expect((await upload(request(`/api/admin/profile/image?ingestionId=${candidate}`, bytes))).status).toBe(409);
+  expect((await preview(request(`/api/admin/profile/image?path=${portrait}`))).status).toBe(404);
 });

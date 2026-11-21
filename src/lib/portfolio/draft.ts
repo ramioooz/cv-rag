@@ -1,7 +1,8 @@
 import "server-only";
-import { google } from "@ai-sdk/google";
 import { generateText, jsonSchema, Output } from "ai";
-import { chatModelId } from "../chat/answer";
+import { chatModelId, chatProvider } from "../ai/provider";
+import { recordProviderUsage } from "../ai/usage-limits";
+import { readResumeReplacement } from "../resume/replacement";
 import { readLimitedBody } from "../http/body";
 import { redactResumeText } from "../resume/redaction";
 import { hasInstructionOverride } from "../security/untrusted-text";
@@ -46,21 +47,25 @@ const draftSchema = jsonSchema<unknown>({
   required: ["experience", "projects", "skills"],
 });
 
-export async function generatePortfolioDraft(ingestionId: string, signal: AbortSignal) {
-  const query = new URLSearchParams({
-    select: "content",
-    ingestion_id: "eq." + ingestionId,
-    order: "chunk_index.asc",
-  });
-  const response = await supabaseRequest("/rest/v1/resume_chunks?" + query, { signal });
-  if (!response.ok) throw new Error("Could not read published resume text.");
-  const rows: { content: string }[] = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
+export async function generatePortfolioDraft(ingestionId: string, signal: AbortSignal, source: "published" | "prepared" = "published") {
+  let rows: { content: string }[];
+  if (source === "prepared") {
+    const candidate = await readResumeReplacement(ingestionId, signal);
+    if (candidate.status !== "draft") throw new Error("Replacement is unavailable.");
+    rows = candidate.chunks;
+  } else {
+    const query = new URLSearchParams({ select: "content", ingestion_id: "eq." + ingestionId, order: "chunk_index.asc" });
+    const response = await supabaseRequest("/rest/v1/resume_chunks?" + query, { signal });
+    if (!response.ok) throw new Error("Could not read published resume text.");
+    rows = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
+  }
   const chunks = rows.map(({ content }) => redactResumeText(content).text);
+  if (Buffer.byteLength(JSON.stringify(chunks)) > 64_000) throw new Error("Resume too large for optional generation. Fill in the fields manually.");
   if (!chunks.length) return null;
   if (hasInstructionOverride(chunks.join("\n"))) throw new Error("Invalid resume text.");
 
-  const { output } = await generateText({
-    model: google(chatModelId),
+  const { output, usage } = await generateText({
+    model: chatProvider(chatModelId),
     output: Output.object({ schema: draftSchema }),
     system: [
       "Draft a public professional portfolio using only facts in the supplied reviewed resume passages.",
@@ -77,6 +82,7 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
     maxRetries: 0,
     abortSignal: signal,
   });
+  await recordProviderUsage(chatModelId, usage.inputTokens ?? 0, usage.outputTokens ?? 0);
   if (!isPortfolioDraft(output)) throw new Error("Invalid portfolio draft.");
   return output;
 }
