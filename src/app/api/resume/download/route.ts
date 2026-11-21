@@ -18,13 +18,13 @@ function filenamePart(value: string | undefined) {
   return part.replace(/[. ]+$/g, "");
 }
 
-function attachmentDisposition(profile: PortfolioProfile | null | undefined) {
+function inlineDisposition(profile: PortfolioProfile | null | undefined) {
   let stem = [filenamePart(profile?.name), filenamePart(profile?.title)].filter(Boolean).join(" - ") || "resume";
   if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(stem)) stem = `resume - ${stem}`;
   const filename = `${stem}.pdf`;
   const fallback = /^[\x20-\x7e]+$/.test(filename) ? filename.replace(/%/g, "_") : "resume.pdf";
   const encoded = encodeURIComponent(filename).replace(/['()*]/g, (character) => `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
-  return `attachment; filename="${fallback}"; filename*=UTF-8''${encoded}`;
+  return `inline; filename="${fallback}"; filename*=UTF-8''${encoded}`;
 }
 
 export async function GET(request: NextRequest) {
@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
       return new Response(null, { status: 404, headers });
     }
     return new Response(bytes, {
-      headers: { ...headers, "Content-Type": "application/pdf", "Content-Disposition": attachmentDisposition(profile) },
+      headers: { ...headers, "Content-Type": "application/pdf", "Content-Disposition": inlineDisposition(profile) },
     });
   } catch {
     return new Response(null, { status: 503, headers });
