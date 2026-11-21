@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
+import { readActivePortfolioRelease } from "../../../../lib/portfolio/release";
 import { readLimitedBody } from "../../../../lib/http/body";
-import { readActivePortfolioProfile, type PortfolioProfile } from "../../../../lib/portfolio/profile";
+import { type PortfolioProfile } from "../../../../lib/portfolio/profile";
 import { readActiveResumeDownload } from "../../../../lib/resume/download";
 import { supabaseRequest } from "../../../../lib/supabase/server";
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
   const limited = await enforceRateLimit(request, "resumeDownload");
   if (limited) return limited;
   try {
-    const active = await readActiveResumeDownload();
+    const {state: portfolio, download: active} = await readActivePortfolioRelease(request.signal);
     const requested = request.nextUrl.searchParams.get("ingestionId");
     if (!active?.approved || !active.storagePath || (requested !== null && requested !== active.activeResumeId)) {
       return new Response(null, { status: 404, headers });
@@ -45,7 +46,6 @@ export async function GET(request: NextRequest) {
       return new Response(null, { status: 503, headers });
     }
 
-    const portfolio = await readActivePortfolioProfile().catch(() => null);
     const profile = portfolio?.activeResumeId === active.activeResumeId ? portfolio.profile : null;
     const current = await readActiveResumeDownload();
     if (!current?.approved || current.activeResumeId !== active.activeResumeId || current.storagePath !== active.storagePath) {

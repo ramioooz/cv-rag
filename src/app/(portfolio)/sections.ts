@@ -1,7 +1,10 @@
 import { cache } from "react";
-import { readActivePortfolioProfile, type PortfolioProfile } from "../../lib/portfolio/profile";
+import { type PortfolioProfile } from "../../lib/portfolio/profile";
 
-export const readPortfolio = cache(() => readActivePortfolioProfile().catch(() => null));
+import { readActivePortfolioRelease } from "../../lib/portfolio/release";
+
+export const readPortfolioRelease = cache(() => readActivePortfolioRelease().catch(() => null));
+export const readPortfolio = async () => (await readPortfolioRelease())?.state ?? null;
 
 export const sections = [
   {

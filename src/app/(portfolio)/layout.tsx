@@ -1,12 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { readActiveResumeDownload } from "../../lib/resume/download";
-import { readPortfolio, visibleSections } from "./sections";
+import { readPortfolioRelease, visibleSections } from "./sections";
 
 export default async function PortfolioLayout({ children }: { children: ReactNode }) {
-  const [state, download] = await Promise.all([
-    readPortfolio(), readActiveResumeDownload().catch(() => null),
-  ]);
+  const release = await readPortfolioRelease();
+  const state = release?.state;
+  const download = release?.download;
   const downloadId = download?.approved && download.storagePath && download.activeResumeId === state?.activeResumeId
     ? download.activeResumeId : null;
   const setupMessage = state?.status === "no_resume"

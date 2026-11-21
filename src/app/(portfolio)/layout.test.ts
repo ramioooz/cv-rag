@@ -9,6 +9,7 @@ const replacement = "22222222-2222-4222-8222-222222222222";
 let activeResumeId: string;
 let download: { activeResumeId: string; filename: string; storagePath: string | null; approved: boolean } | null;
 let unavailable: boolean;
+let reads: string[];
 
 async function navigation() {
   const html = renderToStaticMarkup(await PortfolioLayout({ children: "Portfolio content" }));
@@ -20,17 +21,18 @@ beforeEach(() => {
   activeResumeId = id;
   download = { activeResumeId: id, filename: "original.pdf", storagePath: "private/original.pdf", approved: true };
   unavailable = false;
+  reads = [];
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", async (url: URL) => {
-    if (url.pathname.endsWith("read_active_portfolio_profile")) {
-      return Response.json({
-        status: "published", activeResumeId,
-        profile: { name: "Example Person", experience: [], projects: [], skills: [], contact: { email: "public@example.com" } },
-      });
-    }
+    reads.push(url.pathname);
     if (unavailable) throw new Error("Database unavailable");
-    return Response.json(download);
+    if (!url.pathname.endsWith("read_active_portfolio_release")) throw new Error("Independent release reads are disallowed");
+    return Response.json({
+      state: { status: "published", activeResumeId,
+        profile: { name: "Example Person", experience: [], projects: [], skills: [], contact: { email: "public@example.com" } } },
+      download,
+    });
   });
 });
 
@@ -41,6 +43,7 @@ afterEach(() => {
 
 it("opens the approved CV in a new tab after Contact", async () => {
   const nav = await navigation();
+  expect(reads).toEqual(["/rest/v1/rpc/read_active_portfolio_release"]);
   expect(nav).toContain(`href="/api/resume/download?ingestionId=${id}"`);
   const link = nav.match(/<a\b[^>]*>View CV<\/a>/)?.[0];
   expect(link).toContain('target="_blank"');

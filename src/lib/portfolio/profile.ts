@@ -109,16 +109,19 @@ function profileRequest(name: string, body?: object) {
 export async function readActivePortfolioProfile(): Promise<ActivePortfolioProfile> {
   const response = await profileRequest("read_active_portfolio_profile");
   if (!response.ok) throw new Error("Could not load the portfolio profile.");
-  const result: unknown = await response.json();
+  return parseActivePortfolioProfile(await response.json());
+}
+
+export function parseActivePortfolioProfile(result: unknown): ActivePortfolioProfile {
   if (hasOnlyFields(result, ["status", "activeResumeId", "profile"])) {
     const { status, activeResumeId, profile } = result;
     if (status === "no_resume" && activeResumeId === null && profile === null) {
       return { status, activeResumeId, profile };
     }
-    if (typeof activeResumeId === "string" && status === "profile_pending" && profile === null) {
+    if (typeof activeResumeId === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(activeResumeId) && status === "profile_pending" && profile === null) {
       return { status, activeResumeId, profile };
     }
-    if (typeof activeResumeId === "string" && status === "published" && isPortfolioProfile(profile)) {
+    if (typeof activeResumeId === "string" && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(activeResumeId) && status === "published" && isPortfolioProfile(profile)) {
       return { status, activeResumeId, profile };
     }
   }
