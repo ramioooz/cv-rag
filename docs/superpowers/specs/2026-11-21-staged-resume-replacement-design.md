@@ -1,6 +1,8 @@
 # Staged resume replacement
 
-Status: proposed written design; implementation is not authorized yet.
+Status: written design approved by the user. Implementation awaits final plan/file-list approval and delegation.
+
+Implementation plan: `docs/superpowers/plans/2026-11-21-staged-resume-replacement.md`.
 
 ## Approved intent
 
