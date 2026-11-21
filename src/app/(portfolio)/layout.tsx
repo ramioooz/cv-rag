@@ -9,9 +9,8 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
   ]);
   const downloadId = download?.approved && download.storagePath && download.activeResumeId === state?.activeResumeId
     ? download.activeResumeId : null;
-  const setupMessage = state?.status === "no_resume"
-    ? "No résumé published yet."
-    : state?.status === "profile_pending" ? "The portfolio profile is awaiting approval." : null;
+  const setupMessage = state?.status === "profile_pending"
+    ? "The portfolio profile is awaiting approval." : null;
 
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
