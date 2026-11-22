@@ -1,0 +1,61 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { beforeEach, expect, it, vi } from "vitest";
+import type { ActivePortfolioProfile } from "../../lib/portfolio/profile";
+import { readActivePortfolioProfile } from "../../lib/portfolio/profile";
+import AdminPage from "./page";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "session" }) }) }));
+vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
+vi.mock("../../lib/admin/access", () => ({ hasAdminSession: () => true }));
+vi.mock("../../lib/admin/session", () => ({ sessionCookie: "admin-session" }));
+vi.mock("../../lib/portfolio/profile", () => ({ readActivePortfolioProfile: vi.fn() }));
+vi.mock("../../lib/resume/download", () => ({ readActiveResumeDownload: vi.fn() }));
+vi.mock("./resume-editor", () => ({ default: () => "RESUME_UPLOAD" }));
+vi.mock("./resume-download", () => ({ default: () => "PUBLIC_RESUME_DOWNLOAD" }));
+vi.mock("./ingestion-history", () => ({ default: () => "INGESTION_HISTORY" }));
+vi.mock("./profile-editor", () => ({ default: () => "PORTFOLIO_PROFILE" }));
+vi.mock("./test-chat", () => ({ default: () => "TEST_CHAT" }));
+
+const id = "11111111-1111-4111-8111-111111111111";
+const profile = { name: "Example Person", experience: [], projects: [], skills: [] };
+
+async function adminMarkup() {
+  return renderToStaticMarkup(await AdminPage());
+}
+
+beforeEach(() => {
+  vi.mocked(readActivePortfolioProfile).mockReset();
+});
+
+function givenPortfolio(active: ActivePortfolioProfile | null) {
+  if (active) {
+    vi.mocked(readActivePortfolioProfile).mockResolvedValue(active);
+  } else {
+    vi.mocked(readActivePortfolioProfile).mockRejectedValue(new Error("Portfolio unavailable"));
+  }
+}
+
+it("shows only resume upload before a resume exists", async () => {
+  givenPortfolio({ status: "no_resume", activeResumeId: null, profile: null });
+
+  const html = await adminMarkup();
+
+  expect(html).toContain("RESUME_UPLOAD");
+  expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
+  expect(html).not.toContain("INGESTION_HISTORY");
+  expect(html).not.toContain("PORTFOLIO_PROFILE");
+  expect(html).not.toContain("TEST_CHAT");
+});
+
+it("shows resume-dependent sections when a resume is active", async () => {
+  givenPortfolio({ status: "published", activeResumeId: id, profile });
+
+  const html = await adminMarkup();
+
+  expect(html).toContain("RESUME_UPLOAD");
+  expect(html).toContain("Loading download approval…");
+  expect(html).toContain("INGESTION_HISTORY");
+  expect(html).toContain("PORTFOLIO_PROFILE");
+  expect(html).toContain("TEST_CHAT");
+});
