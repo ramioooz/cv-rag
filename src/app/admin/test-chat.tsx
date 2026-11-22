@@ -83,7 +83,9 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
                 className="mt-3 block w-full cursor-pointer accent-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
             </label>
           </div>
-          <button className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Run test</button>
+          <div className="pt-2">
+            <button className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Run test</button>
+          </div>
         </fieldset>
       </form>
       {pending && <p role="status">{previewId ? "Testing the approved chunks…" : "Checking the active resume…"}</p>}
@@ -94,8 +96,10 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
       {result?.activeResumeId && (
         <div className="space-y-3" aria-live="polite">
           <p className="wrap-anywhere text-sm">{previewId ? "Prepared résumé under test:" : "Active resume:"} {result.activeResumeId}</p>
-          <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question</strong> {question}</p>
-          <p className="whitespace-pre-wrap wrap-anywhere"><strong>Answer</strong> {result.answer}</p>
+          <div className="space-y-3 rounded-lg border border-stone-700 bg-stone-950/50 p-4 sm:p-5">
+            <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question</strong> {question}</p>
+            <p className="whitespace-pre-wrap wrap-anywhere"><strong>Answer</strong> {result.answer}</p>
+          </div>
           <h3 className="font-semibold">Retrieved chunks ({result.chunks.length})</h3>
           {result.chunks.length ? (
             <ol className="space-y-3">
