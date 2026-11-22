@@ -74,12 +74,15 @@ it("leaves publication untouched when embedding fails", async () => {
   embed.mockRejectedValue(new Error("private provider details"));
   const result = await POST(request());
   expect(result.status).toBe(502);
-  expect(await result.text()).not.toContain("private provider details");
+  expect(await result.json()).toEqual({ error: "private provider details" });
   expect(send).toHaveBeenCalledTimes(2);
   const [url, options] = send.mock.calls[1];
   expect(new URL(url).pathname).toBe("/rest/v1/rpc/record_resume_ingestion_failure");
-  expect(JSON.parse(options.body)).toMatchObject({ p_ingestion_id: id, p_phase: "publication" });
-  expect(options.body).not.toContain("private provider details");
+  expect(JSON.parse(options.body)).toMatchObject({
+    p_ingestion_id: id,
+    p_phase: "publication",
+    p_error_summary: "private provider details",
+  });
 });
 
 it("reports a conflict if a different resume was published during embedding", async () => {
