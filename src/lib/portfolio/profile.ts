@@ -137,3 +137,30 @@ export async function publishPortfolioProfile(ingestionId: string, profile: unkn
   if (!response.ok) throw new Error("Could not publish the portfolio profile.");
   return "published";
 }
+
+export async function publishPreparedResumeWithProfile(ingestionId: string, profile: unknown): Promise<number | "stale"> {
+  if (!isPortfolioProfile(profile)) throw new Error("The portfolio profile contains invalid fields.");
+  const encodedProfile = JSON.stringify(profile);
+  if (Buffer.byteLength(encodedProfile, "utf8") > 64_000) throw new Error("The portfolio profile is too large.");
+  const response = await profileRequest("publish_prepared_resume_with_profile", {
+    p_ingestion_id: ingestionId,
+    p_profile: profile,
+  });
+  const result: unknown = await response.json().catch(() => null);
+  if (response.status === 409) return "stale";
+  if (!response.ok) {
+    const details = result && typeof result === "object"
+      ? ["message", "details", "hint"].flatMap((key) => {
+        const value = (result as Record<string, unknown>)[key];
+        return typeof value === "string" && value.trim() ? [value.trim()] : [];
+      }).join(" ")
+      : "";
+    const readable = details.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500);
+    throw new Error(readable || "Could not publish the résumé and profile.");
+  }
+  if (!result || typeof result !== "object" || (result as Record<string, unknown>).status !== "published"
+    || !Number.isInteger((result as Record<string, unknown>).chunkCount)) {
+    throw new Error("The résumé and profile publication returned an invalid result.");
+  }
+  return (result as { chunkCount: number }).chunkCount;
+}
