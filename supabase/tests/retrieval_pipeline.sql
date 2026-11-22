@@ -4,6 +4,7 @@ do $$
 declare result jsonb; vector_value extensions.vector := ('[' || '1,' || repeat('0,',766) || '0]')::extensions.vector;
     opposite_vector extensions.vector := ('[' || '-1,' || repeat('0,',766) || '0]')::extensions.vector;
     staged_id uuid := '10000000-0000-4000-8000-000000000003';
+    replacement_id uuid := '10000000-0000-4000-8000-000000000005';
     contents jsonb := '["Senior engineer building ocean sensors.","Leads research on ocean currents."]'::jsonb;
     published_count integer;
 begin
@@ -34,9 +35,10 @@ begin
         raise exception 'Hybrid matching lost lexical evidence or included unreviewed evidence: %',result;
     end if;
     delete from public.resume_chunks where ingestion_id='10000000-0000-4000-8000-000000000002';
+    delete from public.resume_chunks;
 
     insert into public.ingestion_attempts(id,filename,status,chunk_count,redacted_preview,expected_active_ingestion_id,review_stage)
-    values(staged_id,'candidate.pdf','prepared',2,true,'10000000-0000-4000-8000-000000000001','editing');
+    values(staged_id,'candidate.pdf','prepared',2,true,null,'editing');
     insert into public.prepared_resume_chunks(ingestion_id,chunk_index,content,metadata,embedding) values
       (staged_id,0,'old first text','{}',null),
       (staged_id,1,'old second text','{}',null);
@@ -51,6 +53,11 @@ begin
        or (select approved_content_hash is null from public.ingestion_attempts where id=staged_id) then
       raise exception 'Approving prepared chunks did not enter testing';
     end if;
+    begin
+      perform public.publish_reviewed_resume(staged_id,contents,null);
+      raise exception 'A first-upload candidate published before test and profile approval';
+    exception when sqlstate 'PT409' then null;
+    end;
     result := public.retrieve_prepared_resume_hybrid(staged_id, vector_value, 'ocean currents', 0.65, 20);
     if result->>'ingestionId' <> staged_id::text
        or jsonb_array_length(result->'chunks') <> 2
@@ -83,7 +90,7 @@ begin
     exception when sqlstate 'PT409' then null;
     end;
     insert into public.ingestion_attempts(id,filename,status,chunk_count,redacted_preview,expected_active_ingestion_id)
-    values('10000000-0000-4000-8000-000000000004','legacy.pdf','prepared',1,true,'10000000-0000-4000-8000-000000000001');
+    values('10000000-0000-4000-8000-000000000004','legacy.pdf','prepared',1,true,null);
     insert into public.prepared_resume_chunks(ingestion_id,chunk_index,content,metadata,embedding)
     values('10000000-0000-4000-8000-000000000004',0,'legacy prepared text','{}',vector_value);
     begin
@@ -108,6 +115,16 @@ begin
     if published_count<>2 or exists(select from public.resume_chunks where ingestion_id<>staged_id)
        or (select status from public.ingestion_attempts where id=staged_id)<>'published' then
       raise exception 'Approved candidate did not publish with its staged embeddings';
+    end if;
+    insert into public.ingestion_attempts(id,filename,status,chunk_count,redacted_preview,expected_active_ingestion_id,review_stage)
+    values(replacement_id,'replacement.pdf','prepared',1,true,staged_id,'editing');
+    insert into public.prepared_resume_chunks(ingestion_id,chunk_index,content,metadata,embedding)
+    values(replacement_id,0,'replacement text','{}',null);
+    published_count := public.publish_reviewed_resume(replacement_id,'["replacement text"]'::jsonb,
+      ('[[1,' || repeat('0,',766) || '0]]')::jsonb);
+    if published_count<>1 or not exists(select from public.resume_chunks where ingestion_id=replacement_id)
+       or (select status from public.ingestion_attempts where id=replacement_id)<>'published' then
+      raise exception 'Existing résumé replacement publication path changed';
     end if;
     if (public.admit_provider_request('fixture-model',1,2)->>'allowed')::boolean is not true
        or (public.admit_provider_request('fixture-model',1,2)->>'allowed')::boolean is not false then
