@@ -35,8 +35,8 @@ begin
     end if;
     delete from public.resume_chunks where ingestion_id='10000000-0000-4000-8000-000000000002';
 
-    insert into public.ingestion_attempts(id,filename,status,chunk_count,redacted_preview,expected_active_ingestion_id)
-    values(staged_id,'candidate.pdf','prepared',2,true,'10000000-0000-4000-8000-000000000001');
+    insert into public.ingestion_attempts(id,filename,status,chunk_count,redacted_preview,expected_active_ingestion_id,review_stage)
+    values(staged_id,'candidate.pdf','prepared',2,true,'10000000-0000-4000-8000-000000000001','editing');
     insert into public.prepared_resume_chunks(ingestion_id,chunk_index,content,metadata,embedding) values
       (staged_id,0,'old first text','{}',null),
       (staged_id,1,'old second text','{}',null);
@@ -80,6 +80,26 @@ begin
       perform public.approve_prepared_resume_chunks('10000000-0000-4000-8000-000000000099', contents,
         ('[[1,' || repeat('0,',766) || '0],[1,' || repeat('0,',766) || '0]]')::jsonb);
       raise exception 'Stale candidate ID was accepted';
+    exception when sqlstate 'PT409' then null;
+    end;
+    insert into public.ingestion_attempts(id,filename,status,chunk_count,redacted_preview,expected_active_ingestion_id)
+    values('10000000-0000-4000-8000-000000000004','legacy.pdf','prepared',1,true,'10000000-0000-4000-8000-000000000001');
+    insert into public.prepared_resume_chunks(ingestion_id,chunk_index,content,metadata,embedding)
+    values('10000000-0000-4000-8000-000000000004',0,'legacy prepared text','{}',vector_value);
+    begin
+      perform public.retrieve_prepared_resume_hybrid('10000000-0000-4000-8000-000000000004',vector_value,'legacy',0.65,20);
+      raise exception 'A legacy candidate without a review stage was testable';
+    exception when sqlstate 'PT409' then null;
+    end;
+    begin
+      perform public.approve_prepared_resume_chunks('10000000-0000-4000-8000-000000000004','["legacy prepared text"]'::jsonb,
+        ('[[1,' || repeat('0,',766) || '0]]')::jsonb);
+      raise exception 'A legacy candidate without a review stage was approvable';
+    exception when sqlstate 'PT409' then null;
+    end;
+    begin
+      perform public.advance_prepared_resume_to_profile_review('10000000-0000-4000-8000-000000000004');
+      raise exception 'A legacy candidate without a review stage advanced';
     exception when sqlstate 'PT409' then null;
     end;
     perform public.approve_prepared_resume_chunks(staged_id,contents,null);

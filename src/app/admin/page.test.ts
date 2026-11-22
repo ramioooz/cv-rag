@@ -48,6 +48,14 @@ it("shows only resume upload before a resume exists", async () => {
   expect(html).not.toContain("TEST_CHAT");
 });
 
+it("does not enable first-upload review when active resume state cannot be loaded", async () => {
+  givenPortfolio(null);
+  const html = await adminMarkup();
+  expect(html).toContain("Could not confirm the active résumé.");
+  expect(html).not.toContain("FIRST_UPLOAD_RESUME");
+  expect(html).not.toContain("RESUME_UPLOAD");
+});
+
 it("shows resume-dependent sections when a resume is active", async () => {
   givenPortfolio({ status: "published", activeResumeId: id, profile });
 

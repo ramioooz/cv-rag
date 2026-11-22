@@ -22,6 +22,7 @@ export default async function AdminPage() {
   if (!hasAdminSession(token)) redirect("/admin/sign-in");
   const active = await readActivePortfolioProfile().catch(() => null);
   const hasResume = Boolean(active?.activeResumeId);
+  const confirmedFirstUpload = active?.status === "no_resume" && !active.activeResumeId;
 
   return (
     <div className="min-h-dvh bg-stone-950 text-stone-100">
@@ -40,7 +41,9 @@ export default async function AdminPage() {
       </header>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
-        <ResumeEditor firstUpload={!hasResume} />
+        {active === null
+          ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-amber-200">Could not confirm the active résumé. Refresh the page and try again.</p>
+          : <ResumeEditor firstUpload={confirmedFirstUpload} />}
         {hasResume && (
           <>
             <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
