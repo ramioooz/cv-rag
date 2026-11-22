@@ -11,7 +11,7 @@ vi.mock("../../lib/admin/access", () => ({ hasAdminSession: () => true }));
 vi.mock("../../lib/admin/session", () => ({ sessionCookie: "admin-session" }));
 vi.mock("../../lib/portfolio/profile", () => ({ readActivePortfolioProfile: vi.fn() }));
 vi.mock("../../lib/resume/download", () => ({ readActiveResumeDownload: vi.fn() }));
-vi.mock("./resume-editor", () => ({ default: () => "RESUME_UPLOAD" }));
+vi.mock("./resume-editor", () => ({ default: ({ firstUpload }: { firstUpload?: boolean }) => firstUpload ? "FIRST_UPLOAD_RESUME" : "RESUME_UPLOAD" }));
 vi.mock("./resume-download", () => ({ default: () => "PUBLIC_RESUME_DOWNLOAD" }));
 vi.mock("./ingestion-history", () => ({ default: () => "INGESTION_HISTORY" }));
 vi.mock("./profile-editor", () => ({ default: () => "PORTFOLIO_PROFILE" }));
@@ -41,11 +41,19 @@ it("shows only resume upload before a resume exists", async () => {
 
   const html = await adminMarkup();
 
-  expect(html).toContain("RESUME_UPLOAD");
+  expect(html).toContain("FIRST_UPLOAD_RESUME");
   expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
   expect(html).not.toContain("INGESTION_HISTORY");
   expect(html).not.toContain("PORTFOLIO_PROFILE");
   expect(html).not.toContain("TEST_CHAT");
+});
+
+it("does not enable first-upload review when active resume state cannot be loaded", async () => {
+  givenPortfolio(null);
+  const html = await adminMarkup();
+  expect(html).toContain("Could not confirm the active résumé.");
+  expect(html).not.toContain("FIRST_UPLOAD_RESUME");
+  expect(html).not.toContain("RESUME_UPLOAD");
 });
 
 it("shows resume-dependent sections when a resume is active", async () => {

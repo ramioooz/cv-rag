@@ -82,11 +82,16 @@ export async function POST(request: NextRequest) {
     const limited = await enforceRateLimit(request, "resumePublish", signal);
     if (limited) return limited;
 
-    let embeddings;
-    try {
-      embeddings = await embedResumeChunks(contents, signal);
-    } catch (error) {
-      throw new PreviewError(readableError(error, "Could not create embeddings."), 502);
+    const reusable = await rpc("prepared_resume_embeddings_match", { p_ingestion_id: attemptedPublication, p_contents: contents }, signal);
+    if (!reusable.ok) throw new PreviewError("Could not validate the prepared résumé. Try again.", 502);
+    const reuseEmbeddings = await reusable.json().catch(() => false) === true;
+    let embeddings: number[][] | null = null;
+    if (!reuseEmbeddings) {
+      try {
+        embeddings = await embedResumeChunks(contents, signal);
+      } catch (error) {
+        throw new PreviewError(readableError(error, "Could not create embeddings."), 502);
+      }
     }
 
     const publication = await rpc("publish_reviewed_resume", { ...params, p_embeddings: embeddings }, signal);

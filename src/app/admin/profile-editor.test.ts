@@ -21,3 +21,13 @@ it.each([
   expect(checkbox?.includes('checked=""')).toBe(approved);
   expect(html.includes('type="email"')).toBe(approved);
 });
+
+it("renders prepared profile review without publishing controls", () => {
+  const html = renderToStaticMarkup(createElement(ProfileEditor, {
+    active: null, preparedIngestionId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf",
+  }));
+  expect(html).toContain("Generate draft from approved chunks");
+  expect(html).toContain("Professional title");
+  expect(html).not.toContain("Approve and publish profile");
+  expect(html).not.toContain("Could not load the profile");
+});

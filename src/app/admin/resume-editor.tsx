@@ -2,6 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import TestChat from "./test-chat";
+import ProfileEditor from "./profile-editor";
+import { canEditPreparedChunks, nextPreparedReviewStage, type PreparedReviewStage } from "../../lib/resume/review-flow";
 
 type Preview = {
   ingestionId: string;
@@ -20,12 +23,14 @@ async function checkedJson(response: Response) {
   return data;
 }
 
-export default function ResumeEditor() {
+export default function ResumeEditor({ firstUpload = false }: { firstUpload?: boolean }) {
   const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [pending, setPending] = useState<"upload" | "publish" | null>(null);
+  const [pending, setPending] = useState<"upload" | "publish" | "review" | null>(null);
+  const [reviewStage, setReviewStage] = useState<PreparedReviewStage>("editing");
   const [prepareError, setPrepareError] = useState("");
   const [publishError, setPublishError] = useState("");
+  const [reviewError, setReviewError] = useState("");
   const [published, setPublished] = useState<number | null>(null);
 
   async function prepare(event: FormEvent<HTMLFormElement>) {
@@ -35,8 +40,10 @@ export default function ResumeEditor() {
     setPending("upload");
     setPrepareError("");
     setPublishError("");
+    setReviewError("");
     setPreview(null);
     setPublished(null);
+    setReviewStage("editing");
     try {
       const query = new URLSearchParams({ filename: file.name });
       const response = await fetch(`/api/admin/resume/upload?${query}`, {
@@ -77,6 +84,28 @@ export default function ResumeEditor() {
     }
   }
 
+  async function review(action: "approve_chunks" | "go_back" | "approve_test") {
+    if (!preview) return;
+    setPending("review");
+    setReviewError("");
+    try {
+      const response = await fetch("/api/admin/resume/review", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: action === "go_back" ? "return_to_editing" : action === "approve_test" ? "approve_test" : "approve_chunks",
+          ingestionId: preview.ingestionId,
+          ...(action === "approve_chunks" && { contents: preview.chunks.map(({ content }) => content) }),
+        }),
+      });
+      await checkedJson(response);
+      setReviewStage(nextPreparedReviewStage(reviewStage, action));
+    } catch (cause) {
+      setReviewError(cause instanceof Error ? cause.message : "Could not save the review. Try again.");
+    } finally {
+      setPending(null);
+    }
+  }
+
   const buttonStyle = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50";
 
   return (
@@ -91,13 +120,14 @@ export default function ResumeEditor() {
         {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
       </form>
       {pending === "upload" && <p role="status">Preparing preview…</p>}
+      {pending === "review" && <p role="status">Saving review…</p>}
       {published !== null && <p role="status">Resume published with {published} {published === 1 ? "chunk" : "chunks"}.</p>}
       {preview && (
         <section aria-labelledby="resume-preview-title" className="space-y-3 border-t border-stone-700 pt-4">
           <h3 id="resume-preview-title" className="text-lg font-semibold">
             Preview ({preview.chunks.length} {preview.chunks.length === 1 ? "chunk" : "chunks"})
           </h3>
-          <p>Review every chunk and remove any remaining private information before publishing.</p>
+          <p>{firstUpload ? "Review the chunks and remove any remaining private information before approving them for testing." : "Review every chunk and remove any remaining private information before publishing."}</p>
           <p className="text-sm text-stone-300">
             {preview.redactions.length
               ? `Automatically redacted: ${preview.redactions.join(", ")}.`
@@ -114,7 +144,7 @@ export default function ResumeEditor() {
                   rows={5}
                   className="mt-2 block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
                   value={content}
-                  disabled={pending !== null}
+                  disabled={pending !== null || (firstUpload && !canEditPreparedChunks(reviewStage))}
                   onChange={(event) => {
                     const content = event.currentTarget.value;
                     setPreview({
@@ -126,11 +156,26 @@ export default function ResumeEditor() {
               </li>
             ))}
           </ol>
-          <button className={buttonStyle} type="button" onClick={publish} disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
-            Approve reviewed text and publish
-          </button>
+          {firstUpload ? (
+            reviewStage === "editing" ? (
+              <button className={buttonStyle} type="button" onClick={() => void review("approve_chunks")}
+                disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
+                Approve and open tester
+              </button>
+            ) : reviewStage === "testing" ? (
+              <TestChat previewId={preview.ingestionId} transitionPending={pending === "review"}
+                onGoBack={() => void review("go_back")} onApprove={() => void review("approve_test")} />
+            ) : (
+              <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} />
+            )
+          ) : (
+            <button className={buttonStyle} type="button" onClick={publish} disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
+              Approve reviewed text and publish
+            </button>
+          )}
           {pending === "publish" && <p role="status">Publishing resume…</p>}
           {publishError && <p role="alert" className="text-red-300">{publishError}</p>}
+          {reviewError && <p role="alert" className="text-red-300">{reviewError}</p>}
         </section>
       )}
     </section>
