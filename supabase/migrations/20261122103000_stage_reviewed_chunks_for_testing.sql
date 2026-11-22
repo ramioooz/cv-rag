@@ -30,7 +30,9 @@ language plpgsql stable security invoker set search_path = '' as $$
 declare attempt public.ingestion_attempts%rowtype; current_contents jsonb;
 begin
     select * into attempt from public.ingestion_attempts where id=p_ingestion_id;
-    if attempt.id is null or attempt.status<>'prepared' or attempt.review_stage not in ('editing','testing','profile_review')
+    if attempt.id is null or attempt.status<>'prepared'
+       or (attempt.review_stage is distinct from 'editing' and attempt.review_stage is distinct from 'testing'
+           and attempt.review_stage is distinct from 'profile_review')
        or attempt.expected_active_ingestion_id is distinct from (select distinct ingestion_id from public.resume_chunks)
        or jsonb_typeof(p_contents) is distinct from 'array' or jsonb_array_length(p_contents)<>attempt.chunk_count then
         return false;
@@ -78,7 +80,7 @@ begin
     lock table public.resume_chunks in share row exclusive mode;
     select * into attempt from public.ingestion_attempts where id=p_ingestion_id for update;
     if not found or attempt.status <> 'prepared' or not attempt.redacted_preview
-       or attempt.review_stage not in ('editing','testing')
+       or (attempt.review_stage is distinct from 'editing' and attempt.review_stage is distinct from 'testing')
        or attempt.expected_active_ingestion_id is distinct from
           (select distinct ingestion_id from public.resume_chunks) then
         raise sqlstate 'PT409' using message='Prepared résumé is stale or unavailable';
@@ -131,7 +133,7 @@ language plpgsql volatile security invoker set search_path = '' as $$
 declare attempt public.ingestion_attempts%rowtype; contents jsonb;
 begin
     select * into attempt from public.ingestion_attempts where id=p_ingestion_id for update;
-    if not found or attempt.status<>'prepared' or attempt.review_stage<>'testing'
+    if not found or attempt.status<>'prepared' or attempt.review_stage is distinct from 'testing'
        or attempt.expected_active_ingestion_id is distinct from (select distinct ingestion_id from public.resume_chunks) then
         raise sqlstate 'PT409' using message='Prepared résumé is not ready for profile review';
     end if;
@@ -152,7 +154,7 @@ declare attempt public.ingestion_attempts%rowtype; contents jsonb;
 begin
     select * into attempt from public.ingestion_attempts where id=p_ingestion_id;
     select jsonb_agg(content order by chunk_index) into contents from public.prepared_resume_chunks where ingestion_id=p_ingestion_id;
-    if attempt.id is null or attempt.status<>'prepared' or attempt.review_stage<>'profile_review'
+    if attempt.id is null or attempt.status<>'prepared' or attempt.review_stage is distinct from 'profile_review'
        or attempt.expected_active_ingestion_id is distinct from (select distinct ingestion_id from public.resume_chunks)
        or jsonb_array_length(contents) is distinct from attempt.chunk_count
        or attempt.approved_content_hash is distinct from sha256(convert_to(contents::text,'UTF8')) then
@@ -170,7 +172,7 @@ language plpgsql stable security invoker set search_path = '' as $$
 declare attempt public.ingestion_attempts%rowtype; result jsonb; search_query tsquery; current_hash bytea;
 begin
     select * into attempt from public.ingestion_attempts where id=p_ingestion_id;
-    if not found or attempt.status<>'prepared' or attempt.review_stage<>'testing'
+    if not found or attempt.status<>'prepared' or attempt.review_stage is distinct from 'testing'
        or attempt.expected_active_ingestion_id is distinct from (select distinct ingestion_id from public.resume_chunks)
        or p_query_embedding is null or extensions.vector_dims(p_query_embedding)<>768
        or extensions.vector_norm(p_query_embedding)=0 or p_vector_floor is null or p_vector_floor not between -1 and 1
