@@ -42,8 +42,8 @@ it("requires an admin session before reading or generating diagnostics", async (
   expect(generate).not.toHaveBeenCalled();
 });
 
-it.each(["?limit=6", "?limit=1.5", "?threshold=1.01", "?threshold=", "?threshold=0.7&threshold=0.9"])(
-  "rejects invalid diagnostic overrides %s",
+it.each(["?limit=6", "?limit=1.5", "?limit=0", "?limit=2&limit=3"])(
+  "rejects invalid chunk-limit overrides %s",
   async (query) => {
     expect((await POST(request(query))).status).toBe(400);
     expect(retrieve).not.toHaveBeenCalled();
@@ -59,10 +59,10 @@ it("returns the shared answer and scored matches with temporary diagnostic overr
   const chunks = [{ content: "Built APIs", similarity: 0.91 }];
   retrieve.mockResolvedValue({ chunks, activeResumeId: "resume-1" });
   generate.mockResolvedValue("Built APIs.");
-  const result = await POST(request("?threshold=0.8&limit=3"));
+  const result = await POST(request("?limit=3"));
   expect(await result.json()).toEqual({ answer: "Built APIs.", chunks, activeResumeId: "resume-1" });
   expect(retrieve).toHaveBeenCalledWith("What did you build?", {
-    threshold: 0.8, limit: 3, signal: expect.any(AbortSignal), history: [],
+    limit: 3, signal: expect.any(AbortSignal), history: [],
   });
   expect(generate).toHaveBeenCalledWith("What did you build?", [], chunks, expect.any(AbortSignal));
 });
@@ -75,7 +75,7 @@ it("tests only the selected prepared candidate when previewId is supplied", asyn
   const result = await POST(request(`?previewId=${id}`));
   expect(await result.json()).toEqual({ answer: "Built sensors.", chunks, activeResumeId: id, search: undefined });
   expect(retrievePrepared).toHaveBeenCalledWith(id, "What did you build?", {
-    threshold: undefined, limit: undefined, signal: expect.any(AbortSignal), history: [],
+    limit: undefined, signal: expect.any(AbortSignal), history: [],
   });
   expect(retrieve).not.toHaveBeenCalled();
 });
