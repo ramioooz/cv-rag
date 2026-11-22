@@ -155,7 +155,7 @@ export default function ResumeEditor({ firstUpload = false }: { firstUpload?: bo
             reviewStage === "editing" ? (
               <button className={buttonStyle} type="button" onClick={() => void review("approve_chunks")}
                 disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
-                Approve reviewed text
+                Approve and open tester
               </button>
             ) : reviewStage === "testing" ? (
               <TestChat previewId={preview.ingestionId} transitionPending={pending === "review"}
