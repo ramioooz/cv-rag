@@ -46,18 +46,10 @@ const draftSchema = jsonSchema<unknown>({
   required: ["experience", "projects", "skills"],
 });
 
-export async function generatePortfolioDraft(ingestionId: string, signal: AbortSignal) {
-  const query = new URLSearchParams({
-    select: "content",
-    ingestion_id: "eq." + ingestionId,
-    order: "chunk_index.asc",
-  });
-  const response = await supabaseRequest("/rest/v1/resume_chunks?" + query, { signal });
-  if (!response.ok) throw new Error("Could not read published resume text.");
-  const rows: { content: string }[] = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
-  const chunks = rows.map(({ content }) => redactResumeText(content).text);
-  if (!chunks.length) return null;
-  if (hasInstructionOverride(chunks.join("\n"))) throw new Error("Invalid resume text.");
+async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortSignal) {
+  const safeChunks = chunks.map((content) => redactResumeText(content).text);
+  if (!safeChunks.length) return null;
+  if (hasInstructionOverride(safeChunks.join("\n"))) throw new Error("Invalid resume text.");
 
   const { output } = await generateText({
     model: google(chatModelId),
@@ -72,11 +64,35 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
       "Do not collapse separate points into a summary. Deduplicate points repeated in overlapping passages. Use at most 24 details per role.",
       "Exclude emails, phone numbers, addresses, identification details, birth dates, links, and redaction markers.",
     ].join("\n"),
-    prompt: JSON.stringify(chunks),
+    prompt: JSON.stringify(safeChunks),
     maxOutputTokens: 4096,
     maxRetries: 0,
     abortSignal: signal,
   });
   if (!isPortfolioDraft(output)) throw new Error("Invalid portfolio draft.");
   return output;
+}
+
+export async function generatePortfolioDraft(ingestionId: string, signal: AbortSignal) {
+  const query = new URLSearchParams({
+    select: "content",
+    ingestion_id: "eq." + ingestionId,
+    order: "chunk_index.asc",
+  });
+  const response = await supabaseRequest("/rest/v1/resume_chunks?" + query, { signal });
+  if (!response.ok) throw new Error("Could not read published resume text.");
+  const rows: { content: string }[] = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
+  return generatePortfolioDraftFromChunks(rows.map(({ content }) => content), signal);
+}
+
+export async function generatePreparedPortfolioDraft(ingestionId: string, signal: AbortSignal) {
+  const response = await supabaseRequest("/rest/v1/rpc/read_prepared_resume_for_profile", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ p_ingestion_id: ingestionId }), signal,
+  });
+  if (!response.ok) throw new Error("Could not read approved prepared resume text.");
+  const body: unknown = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
+  if (!body || typeof body !== "object" || !("contents" in body) || !Array.isArray(body.contents)
+      || body.contents.some((content) => typeof content !== "string")) throw new Error("Invalid prepared resume text.");
+  return generatePortfolioDraftFromChunks(body.contents, signal);
 }

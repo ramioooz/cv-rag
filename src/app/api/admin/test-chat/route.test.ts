@@ -3,8 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../lib/admin/session";
 import { POST } from "./route";
 
-const { retrieve, generate } = vi.hoisted(() => ({ retrieve: vi.fn(), generate: vi.fn() }));
-vi.mock("../../../../lib/chat/retrieval", () => ({ diagnoseResumeContext: retrieve }));
+const { retrieve, retrievePrepared, generate } = vi.hoisted(() => ({ retrieve: vi.fn(), retrievePrepared: vi.fn(), generate: vi.fn() }));
+vi.mock("../../../../lib/chat/retrieval", () => ({ diagnoseResumeContext: retrieve, retrievePreparedResumeContext: retrievePrepared }));
 vi.mock("../../../../lib/chat/answer", () => ({ generateResumeAnswer: generate }));
 
 function request(query = "", authorized = true, content = "What did you build?") {
@@ -65,4 +65,17 @@ it("returns the shared answer and scored matches with temporary diagnostic overr
     threshold: 0.8, limit: 3, signal: expect.any(AbortSignal), history: [],
   });
   expect(generate).toHaveBeenCalledWith("What did you build?", [], chunks, expect.any(AbortSignal));
+});
+
+it("tests only the selected prepared candidate when previewId is supplied", async () => {
+  const id = "10000000-0000-4000-8000-000000000003";
+  const chunks = [{ content: "Built sensors", similarity: 0.91 }];
+  retrievePrepared.mockResolvedValue({ chunks, activeResumeId: id });
+  generate.mockResolvedValue("Built sensors.");
+  const result = await POST(request(`?previewId=${id}`));
+  expect(await result.json()).toEqual({ answer: "Built sensors.", chunks, activeResumeId: id, search: undefined });
+  expect(retrievePrepared).toHaveBeenCalledWith(id, "What did you build?", {
+    threshold: undefined, limit: undefined, signal: expect.any(AbortSignal), history: [],
+  });
+  expect(retrieve).not.toHaveBeenCalled();
 });

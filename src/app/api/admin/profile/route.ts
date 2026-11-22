@@ -1,7 +1,7 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
-import { generatePortfolioDraft } from "../../../../lib/portfolio/draft";
+import { generatePortfolioDraft, generatePreparedPortfolioDraft } from "../../../../lib/portfolio/draft";
 import { isPortfolioProfile, publishPortfolioProfile, readActivePortfolioProfile } from "../../../../lib/portfolio/profile";
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 
@@ -27,22 +27,25 @@ export async function POST(request: NextRequest) {
   }
 
   const { action, ingestionId, profile, contactApproved } = input ?? {};
-  if ((action !== "draft" && action !== "publish") || typeof ingestionId !== "string"
+  if ((action !== "draft" && action !== "draft_prepared" && action !== "publish") || typeof ingestionId !== "string"
     || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ingestionId)) {
     return fail("Select a published resume to continue.", 400);
   }
 
   try {
-    if (action === "draft") {
+    if (action === "draft" || action === "draft_prepared") {
       const limited = await enforceRateLimit(request, "profileDraft");
       if (limited) return limited;
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
+      if (action === "draft_prepared") {
+        const draft = await generatePreparedPortfolioDraft(ingestionId, signal);
+        if (!draft) return fail("The approved prepared résumé is no longer available.", 409);
+        return Response.json({ draft }, { headers });
+      }
       const active = await readActivePortfolioProfile();
       if (active.activeResumeId !== ingestionId) return fail(staleMessage, 409);
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
       const draft = await generatePortfolioDraft(ingestionId, signal);
-      if (!draft || (await readActivePortfolioProfile()).activeResumeId !== ingestionId) {
-        return fail(staleMessage, 409);
-      }
+      if (!draft || (await readActivePortfolioProfile()).activeResumeId !== ingestionId) return fail(staleMessage, 409);
       return Response.json({ draft }, { headers });
     }
 
@@ -61,7 +64,7 @@ export async function POST(request: NextRequest) {
     const status = await publishPortfolioProfile(ingestionId, profile);
     return status === "stale" ? fail(staleMessage, 409) : Response.json({ status }, { headers });
   } catch {
-    return fail(action === "draft" ? "Could not generate a draft. Try again or fill in the fields yourself."
+    return fail(action === "draft" || action === "draft_prepared" ? "Could not generate a draft. Try again or fill in the fields yourself."
       : "Could not publish the profile. Try again.", 503);
   }
 }

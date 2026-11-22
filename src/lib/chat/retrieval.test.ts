@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { diagnoseResumeContext, retrieveResumeContext } from "./retrieval";
+import { diagnoseResumeContext, retrievePreparedResumeContext, retrieveResumeContext } from "./retrieval";
 const { embed } = vi.hoisted(() => ({ embed: vi.fn() }));
 vi.mock("../ai/embeddings", () => ({ embedQuery: embed }));
 const send = vi.fn();
@@ -41,4 +41,14 @@ it("uses the same hybrid/ranking path for diagnostics and safely handles an empt
  expect(JSON.parse(send.mock.calls[0][1].body).p_vector_floor).toBe(0.8);
  send.mockResolvedValue(Response.json({activeResumeId:null,chunks:[]}));
  expect((await diagnoseResumeContext("Teacher",{})).activeResumeId).toBeNull();
+});
+
+it("retrieves a staged candidate by ID through the prepared hybrid RPC", async () => {
+ const candidate="10000000-0000-4000-8000-000000000003";
+ send.mockResolvedValue(Response.json({ingestionId:candidate,chunks:[{...chunk,id:`${candidate}:0`,ingestion_id:candidate}]}));
+ const found=await retrievePreparedResumeContext(candidate,"What did the researcher build?");
+ expect(found.activeResumeId).toBe(candidate);
+ expect(found.chunks.map(c=>c.id)).toEqual([`${candidate}:0`]);
+ expect(new URL(send.mock.calls[0][0]).pathname).toBe("/rest/v1/rpc/retrieve_prepared_resume_hybrid");
+ expect(JSON.parse(send.mock.calls[0][1].body)).toMatchObject({p_ingestion_id:candidate,p_candidate_count:20,p_query_embedding:vector});
 });

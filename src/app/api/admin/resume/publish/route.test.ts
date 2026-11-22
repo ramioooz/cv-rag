@@ -45,6 +45,7 @@ it("rejects cross-origin requests and invalid IDs before contacting the database
 
 it("embeds stored chunks and sends them to one atomic publication call", async () => {
   send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["one", "two"] }))
+    .mockResolvedValueOnce(Response.json(false))
     .mockResolvedValueOnce(Response.json(2));
   embed.mockResolvedValue([[1], [2]]);
 
@@ -53,9 +54,10 @@ it("embeds stored chunks and sends them to one atomic publication call", async (
   expect(embed).toHaveBeenCalledWith(["reviewed one", "reviewed two"], expect.any(AbortSignal));
   expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
     "/rest/v1/rpc/read_reviewed_resume",
+    "/rest/v1/rpc/prepared_resume_embeddings_match",
     "/rest/v1/rpc/publish_reviewed_resume",
   ]);
-  expect(JSON.parse(send.mock.calls[1][1].body)).toEqual({
+  expect(JSON.parse(send.mock.calls[2][1].body)).toEqual({
     p_ingestion_id: id,
     p_embeddings: [[1], [2]],
     p_contents: ["reviewed one", "reviewed two"],
@@ -70,13 +72,14 @@ it("returns the previous success for a published attempt without embedding again
 });
 
 it("leaves publication untouched when embedding fails", async () => {
-  send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["one"] }));
+  send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["one"] }))
+    .mockResolvedValueOnce(Response.json(false));
   embed.mockRejectedValue(new Error("private provider details"));
   const result = await POST(request());
   expect(result.status).toBe(502);
   expect(await result.text()).not.toContain("private provider details");
-  expect(send).toHaveBeenCalledTimes(2);
-  const [url, options] = send.mock.calls[1];
+  expect(send).toHaveBeenCalledTimes(3);
+  const [url, options] = send.mock.calls[2];
   expect(new URL(url).pathname).toBe("/rest/v1/rpc/record_resume_ingestion_failure");
   expect(JSON.parse(options.body)).toMatchObject({ p_ingestion_id: id, p_phase: "publication" });
   expect(options.body).not.toContain("private provider details");
@@ -84,7 +87,9 @@ it("leaves publication untouched when embedding fails", async () => {
 
 it("reports a conflict if a different resume was published during embedding", async () => {
   send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["one"] }))
-    .mockResolvedValueOnce(new Response(null, { status: 409 }));
+    .mockResolvedValueOnce(Response.json(false))
+    .mockResolvedValueOnce(new Response(null, { status: 409 }))
+    .mockResolvedValueOnce(Response.json(null));
   embed.mockResolvedValue([[1]]);
   expect((await POST(request())).status).toBe(409);
 });
@@ -105,6 +110,16 @@ it("rejects a stale preview before requesting embeddings", async () => {
   expect((await POST(request())).status).toBe(409);
   expect(send).toHaveBeenCalledTimes(2);
   expect(embed).not.toHaveBeenCalled();
+});
+
+it("reuses staged embeddings after the candidate profile review", async () => {
+  send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["reviewed one", "reviewed two"] }))
+    .mockResolvedValueOnce(Response.json(true))
+    .mockResolvedValueOnce(Response.json(2));
+  const result = await POST(request());
+  expect(result.status).toBe(200);
+  expect(embed).not.toHaveBeenCalled();
+  expect(JSON.parse(send.mock.calls[2][1].body)).toEqual({ p_ingestion_id: id, p_contents: ["reviewed one", "reviewed two"], p_embeddings: null });
 });
 
 it("rejects edited chunks with recognizable private details before any provider call", async () => {

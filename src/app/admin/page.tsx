@@ -40,7 +40,7 @@ export default async function AdminPage() {
       </header>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
-        <ResumeEditor />
+        <ResumeEditor firstUpload={!hasResume} />
         {hasResume && (
           <>
             <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
