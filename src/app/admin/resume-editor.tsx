@@ -2,6 +2,9 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import TestChat from "./test-chat";
+import ProfileEditor from "./profile-editor";
+import { canEditPreparedChunks, nextPreparedReviewStage, type PreparedReviewStage } from "../../lib/resume/review-flow";
 
 type Preview = {
   ingestionId: string;
@@ -20,10 +23,11 @@ async function checkedJson(response: Response) {
   return data;
 }
 
-export default function ResumeEditor() {
+export default function ResumeEditor({ firstUpload = false }: { firstUpload?: boolean }) {
   const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
-  const [pending, setPending] = useState<"upload" | "publish" | null>(null);
+  const [pending, setPending] = useState<"upload" | "publish" | "review" | null>(null);
+  const [reviewStage, setReviewStage] = useState<PreparedReviewStage>("editing");
   const [error, setError] = useState("");
   const [published, setPublished] = useState<number | null>(null);
 
@@ -35,6 +39,7 @@ export default function ResumeEditor() {
     setError("");
     setPreview(null);
     setPublished(null);
+    setReviewStage("editing");
     try {
       const query = new URLSearchParams({ filename: file.name });
       const response = await fetch(`/api/admin/resume/upload?${query}`, {
@@ -75,6 +80,28 @@ export default function ResumeEditor() {
     }
   }
 
+  async function review(action: "approve_chunks" | "go_back" | "approve_test") {
+    if (!preview) return;
+    setPending("review");
+    setError("");
+    try {
+      const response = await fetch("/api/admin/resume/review", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: action === "go_back" ? "return_to_editing" : action === "approve_test" ? "approve_test" : "approve_chunks",
+          ingestionId: preview.ingestionId,
+          ...(action === "approve_chunks" && { contents: preview.chunks.map(({ content }) => content) }),
+        }),
+      });
+      await checkedJson(response);
+      setReviewStage(nextPreparedReviewStage(reviewStage, action));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the review. Try again.");
+    } finally {
+      setPending(null);
+    }
+  }
+
   const buttonStyle = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50";
 
   return (
@@ -87,7 +114,7 @@ export default function ResumeEditor() {
         <p className="text-sm text-stone-300">Up to 4 MiB and 25 pages. Use a PDF with selectable text.</p>
         <button className={buttonStyle} disabled={pending !== null}>Prepare preview</button>
       </form>
-      {pending && <p role="status">{pending === "upload" ? "Preparing preview…" : "Publishing resume…"}</p>}
+      {pending && <p role="status">{pending === "upload" ? "Preparing preview…" : pending === "review" ? "Saving review…" : "Publishing resume…"}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {published !== null && <p role="status">Resume published with {published} {published === 1 ? "chunk" : "chunks"}.</p>}
       {preview && (
@@ -95,7 +122,7 @@ export default function ResumeEditor() {
           <h3 id="resume-preview-title" className="text-lg font-semibold">
             Preview ({preview.chunks.length} {preview.chunks.length === 1 ? "chunk" : "chunks"})
           </h3>
-          <p>Review every chunk and remove any remaining private information before publishing.</p>
+          <p>{firstUpload ? "Review the chunks and remove any remaining private information before approving them for testing." : "Review every chunk and remove any remaining private information before publishing."}</p>
           <p className="text-sm text-stone-300">
             {preview.redactions.length
               ? `Automatically redacted: ${preview.redactions.join(", ")}.`
@@ -112,7 +139,7 @@ export default function ResumeEditor() {
                   rows={5}
                   className="mt-2 block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
                   value={content}
-                  disabled={pending !== null}
+                  disabled={pending !== null || (firstUpload && !canEditPreparedChunks(reviewStage))}
                   onChange={(event) => {
                     const content = event.currentTarget.value;
                     setPreview({
@@ -124,9 +151,23 @@ export default function ResumeEditor() {
               </li>
             ))}
           </ol>
-          <button className={buttonStyle} type="button" onClick={publish} disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
-            Approve reviewed text and publish
-          </button>
+          {firstUpload ? (
+            reviewStage === "editing" ? (
+              <button className={buttonStyle} type="button" onClick={() => void review("approve_chunks")}
+                disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
+                Approve reviewed text
+              </button>
+            ) : reviewStage === "testing" ? (
+              <TestChat previewId={preview.ingestionId} transitionPending={pending === "review"}
+                onGoBack={() => void review("go_back")} onApprove={() => void review("approve_test")} />
+            ) : (
+              <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} />
+            )
+          ) : (
+            <button className={buttonStyle} type="button" onClick={publish} disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
+              Approve reviewed text and publish
+            </button>
+          )}
         </section>
       )}
     </section>

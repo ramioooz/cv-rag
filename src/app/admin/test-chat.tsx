@@ -15,7 +15,12 @@ type Result = {
 
 const fieldClass = "mt-1 block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
 
-export default function TestChat() {
+export default function TestChat({ previewId, onGoBack, onApprove, transitionPending = false }: {
+  previewId?: string;
+  onGoBack?: () => void;
+  onApprove?: () => void;
+  transitionPending?: boolean;
+} = {}) {
   const [question, setQuestion] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
@@ -36,6 +41,7 @@ export default function TestChat() {
     setError("");
     setPending(true);
     try {
+      if (previewId) settings.set("previewId", previewId);
       const response = await fetch(`/api/admin/test-chat?${settings}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -61,7 +67,7 @@ export default function TestChat() {
       <h2 id="test-chat-title" className="text-xl font-semibold text-amber-200">Test chat</h2>
       <p className="text-sm text-stone-300">Leave retrieval settings blank to use visitor defaults. Changes apply only to this test.</p>
       <form onSubmit={test}>
-        <fieldset disabled={pending} className="space-y-3 disabled:opacity-60">
+        <fieldset disabled={pending || transitionPending} className="space-y-3 disabled:opacity-60">
           <label className="block">
             Question
             <textarea name="question" required maxLength={500} rows={3} className={fieldClass} />
@@ -79,14 +85,14 @@ export default function TestChat() {
           <button className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Run test</button>
         </fieldset>
       </form>
-      {pending && <p role="status">Checking the active resume…</p>}
+      {pending && <p role="status">{previewId ? "Testing the approved chunks…" : "Checking the active resume…"}</p>}
       {error && <p role="alert" className="text-red-300">{error}</p>}
       {result?.activeResumeId === null && (
         <p role="status">Approve and publish a résumé before running Test chat.</p>
       )}
       {result?.activeResumeId && (
         <div className="space-y-3" aria-live="polite">
-          <p className="wrap-anywhere text-sm">Active resume: {result.activeResumeId}</p>
+          <p className="wrap-anywhere text-sm">{previewId ? "Prepared résumé under test:" : "Active resume:"} {result.activeResumeId}</p>
           <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question</strong> {question}</p>
           <p className="whitespace-pre-wrap wrap-anywhere"><strong>Answer</strong> {result.answer}</p>
           <h3 className="font-semibold">Retrieved chunks ({result.chunks.length})</h3>
@@ -104,6 +110,14 @@ export default function TestChat() {
               ))}
             </ol>
           ) : <p>No chunks matched these settings.</p>}
+        </div>
+      )}
+      {previewId && (
+        <div className="flex flex-wrap gap-3 border-t border-stone-700 pt-4">
+          <button type="button" className="rounded-lg border border-stone-600 px-4 py-2 font-medium hover:border-amber-200 disabled:opacity-50"
+            disabled={pending || transitionPending} onClick={onGoBack}>Go back to edit chunks</button>
+          <button type="button" className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 disabled:opacity-50"
+            disabled={pending || transitionPending} onClick={onApprove}>Approve chunks and continue to profile</button>
         </div>
       )}
     </section>

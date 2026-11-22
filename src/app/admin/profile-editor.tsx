@@ -55,7 +55,8 @@ async function requestAction(body: object) {
   return result;
 }
 
-export default function ProfileEditor({ active }: { active: ActivePortfolioProfile | null }) {
+export default function ProfileEditor({ active, preparedIngestionId }: { active: ActivePortfolioProfile | null; preparedIngestionId?: string }) {
+  const preparedReview = Boolean(preparedIngestionId);
   const initial = active?.profile;
   const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], projects: [], skills: [] });
   const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
@@ -66,7 +67,7 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
   const [pending, setPending] = useState<"draft" | "publish" | "image" | null>(null);
   const [feedback, setFeedback] = useState<{ action: "draft" | "publish" | "image"; error?: string } | null>(null);
   const [saved, setSaved] = useState(false);
-  const ingestionId = active?.activeResumeId;
+  const ingestionId = preparedIngestionId ?? active?.activeResumeId;
 
   async function uploadPortrait(file: File | undefined) {
     if (!file) return;
@@ -98,7 +99,7 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
     setFeedback(null);
     setPending(action);
     try {
-      const result = await requestAction({ action, ingestionId, ...extra });
+      const result = await requestAction({ action: preparedReview && action === "draft" ? "draft_prepared" : action, ingestionId, ...extra });
       if (action === "draft") {
         const generated: PortfolioDraft = result.draft;
         setDraft(generated);
@@ -144,21 +145,23 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
   return (
     <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
       <h2 id="profile-title" className="text-xl font-semibold text-amber-200">Portfolio profile</h2>
-      {!active && <p role="alert">Could not load the profile. Refresh the page and try again.</p>}
+      {!active && !preparedReview && <p role="alert">Could not load the profile. Refresh the page and try again.</p>}
       {active?.status === "no_resume" && <p>Approve and publish a resume above to start a profile.</p>}
       {ingestionId && (
         <>
-          {(saved || active.status === "published") && <p className="text-sm font-medium text-emerald-300">Profile status: Published</p>}
-          <p className="text-sm text-stone-300">Generate a draft from the published resume or fill in the fields yourself. Generating a draft replaces the profile fields in this editor.</p>
+          {!preparedReview && (saved || active?.status === "published") && <p className="text-sm font-medium text-emerald-300">Profile status: Published</p>}
+          <p className="text-sm text-stone-300">{preparedReview
+            ? "Generate a draft from the approved chunks, then review and edit the profile fields. This does not publish the résumé or profile."
+            : "Generate a draft from the published resume or fill in the fields yourself. Generating a draft replaces the profile fields in this editor."}</p>
           <button className={secondary} type="button" disabled={pending !== null} onClick={() => void run("draft")}>
-            Generate draft from resume
+            {preparedReview ? "Generate draft from approved chunks" : "Generate draft from resume"}
           </button>
           <div role="status">
             {pending === "draft" && "Generating draft…"}
-            {feedback?.action === "draft" && !feedback.error && "Draft ready. Review and edit each field before publishing."}
+            {feedback?.action === "draft" && !feedback.error && (preparedReview ? "Draft ready. Review and edit each field." : "Draft ready. Review and edit each field before publishing.")}
           </div>
           {feedback?.action === "draft" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
-          <form onSubmit={publish}>
+          <form onSubmit={preparedReview ? (event) => event.preventDefault() : publish}>
             <fieldset disabled={pending !== null} className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Name" required maxLength={120} value={draft.name}
@@ -171,7 +174,7 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
                 <textarea className={inputStyle} rows={3} maxLength={2000} value={draft.summary ?? ""}
                   onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
               </label>
-              <fieldset className="space-y-3">
+              {!preparedReview && <fieldset className="space-y-3">
                 <legend className="font-semibold">Profile photo</legend>
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={portraitEnabled} onChange={(event) => {
@@ -205,7 +208,7 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
                   {feedback?.action === "image" && !feedback.error && "Photo ready. Approve and publish the profile to display it."}
                 </div>
                 {feedback?.action === "image" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
-              </fieldset>
+              </fieldset>}
               <fieldset className="space-y-3">
                 <legend className="font-semibold">Experience</legend>
                 {draft.experience.map((item, index) => {
@@ -281,7 +284,7 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
                 <textarea className={inputStyle} rows={4} maxLength={6480} value={skills}
                   onChange={(event) => setSkills(event.target.value)} />
               </label>
-              <fieldset className="space-y-3">
+              {!preparedReview && <fieldset className="space-y-3">
                 <legend className="font-semibold">Public contact</legend>
                 <label className="flex items-center gap-2 text-sm">
                   <input type="checkbox" checked={contactApproved}
@@ -294,15 +297,16 @@ export default function ProfileEditor({ active }: { active: ActivePortfolioProfi
                   <Field label="Public contact URL (HTTPS)" type="url" maxLength={2048} value={contact.url}
                     onChange={(url) => setContact({ ...contact, url })} />
                 </div>}
-              </fieldset>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              </fieldset>}
+              {!preparedReview && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <button className={primary} type="submit">Approve and publish profile</button>
                 <div role="status">
                   {pending === "publish" && "Publishing profile…"}
                   {feedback?.action === "publish" && !feedback.error &&
                     <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
                 </div>
-              </div>
+              </div>}
+              {preparedReview && <p className="text-sm text-amber-200">Review and edit the draft here. The live portfolio is unchanged.</p>}
               {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
             </fieldset>
           </form>
