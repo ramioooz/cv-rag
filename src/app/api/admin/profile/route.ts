@@ -2,7 +2,7 @@ import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
 import { generatePortfolioDraft, generatePreparedPortfolioDraft } from "../../../../lib/portfolio/draft";
-import { isPortfolioProfile, publishPortfolioProfile, readActivePortfolioProfile } from "../../../../lib/portfolio/profile";
+import { isPortfolioProfile, publishPortfolioProfile, publishPreparedResumeWithProfile, readActivePortfolioProfile } from "../../../../lib/portfolio/profile";
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 
 export const maxDuration = 30;
@@ -27,7 +27,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { action, ingestionId, profile, contactApproved } = input ?? {};
-  if ((action !== "draft" && action !== "draft_prepared" && action !== "publish") || typeof ingestionId !== "string"
+  if ((action !== "draft" && action !== "draft_prepared" && action !== "publish" && action !== "publish_prepared") || typeof ingestionId !== "string"
     || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ingestionId)) {
     return fail("Select a published resume to continue.", 400);
   }
@@ -61,9 +61,21 @@ export async function POST(request: NextRequest) {
     if (Buffer.byteLength(JSON.stringify(profile)) > 64_000) return fail("The portfolio profile is too large.", 413);
     const limited = await enforceRateLimit(request, "profilePublish");
     if (limited) return limited;
+    if (action === "publish_prepared") {
+      const chunkCount = await publishPreparedResumeWithProfile(ingestionId, profile);
+      return chunkCount === "stale"
+        ? fail("The prepared résumé changed or is no longer at the profile review step. Return to the last approved step and try again.", 409)
+        : Response.json({ status: "published", chunkCount }, { headers });
+    }
     const status = await publishPortfolioProfile(ingestionId, profile);
     return status === "stale" ? fail(staleMessage, 409) : Response.json({ status }, { headers });
-  } catch {
+  } catch (error) {
+    if (action === "publish_prepared") {
+      const detail = error instanceof Error
+        ? error.message.trim().replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500)
+        : "";
+      return fail(detail || "Could not publish the résumé and profile. Check the prepared résumé state and database configuration, then try again.", 503);
+    }
     return fail(action === "draft" || action === "draft_prepared" ? "Could not generate a draft. Try again or fill in the fields yourself."
       : "Could not publish the profile. Try again.", 503);
   }

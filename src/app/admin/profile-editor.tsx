@@ -55,7 +55,13 @@ async function requestAction(body: object) {
   return result;
 }
 
-export default function ProfileEditor({ active, preparedIngestionId }: { active: ActivePortfolioProfile | null; preparedIngestionId?: string }) {
+export default function ProfileEditor({ active, preparedIngestionId, onBackToTesting, onComplete, transitionPending = false }: {
+  active: ActivePortfolioProfile | null;
+  preparedIngestionId?: string;
+  onBackToTesting?: () => void;
+  onComplete?: () => void;
+  transitionPending?: boolean;
+}) {
   const preparedReview = Boolean(preparedIngestionId);
   const initial = active?.profile;
   const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], projects: [], skills: [] });
@@ -99,13 +105,17 @@ export default function ProfileEditor({ active, preparedIngestionId }: { active:
     setFeedback(null);
     setPending(action);
     try {
-      const result = await requestAction({ action: preparedReview && action === "draft" ? "draft_prepared" : action, ingestionId, ...extra });
+      const requestActionName = preparedReview
+        ? action === "draft" ? "draft_prepared" : "publish_prepared"
+        : action;
+      const result = await requestAction({ action: requestActionName, ingestionId, ...extra });
       if (action === "draft") {
         const generated: PortfolioDraft = result.draft;
         setDraft(generated);
         setSkills(generated.skills.join("\n"));
       } else {
         setSaved(true);
+        onComplete?.();
       }
       setFeedback({ action });
     } catch (cause) {
@@ -161,8 +171,8 @@ export default function ProfileEditor({ active, preparedIngestionId }: { active:
             {feedback?.action === "draft" && !feedback.error && (preparedReview ? "Draft ready. Review and edit each field." : "Draft ready. Review and edit each field before publishing.")}
           </div>
           {feedback?.action === "draft" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
-          <form onSubmit={preparedReview ? (event) => event.preventDefault() : publish}>
-            <fieldset disabled={pending !== null} className="space-y-5">
+          <form onSubmit={publish}>
+            <fieldset disabled={pending !== null || (preparedReview && saved)} className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Name" required maxLength={120} value={draft.name}
                   onChange={(name) => setDraft({ ...draft, name })} />
@@ -298,7 +308,7 @@ export default function ProfileEditor({ active, preparedIngestionId }: { active:
                     onChange={(url) => setContact({ ...contact, url })} />
                 </div>}
               </fieldset>}
-              {!preparedReview && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {!preparedReview && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                 <button className={primary} type="submit">Approve and publish profile</button>
                 <div role="status">
                   {pending === "publish" && "Publishing profile…"}
@@ -306,8 +316,20 @@ export default function ProfileEditor({ active, preparedIngestionId }: { active:
                     <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
                 </div>
               </div>}
-              {preparedReview && <p className="text-sm text-amber-200">Review and edit the draft here. The live portfolio is unchanged.</p>}
-              {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
+          {preparedReview && <div className="flex flex-wrap items-center gap-3 border-t border-stone-700 pt-4">
+            {!saved && <>
+              <button className={primary} type="submit" disabled={pending !== null}>Save profile &amp; publish résumé</button>
+              {onBackToTesting && <button className={secondary} type="button" disabled={pending !== null || transitionPending}
+                onClick={onBackToTesting}>Back to testing</button>}
+            </>}
+            <div role="status" className="w-full">
+              {pending === "publish" && "Publishing résumé and profile…"}
+              {feedback?.action === "publish" && !feedback.error && <span className="text-emerald-300">Résumé and profile published.</span>}
+            </div>
+            {feedback?.action === "publish" && feedback.error && <p role="alert" className="w-full text-red-300">{feedback.error}</p>}
+          </div>}
+          {preparedReview && !saved && <p className="text-sm text-amber-200">Review the draft here. The live résumé and profile stay unchanged until you save.</p>}
+          {!preparedReview && feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
             </fieldset>
           </form>
         </>
