@@ -23,6 +23,21 @@ function rpc(name: string, body: object, signal: AbortSignal) {
   });
 }
 
+function readableError(error: unknown, fallback: string) {
+  if (!(error instanceof Error)) return fallback;
+  const message = error.message.trim().replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500);
+  return message || fallback;
+}
+
+async function responseError(response: Response, fallback: string) {
+  const data = await response.json().catch(() => null);
+  if (data && typeof data === "object") {
+    if (typeof data.message === "string" && data.message.trim()) return readableError(new Error(data.message), fallback);
+    if (typeof data.error === "string" && data.error.trim()) return readableError(new Error(data.error), fallback);
+  }
+  return fallback;
+}
+
 export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
@@ -58,8 +73,8 @@ export async function POST(request: NextRequest) {
     const params = { p_ingestion_id: attemptedPublication, p_contents: contents };
     const signal = AbortSignal.timeout(50_000);
     const preview = await rpc("read_reviewed_resume", params, signal);
-    if (preview.status === 409) throw new PreviewError(staleMessage, 409);
-    if (!preview.ok) throw new PreviewError("Could not load the preview. Try again.", 502);
+    if (preview.status === 409) throw new PreviewError(await responseError(preview, staleMessage), 409);
+    if (!preview.ok) throw new PreviewError(await responseError(preview, "Could not load the preview."), 502);
     const result = await preview.json();
     if (result.status === "published") {
       return Response.json({ chunkCount: result.chunkCount }, { headers });
@@ -74,17 +89,17 @@ export async function POST(request: NextRequest) {
     if (!reuseEmbeddings) {
       try {
         embeddings = await embedResumeChunks(contents, signal);
-      } catch {
-        throw new PreviewError("Could not create embeddings. Check the provider configuration or try again.", 502);
+      } catch (error) {
+        throw new PreviewError(readableError(error, "Could not create embeddings."), 502);
       }
     }
 
     const publication = await rpc("publish_reviewed_resume", { ...params, p_embeddings: embeddings }, signal);
-    if (publication.status === 409) throw new PreviewError(staleMessage, 409);
-    if (!publication.ok) throw new PreviewError(publicationError, 502);
+    if (publication.status === 409) throw new PreviewError(await responseError(publication, staleMessage), 409);
+    if (!publication.ok) throw new PreviewError(await responseError(publication, publicationError), 502);
     return Response.json({ chunkCount: await publication.json() }, { headers });
   } catch (error) {
-    const message = error instanceof PreviewError ? error.message : publicationError;
+    const message = error instanceof PreviewError ? error.message : readableError(error, publicationError);
     if (attemptedPublication) await recordIngestionFailure(attemptedPublication, "publication", message);
     return Response.json(
       { error: message },
