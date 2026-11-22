@@ -13,7 +13,7 @@ function optionalNumber(params: URLSearchParams, name: string, pattern: RegExp) 
   const values = params.getAll(name);
   if (!values.length) return undefined;
   if (values.length !== 1 || !pattern.test(values[0])) {
-    throw new ChatRequestError("Use a threshold from 0 to 1 and a whole-number limit from 1 to 5.", 400);
+    throw new ChatRequestError("Use a whole-number chunk limit from 1 to 5.", 400);
   }
   return Number(values[0]);
 }
@@ -24,7 +24,6 @@ export async function POST(request: NextRequest) {
 
   try {
     const params = new URL(request.url).searchParams;
-    const threshold = optionalNumber(params, "threshold", /^(?:0(?:\.\d+)?|1(?:\.0+)?)$/);
     const limit = optionalNumber(params, "limit", /^[1-5]$/);
     const previewIds = params.getAll("previewId");
     const previewId = previewIds[0];
@@ -35,7 +34,7 @@ export async function POST(request: NextRequest) {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
     const limited = await enforceRateLimit(request, "adminTestChat", signal);
     if (limited) return limited;
-    const options = { threshold, limit, signal, history: messages.slice(0, -1) };
+    const options = { limit, signal, history: messages.slice(0, -1) };
     const { activeResumeId, chunks, search } = previewId
       ? await retrievePreparedResumeContext(previewId, question, options)
       : await diagnoseResumeContext(question, options);
