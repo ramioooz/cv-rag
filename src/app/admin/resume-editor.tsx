@@ -24,7 +24,8 @@ export default function ResumeEditor() {
   const router = useRouter();
   const [preview, setPreview] = useState<Preview | null>(null);
   const [pending, setPending] = useState<"upload" | "publish" | null>(null);
-  const [error, setError] = useState("");
+  const [prepareError, setPrepareError] = useState("");
+  const [publishError, setPublishError] = useState("");
   const [published, setPublished] = useState<number | null>(null);
 
   async function prepare(event: FormEvent<HTMLFormElement>) {
@@ -32,7 +33,8 @@ export default function ResumeEditor() {
     const file = new FormData(event.currentTarget).get("resume");
     if (!(file instanceof File) || !file.size) return;
     setPending("upload");
-    setError("");
+    setPrepareError("");
+    setPublishError("");
     setPreview(null);
     setPublished(null);
     try {
@@ -44,7 +46,7 @@ export default function ResumeEditor() {
       });
       setPreview(await checkedJson(response));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not prepare the PDF.");
+      setPrepareError(cause instanceof Error ? cause.message : "Could not prepare the PDF.");
     } finally {
       router.refresh();
       setPending(null);
@@ -54,7 +56,7 @@ export default function ResumeEditor() {
   async function publish() {
     if (!preview) return;
     setPending("publish");
-    setError("");
+    setPublishError("");
     try {
       const response = await fetch("/api/admin/resume/publish", {
         method: "POST",
@@ -68,7 +70,7 @@ export default function ResumeEditor() {
       setPublished(result.chunkCount);
       setPreview(null);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not confirm publication.");
+      setPublishError(cause instanceof Error ? cause.message : "Could not confirm publication.");
     } finally {
       router.refresh();
       setPending(null);
@@ -86,9 +88,9 @@ export default function ResumeEditor() {
           disabled={pending !== null} className="block w-full min-w-0 rounded-lg text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
         <p className="text-sm text-stone-300">Up to 4 MiB and 25 pages. Use a PDF with selectable text.</p>
         <button className={buttonStyle} disabled={pending !== null}>Prepare preview</button>
+        {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
       </form>
-      {pending && <p role="status">{pending === "upload" ? "Preparing preview…" : "Publishing resume…"}</p>}
-      {error && <p role="alert" className="text-red-300">{error}</p>}
+      {pending === "upload" && <p role="status">Preparing preview…</p>}
       {published !== null && <p role="status">Resume published with {published} {published === 1 ? "chunk" : "chunks"}.</p>}
       {preview && (
         <section aria-labelledby="resume-preview-title" className="space-y-3 border-t border-stone-700 pt-4">
@@ -127,6 +129,8 @@ export default function ResumeEditor() {
           <button className={buttonStyle} type="button" onClick={publish} disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}>
             Approve reviewed text and publish
           </button>
+          {pending === "publish" && <p role="status">Publishing resume…</p>}
+          {publishError && <p role="alert" className="text-red-300">{publishError}</p>}
         </section>
       )}
     </section>
