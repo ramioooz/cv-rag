@@ -96,7 +96,7 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
       {result?.activeResumeId && (
         <div className="space-y-3" aria-live="polite">
           <p className="wrap-anywhere text-sm">{previewId ? "Prepared résumé under test:" : "Active resume:"} {result.activeResumeId}</p>
-          <div className="space-y-3 rounded-lg border border-stone-700 bg-stone-950/50 p-4 sm:p-5">
+          <div className="space-y-3 rounded-lg border border-stone-700 bg-stone-950/50 px-4 py-6 sm:px-5 sm:py-8">
             <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question</strong> {question}</p>
             <p className="whitespace-pre-wrap wrap-anywhere"><strong>Answer</strong> {result.answer}</p>
           </div>
