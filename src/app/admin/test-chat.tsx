@@ -72,7 +72,7 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
             Question
             <textarea name="question" required maxLength={500} rows={3} className={fieldClass} />
           </label>
-          <div>
+          <div className="sm:w-1/2">
             <label className="block">
               <span className="flex items-center justify-between gap-3">
                 <span>Maximum chunks</span>
@@ -80,7 +80,7 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
               </span>
               <input id="test-limit" name="limit" type="range" min="1" max="5" step="1"
                 value={limit} onChange={(event) => setLimit(event.currentTarget.valueAsNumber)}
-                className="mt-3 block w-full cursor-pointer accent-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 sm:w-1/2" />
+                className="mt-3 block w-full cursor-pointer accent-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
             </label>
           </div>
           <button className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Run test</button>
