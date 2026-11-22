@@ -11,11 +11,6 @@ import { sessionCookie } from "../../lib/admin/session";
 import { readActivePortfolioProfile } from "../../lib/portfolio/profile";
 import { readActiveResumeDownload } from "../../lib/resume/download";
 
-async function ActiveProfileEditor() {
-  const active = await readActivePortfolioProfile().catch(() => null);
-  return <ProfileEditor key={active?.activeResumeId ?? active?.status} active={active} />;
-}
-
 async function ActiveResumeDownload() {
   const active = await readActiveResumeDownload().catch(() => undefined);
   const state = active && { activeResumeId: active.activeResumeId, filename: active.filename, approved: active.approved };
@@ -25,6 +20,8 @@ async function ActiveResumeDownload() {
 export default async function AdminPage() {
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!hasAdminSession(token)) redirect("/admin/sign-in");
+  const active = await readActivePortfolioProfile().catch(() => null);
+  const hasResume = Boolean(active?.activeResumeId);
 
   return (
     <div className="min-h-dvh bg-stone-950 text-stone-100">
@@ -44,16 +41,20 @@ export default async function AdminPage() {
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
         <ResumeEditor />
-        <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
-          <ActiveResumeDownload />
-        </Suspense>
-        <Suspense fallback={<p role="status" className="text-stone-300">Loading ingestion history…</p>}>
-          <IngestionHistory />
-        </Suspense>
-        <Suspense fallback={<p role="status" className="text-stone-300">Loading portfolio profile…</p>}>
-          <ActiveProfileEditor />
-        </Suspense>
-        <TestChat />
+        {hasResume && (
+          <>
+            <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
+              <ActiveResumeDownload />
+            </Suspense>
+            <Suspense fallback={<p role="status" className="text-stone-300">Loading ingestion history…</p>}>
+              <IngestionHistory />
+            </Suspense>
+            <Suspense fallback={<p role="status" className="text-stone-300">Loading portfolio profile…</p>}>
+              <ProfileEditor key={active?.activeResumeId ?? active?.status} active={active} />
+            </Suspense>
+            <TestChat />
+          </>
+        )}
       </main>
     </div>
   );
