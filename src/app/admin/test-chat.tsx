@@ -22,6 +22,7 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
   transitionPending?: boolean;
 } = {}) {
   const [question, setQuestion] = useState("");
+  const [limit, setLimit] = useState(5);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -32,10 +33,8 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
     const asked = String(fields.get("question") ?? "").trim();
     if (!asked) return;
     const settings = new URLSearchParams();
-    for (const key of ["threshold", "limit"]) {
-      const value = String(fields.get(key) ?? "").trim();
-      if (value) settings.set(key, value);
-    }
+    const chunkLimit = String(fields.get("limit") ?? "").trim();
+    if (chunkLimit) settings.set("limit", chunkLimit);
     setQuestion(asked);
     setResult(null);
     setError("");
@@ -65,21 +64,22 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
   return (
     <section aria-labelledby="test-chat-title" className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
       <h2 id="test-chat-title" className="text-xl font-semibold text-amber-200">Test chat</h2>
-      <p className="text-sm text-stone-300">Leave retrieval settings blank to use visitor defaults. Changes apply only to this test.</p>
+      <p className="text-sm text-stone-300">The test returns up to 5 of the highest-ranked chunks. The chunk limit applies only to this test.</p>
       <form onSubmit={test}>
         <fieldset disabled={pending || transitionPending} className="space-y-3 disabled:opacity-60">
           <label className="block">
             Question
             <textarea name="question" required maxLength={500} rows={3} className={fieldClass} />
           </label>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div>
             <label className="block">
-              Minimum similarity
-              <input name="threshold" type="number" min="0" max="1" step="any" className={fieldClass} />
-            </label>
-            <label className="block">
-              Maximum chunks
-              <input name="limit" type="number" min="1" max="5" step="1" className={fieldClass} />
+              <span className="flex items-center justify-between gap-3">
+                <span>Maximum chunks</span>
+                <output htmlFor="test-limit" className="font-mono text-stone-300">{limit}</output>
+              </span>
+              <input id="test-limit" name="limit" type="range" min="1" max="5" step="1"
+                value={limit} onChange={(event) => setLimit(event.currentTarget.valueAsNumber)}
+                className="mt-3 block w-full cursor-pointer accent-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
             </label>
           </div>
           <button className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Run test</button>
