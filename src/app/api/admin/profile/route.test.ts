@@ -1,0 +1,38 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { createSession } from "../../../../lib/admin/session";
+import { POST } from "./route";
+
+const { preparedDraft, activeDraft, readActive, publish } = vi.hoisted(() => ({
+  preparedDraft: vi.fn(), activeDraft: vi.fn(), readActive: vi.fn(), publish: vi.fn(),
+}));
+vi.mock("../../../../lib/portfolio/draft", () => ({
+  generatePreparedPortfolioDraft: preparedDraft, generatePortfolioDraft: activeDraft,
+}));
+vi.mock("../../../../lib/portfolio/profile", () => ({
+  isPortfolioProfile: () => true, publishPortfolioProfile: publish, readActivePortfolioProfile: readActive,
+}));
+vi.mock("../../../../lib/security/rate-limit", () => ({ enforceRateLimit: vi.fn(async () => undefined) }));
+
+function request(body: unknown) {
+  const secret = "test-session-secret-with-over-32-bytes";
+  vi.stubEnv("ADMIN_SESSION_SECRET", secret);
+  return new NextRequest("https://portfolio.test/api/admin/profile", {
+    method: "POST", headers: { origin: "https://portfolio.test", "content-type": "application/json",
+      cookie: `admin_session=${createSession(secret)}` }, body: JSON.stringify(body),
+  });
+}
+beforeEach(() => {
+  vi.stubEnv("NODE_ENV", "development"); vi.stubEnv("VERCEL", undefined); vi.stubEnv("CHAT_TRUSTED_IP_HEADER", undefined);
+  preparedDraft.mockReset().mockResolvedValue({ name: "Example", experience: [], projects: [], skills: [] });
+  activeDraft.mockReset(); readActive.mockReset(); publish.mockReset();
+});
+afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
+
+it("creates the first profile draft only from prepared chunks in profile review", async () => {
+  const response = await POST(request({ action: "draft_prepared", ingestionId: "10000000-0000-4000-8000-000000000003" }));
+  expect(response.status).toBe(200);
+  expect(preparedDraft).toHaveBeenCalledWith("10000000-0000-4000-8000-000000000003", expect.any(AbortSignal));
+  expect(readActive).not.toHaveBeenCalled();
+  expect(publish).not.toHaveBeenCalled();
+});

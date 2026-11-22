@@ -64,6 +64,28 @@ export async function retrieveResumeContext(question: string, options: MatchOpti
   return { activeResumeId: body.activeResumeId, chunks: rankEvidence(candidates, search, limit), embedding, threshold, limit, search };
 }
 
+export async function retrievePreparedResumeContext(ingestionId: string, question: string, options: MatchOptions = {}) {
+  const threshold = options.threshold ?? Number(process.env.RESUME_MIN_SIMILARITY?.trim() || "0");
+  const limit = options.limit ?? 5;
+  if (!/^[0-9a-f-]{36}$/i.test(ingestionId) || !Number.isFinite(threshold) || threshold < 0 || threshold > 1
+      || !Number.isSafeInteger(limit) || limit < 1 || limit > 5) {
+    throw new Error("Use a valid prepared résumé, vector threshold from 0 to 1, and a limit from 1 to 5.");
+  }
+  const search = buildSearchQuery(question, options.history);
+  const embedding = await embedQuery(search.embeddingText, options.signal);
+  const response = await supabaseRequest("/rest/v1/rpc/retrieve_prepared_resume_hybrid", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ p_ingestion_id: ingestionId, p_query_embedding: embedding, p_query_text: search.lexicalText,
+      p_vector_floor: threshold, p_candidate_count: 20 }),
+    signal: options.signal,
+  });
+  if (!response.ok) throw new Error("Prepared résumé retrieval is unavailable.");
+  const body: unknown = await response.json();
+  if (!body || typeof body !== "object" || !("ingestionId" in body) || body.ingestionId !== ingestionId || !("chunks" in body)) throw invalid();
+  const candidates = safeMatches(body.chunks, ingestionId);
+  return { activeResumeId: ingestionId, chunks: rankEvidence(candidates, search, limit), embedding, threshold, limit, search };
+}
+
 export async function diagnoseResumeContext(question: string, options: MatchOptions = {}) {
   return retrieveResumeContext(question, options);
 }
