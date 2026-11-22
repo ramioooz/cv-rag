@@ -195,7 +195,7 @@ export default function ResumeEditor({ firstUpload = false }: { firstUpload?: bo
                 disabled={pending !== null} onChange={() => setFileChanged(true)}
                 className="block w-full min-w-0 rounded-lg text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
               <p className="text-sm text-stone-300">Up to 4 MiB and 25 pages. Use a PDF with selectable text.</p>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap justify-end gap-3">
                 <button className={buttonStyle} disabled={pending !== null}>{firstUploadFlow ? "Prepare chunks" : "Prepare preview"}</button>
                 {firstUploadFlow && preview && !fileChanged && (
                   <button type="button" className={secondaryStyle} disabled={pending !== null}
@@ -233,7 +233,7 @@ export default function ResumeEditor({ firstUpload = false }: { firstUpload?: bo
                   ))}
                 </ol>
                 {reviewError && <p role="alert" className="text-red-300">{reviewError}</p>}
-                <div className="flex flex-wrap gap-3 border-t border-stone-700 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-700 pt-4">
                   <button type="button" className={secondaryStyle} disabled={pending !== null}
                     onClick={() => setWizardStep("upload")}>Back to upload</button>
                   <button type="button" className={buttonStyle} disabled={pending !== null || preview.chunks.some(({ content }) => !content.trim())}

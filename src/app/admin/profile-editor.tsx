@@ -316,11 +316,11 @@ export default function ProfileEditor({ active, preparedIngestionId, onBackToTes
                     <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
                 </div>
               </div>}
-          {preparedReview && <div className="flex flex-wrap items-center gap-3 border-t border-stone-700 pt-4">
+          {preparedReview && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-700 pt-4">
             {!saved && <>
-              <button className={primary} type="submit" disabled={pending !== null}>Save profile &amp; publish résumé</button>
               {onBackToTesting && <button className={secondary} type="button" disabled={pending !== null || transitionPending}
                 onClick={onBackToTesting}>Back to testing</button>}
+              <button className={primary} type="submit" disabled={pending !== null}>Save profile &amp; publish résumé</button>
             </>}
             <div role="status" className="w-full">
               {pending === "publish" && "Publishing résumé and profile…"}
