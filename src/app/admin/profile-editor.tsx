@@ -6,6 +6,7 @@ import type { ActivePortfolioProfile, ExperienceDetail, PortfolioDraft, Portfoli
 
 const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
 const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
+const footerSecondary = "rounded-lg border border-stone-600 px-4 py-2 text-base font-semibold hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const primary = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const footerAction = "inline-flex min-h-10 items-center justify-center text-base font-semibold";
 
@@ -343,7 +344,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
       </section>
       {ingestionId && !preparedReview && <div className="space-y-3 border-t border-stone-700 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          {onBackToTesting && <button className={`${secondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
+          {onBackToTesting && <button className={`${footerSecondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
             onClick={onBackToTesting}>Back to testing</button>}
           <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null || publicPdfApproved === undefined}>
             Save profile &amp; CV access
@@ -359,7 +360,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
       {ingestionId && preparedReview && <div className="space-y-3 border-t border-stone-700 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {!saved && <>
-            {onBackToTesting && <button className={`${secondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
+            {onBackToTesting && <button className={`${footerSecondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
               onClick={onBackToTesting}>Back to testing</button>}
             <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null}>Save profile &amp; publish résumé</button>
           </>}
