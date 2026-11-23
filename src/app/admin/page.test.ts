@@ -42,11 +42,16 @@ function givenPortfolio(active: ActivePortfolioProfile | null) {
   }
 }
 
-it("shows only resume upload before a resume exists", async () => {
+it("opens the Setup page by default and keeps System Settings separate", async () => {
   givenPortfolio({ status: "no_resume", activeResumeId: null, profile: null });
 
   const html = await adminMarkup();
 
+  expect(html).toContain('aria-label="Administration pages"');
+  expect(html).toContain('aria-current="page"');
+  expect(html).toContain("Setup</span>");
+  expect(html).toContain("System Settings</span>");
+  expect(html).toContain('aria-label="System Settings" hidden=""');
   expect(html).toContain("FIRST_UPLOAD_RESUME");
   expect(html).toContain("SYSTEM_CONTROLS");
   expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
@@ -69,6 +74,7 @@ it("keeps published résumé administration within the wizard", async () => {
   const html = await adminMarkup();
 
   expect(html).toContain("RESUME_UPLOAD");
+  expect(html).toContain('aria-current="page"');
   expect(html).toContain("SYSTEM_CONTROLS");
   expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
   expect(html).not.toContain("INGESTION_HISTORY");
