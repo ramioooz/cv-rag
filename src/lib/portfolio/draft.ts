@@ -115,7 +115,7 @@ export async function generatePreparedPortfolioDraft(ingestionId: string, signal
   });
   if (!response.ok) {
     const detail = await preparedResumeReadError(response);
-    throw new Error(`Could not read approved prepared résumé text (${detail}).`);
+    throw new Error(`Could not read approved prepared resume text (${detail}).`);
   }
   const body: unknown = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
   if (!body || typeof body !== "object" || !("contents" in body) || !Array.isArray(body.contents)
