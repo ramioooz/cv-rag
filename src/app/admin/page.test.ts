@@ -1,7 +1,8 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ActivePortfolioProfile } from "../../lib/portfolio/profile";
-import { readActivePortfolioProfile } from "../../lib/portfolio/profile";
+import { readActivePortfolioProfile, readActiveResumeChunks } from "../../lib/portfolio/profile";
+import { readActiveResumeDownload } from "../../lib/resume/download";
 import AdminPage from "./page";
 
 vi.mock("server-only", () => ({}));
@@ -9,7 +10,7 @@ vi.mock("next/headers", () => ({ cookies: async () => ({ get: () => ({ value: "s
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 vi.mock("../../lib/admin/access", () => ({ hasAdminSession: () => true }));
 vi.mock("../../lib/admin/session", () => ({ sessionCookie: "admin-session" }));
-vi.mock("../../lib/portfolio/profile", () => ({ readActivePortfolioProfile: vi.fn() }));
+vi.mock("../../lib/portfolio/profile", () => ({ readActivePortfolioProfile: vi.fn(), readActiveResumeChunks: vi.fn() }));
 vi.mock("../../lib/resume/download", () => ({ readActiveResumeDownload: vi.fn() }));
 vi.mock("./resume-editor", () => ({ default: ({ firstUpload }: { firstUpload?: boolean }) => firstUpload ? "FIRST_UPLOAD_RESUME" : "RESUME_UPLOAD" }));
 vi.mock("./resume-download", () => ({ default: () => "PUBLIC_RESUME_DOWNLOAD" }));
@@ -26,6 +27,10 @@ async function adminMarkup() {
 
 beforeEach(() => {
   vi.mocked(readActivePortfolioProfile).mockReset();
+  vi.mocked(readActiveResumeChunks).mockReset().mockResolvedValue([]);
+  vi.mocked(readActiveResumeDownload).mockReset().mockResolvedValue({
+    activeResumeId: id, filename: "resume.pdf", approved: false, storagePath: null,
+  });
 });
 
 function givenPortfolio(active: ActivePortfolioProfile | null) {
@@ -56,14 +61,14 @@ it("does not enable first-upload review when active resume state cannot be loade
   expect(html).not.toContain("RESUME_UPLOAD");
 });
 
-it("shows resume-dependent sections when a resume is active", async () => {
+it("keeps published résumé administration within the wizard", async () => {
   givenPortfolio({ status: "published", activeResumeId: id, profile });
 
   const html = await adminMarkup();
 
   expect(html).toContain("RESUME_UPLOAD");
-  expect(html).toContain("Loading download approval…");
-  expect(html).toContain("INGESTION_HISTORY");
-  expect(html).toContain("PORTFOLIO_PROFILE");
-  expect(html).toContain("TEST_CHAT");
+  expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
+  expect(html).not.toContain("INGESTION_HISTORY");
+  expect(html).not.toContain("PORTFOLIO_PROFILE");
+  expect(html).not.toContain("TEST_CHAT");
 });
