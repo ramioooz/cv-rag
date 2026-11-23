@@ -30,4 +30,10 @@ it("renders prepared profile review without publishing controls", () => {
   expect(html).toContain("Professional title");
   expect(html).not.toContain("Approve and publish profile");
   expect(html).not.toContain("Could not load the profile");
+
+  const generateButton = html.match(/<button([^>]*)>Generate draft from approved chunks<\/button>/)?.[1];
+  const publishButton = html.match(/<button([^>]*)type="submit"([^>]*)>Save profile &amp; publish résumé<\/button>/);
+  expect(generateButton).toBeDefined();
+  expect(generateButton).not.toContain('disabled=""');
+  expect(publishButton?.[0]).toContain("disabled=");
 });
