@@ -55,9 +55,10 @@ async function requestAction(body: object) {
   return result;
 }
 
-export default function ProfileEditor({ active, preparedIngestionId, onBackToTesting, onComplete, transitionPending = false }: {
+export default function ProfileEditor({ active, preparedIngestionId, publicPdfApproved, onBackToTesting, onComplete, transitionPending = false }: {
   active: ActivePortfolioProfile | null;
   preparedIngestionId?: string;
+  publicPdfApproved?: boolean;
   onBackToTesting?: () => void;
   onComplete?: () => void;
   transitionPending?: boolean;
@@ -70,6 +71,8 @@ export default function ProfileEditor({ active, preparedIngestionId, onBackToTes
   const [contactApproved, setContactApproved] = useState(Boolean(initial?.contact?.email || initial?.contact?.url));
   const [portrait, setPortrait] = useState(initial?.portrait);
   const [portraitEnabled, setPortraitEnabled] = useState(Boolean(initial?.portrait));
+  const [pdfApproved, setPdfApproved] = useState(preparedReview ? false : publicPdfApproved ?? false);
+  const [savedPdfApproved, setSavedPdfApproved] = useState(preparedReview ? false : publicPdfApproved ?? false);
   const [pending, setPending] = useState<"draft" | "publish" | "image" | null>(null);
   const [feedback, setFeedback] = useState<{ action: "draft" | "publish" | "image"; error?: string } | null>(null);
   const [saved, setSaved] = useState(false);
@@ -115,6 +118,7 @@ export default function ProfileEditor({ active, preparedIngestionId, onBackToTes
         setSkills(generated.skills.join("\n"));
       } else {
         setSaved(true);
+        setSavedPdfApproved(pdfApproved);
         onComplete?.();
       }
       setFeedback({ action });
@@ -145,6 +149,7 @@ export default function ProfileEditor({ active, preparedIngestionId, onBackToTes
         ...(Object.keys(approvedContact).length > 0 && { contact: approvedContact }),
       },
       contactApproved,
+      publicPdfApproved: pdfApproved,
     });
   }
 
@@ -159,7 +164,7 @@ export default function ProfileEditor({ active, preparedIngestionId, onBackToTes
       {active?.status === "no_resume" && <p>Approve and publish a resume above to start a profile.</p>}
       {ingestionId && (
         <>
-          {!preparedReview && (saved || active?.status === "published") && <p className="text-sm font-medium text-emerald-300">Profile status: Published</p>}
+          {!preparedReview && (saved || active?.status === "published") && <p className="text-sm font-medium text-emerald-300">The résumé and portfolio profile are published.</p>}
           <p className="text-sm text-stone-300">{preparedReview
             ? "Generate a draft from the approved chunks, then review and edit the profile fields. This does not publish the résumé or profile."
             : "Generate a draft from the published resume or fill in the fields yourself. Generating a draft replaces the profile fields in this editor."}</p>
@@ -184,6 +189,26 @@ export default function ProfileEditor({ active, preparedIngestionId, onBackToTes
                 <textarea className={inputStyle} rows={3} maxLength={2000} value={draft.summary ?? ""}
                   onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
               </label>
+              <fieldset className="space-y-3 rounded-lg border border-stone-700 p-4">
+                <legend className="px-1 font-semibold">View original CV</legend>
+                <label className="flex items-start gap-2 text-sm" htmlFor="public-cv-access">
+                  <input id="public-cv-access" type="checkbox" className="mt-1 shrink-0" checked={pdfApproved}
+                    onChange={(event) => { setPdfApproved(event.target.checked); setSaved(false); setFeedback(null); }} />
+                  Allow visitors to view the original CV PDF
+                </label>
+                <p className="text-sm text-stone-300">
+                  The original PDF may contain its original contact details. This choice takes effect when you save the profile.
+                </p>
+                {!preparedReview && savedPdfApproved && ingestionId && (
+                  <a href={`/api/resume/download?ingestionId=${ingestionId}`} target="_blank" rel="noreferrer"
+                    className={secondary}>
+                    View approved CV
+                  </a>
+                )}
+                {preparedReview && pdfApproved && <p className="text-sm text-stone-300">Visitors can view this PDF after the replacement is published.</p>}
+                {!preparedReview && publicPdfApproved === undefined &&
+                  <p role="alert" className="text-sm text-red-300">Could not load the current CV access preference. Refresh before saving.</p>}
+              </fieldset>
               {!preparedReview && <fieldset className="space-y-3">
                 <legend className="font-semibold">Profile photo</legend>
                 <label className="flex items-center gap-2 text-sm">
@@ -309,7 +334,11 @@ export default function ProfileEditor({ active, preparedIngestionId, onBackToTes
                 </div>}
               </fieldset>}
           {!preparedReview && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                <button className={primary} type="submit">Approve and publish profile</button>
+                {onBackToTesting && <button className={secondary} type="button" disabled={pending !== null || transitionPending}
+                  onClick={onBackToTesting}>Back to testing</button>}
+                <button className={primary} type="submit" disabled={pending !== null || publicPdfApproved === undefined}>
+                  Save profile &amp; CV access
+                </button>
                 <div role="status">
                   {pending === "publish" && "Publishing profile…"}
                   {feedback?.action === "publish" && !feedback.error &&
