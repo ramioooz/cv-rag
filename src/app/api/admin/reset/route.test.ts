@@ -26,13 +26,27 @@ beforeEach(() => {
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetAllMocks(); });
 
-it("requires admin authentication and the exact confirmation phrase", async () => {
+it("requires admin authentication and rejects a non-Confirm phrase", async () => {
   const fetchMock = vi.fn();
   vi.stubGlobal("fetch", fetchMock);
 
-  expect((await POST(request({ confirmation: "RESET PORTFOLIO" }, false))).status).toBe(401);
+  expect((await POST(request({ confirmation: "Confirm" }, false))).status).toBe(401);
   expect((await POST(request({ confirmation: "reset portfolio" }))).status).toBe(400);
   expect(fetchMock).not.toHaveBeenCalled();
+});
+
+it("accepts Confirm without regard to letter case", async () => {
+  vi.stubGlobal("fetch", async (input: string | URL | Request) => {
+    const url = new URL(String(input));
+    if (url.pathname.endsWith("/object/list/resumes") || url.pathname.endsWith("/object/list/files")) return Response.json([]);
+    if (url.pathname.endsWith("/rpc/reset_portfolio_data")) return Response.json({ deletedResumeChunks: 0 });
+    return Response.json({ message: "Unexpected request" }, { status: 500 });
+  });
+
+  const response = await POST(request({ confirmation: "cOnFiRm" }));
+
+  expect(response.status).toBe(200);
+  await expect(response.json()).resolves.toMatchObject({ deletedResumeChunks: 0 });
 });
 
 it("removes stored CVs and portraits before clearing résumé and profile records", async () => {
@@ -61,7 +75,7 @@ it("removes stored CVs and portraits before clearing résumé and profile record
     return Response.json({ message: "Unexpected request" }, { status: 500 });
   });
 
-  const response = await POST(request({ confirmation: "RESET PORTFOLIO" }));
+  const response = await POST(request({ confirmation: "Confirm" }));
 
   expect(response.status).toBe(200);
   expect(calls).toEqual([
@@ -103,7 +117,7 @@ it("paginates storage listings and removes objects in bounded batches", async ()
     return Response.json({ message: "Unexpected request" }, { status: 500 });
   });
 
-  const response = await POST(request({ confirmation: "RESET PORTFOLIO" }));
+  const response = await POST(request({ confirmation: "Confirm" }));
 
   expect(response.status).toBe(200);
   expect(offsets).toEqual([0, 100]);
@@ -122,7 +136,7 @@ it("clears database records first when storage cleanup fails, so the live profil
     return Response.json({});
   });
 
-  const response = await POST(request({ confirmation: "RESET PORTFOLIO" }));
+  const response = await POST(request({ confirmation: "Confirm" }));
 
   expect(response.status).toBe(503);
   expect(calls).toContain("/rest/v1/rpc/reset_portfolio_data");
@@ -142,7 +156,7 @@ it("returns an actionable error when the database reset fails after file cleanup
     return Response.json({}, { status: init?.method === "DELETE" ? 200 : 500 });
   });
 
-  const response = await POST(request({ confirmation: "RESET PORTFOLIO" }));
+  const response = await POST(request({ confirmation: "Confirm" }));
 
   expect(response.status).toBe(503);
   const body = await response.json();

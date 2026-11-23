@@ -6,7 +6,7 @@ import { supabaseRequest } from "../../../../lib/supabase/server";
 export const maxDuration = 60;
 
 const headers = { "Cache-Control": "no-store" };
-const confirmationPhrase = "RESET PORTFOLIO";
+const confirmationPhrase = "Confirm";
 const buckets = ["resumes", "files"] as const;
 const pageSize = 100;
 const deleteBatchSize = 100;
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
       headers,
     });
   }
-  if (input?.confirmation !== confirmationPhrase) {
+  if (typeof input?.confirmation !== "string" || input.confirmation.trim().toLowerCase() !== confirmationPhrase.toLowerCase()) {
     return Response.json({ error: `Type ${confirmationPhrase} to confirm this reset.` }, { status: 400, headers });
   }
 

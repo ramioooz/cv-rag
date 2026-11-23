@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
-const confirmationPhrase = "RESET PORTFOLIO";
+const confirmationPhrase = "Confirm";
 
 export default function SystemControls() {
   const router = useRouter();
@@ -88,7 +88,7 @@ export default function SystemControls() {
                 className="rounded-lg border border-stone-600 px-4 py-2 font-medium hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
                 Cancel
               </button>
-              <button type="button" disabled={pending || confirmation !== confirmationPhrase} onClick={() => void resetPortfolio()}
+              <button type="button" disabled={pending || confirmation.trim().toLowerCase() !== confirmationPhrase.toLowerCase()} onClick={() => void resetPortfolio()}
                 className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
                 {pending ? "Resetting…" : "Delete all data"}
               </button>
