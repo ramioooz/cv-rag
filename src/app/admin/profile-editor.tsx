@@ -333,12 +333,14 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                     onChange={(url) => setContact({ ...contact, url })} />
                 </div>}
               </fieldset>}
-          {!preparedReview && <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                {onBackToTesting && <button className={secondary} type="button" disabled={pending !== null || transitionPending}
-                  onClick={onBackToTesting}>Back to testing</button>}
-                <button className={primary} type="submit" disabled={pending !== null || publicPdfApproved === undefined}>
-                  Save profile &amp; CV access
-                </button>
+          {!preparedReview && <div className="space-y-3 border-t border-stone-700 pt-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {onBackToTesting && <button className={secondary} type="button" disabled={pending !== null || transitionPending}
+                    onClick={onBackToTesting}>Back to testing</button>}
+                  <button className={primary} type="submit" disabled={pending !== null || publicPdfApproved === undefined}>
+                    Save profile &amp; CV access
+                  </button>
+                </div>
                 <div role="status">
                   {pending === "publish" && "Publishing profile…"}
                   {feedback?.action === "publish" && !feedback.error &&
