@@ -76,8 +76,8 @@ export default function SystemControls() {
             <h3 id="reset-confirm-title" className="text-xl font-semibold text-amber-200">Reset all portfolio data?</h3>
             <p>This permanently deletes the résumé PDF files, prepared chunks and embeddings, profile drafts, the published profile, and ingestion history.</p>
             <p className="font-semibold text-red-300">This cannot be undone.</p>
-            <label htmlFor="reset-confirmation" className="block space-y-2">
-              <span>Type <strong>{confirmationPhrase}</strong> to confirm.</span>
+            <label htmlFor="reset-confirmation" className="block">
+              <span className="mb-2 block">Type <strong>{confirmationPhrase}</strong> to confirm.</span>
               <input id="reset-confirmation" autoFocus value={confirmation} disabled={pending}
                 onChange={(event) => setConfirmation(event.target.value)}
                 className="w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 font-mono focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
