@@ -5,6 +5,7 @@ import { hasAdminSession } from "../../lib/admin/access";
 import { sessionCookie } from "../../lib/admin/session";
 import { readActivePortfolioProfile, readActiveResumeChunks } from "../../lib/portfolio/profile";
 import { readActiveResumeDownload } from "../../lib/resume/download";
+import SystemControls from "./system-controls";
 
 export default async function AdminPage() {
   const token = (await cookies()).get(sessionCookie)?.value;
@@ -35,6 +36,7 @@ export default async function AdminPage() {
       </header>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-8 sm:px-8 sm:py-12">
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
+        <SystemControls />
         {active === null
           ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-amber-200">Could not confirm the active résumé. Refresh the page and try again.</p>
           : <ResumeEditor key={active?.activeResumeId ?? active?.status}
