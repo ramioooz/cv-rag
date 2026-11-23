@@ -15,11 +15,12 @@ type Result = {
 
 const fieldClass = "mt-1 block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
 
-export default function TestChat({ previewId, onGoBack, onApprove, transitionPending = false }: {
+export default function TestChat({ previewId, onGoBack, onApprove, transitionPending = false, transitionError }: {
   previewId?: string;
   onGoBack?: () => void;
   onApprove?: () => void;
   transitionPending?: boolean;
+  transitionError?: string;
 } = {}) {
   const [question, setQuestion] = useState("");
   const [limit, setLimit] = useState(5);
@@ -71,7 +72,7 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
             Question
             <textarea name="question" required maxLength={500} rows={3} className={fieldClass} />
           </label>
-          <div>
+          <div className="sm:w-1/2">
             <label className="block">
               <span className="flex items-center justify-between gap-3">
                 <span>Maximum chunks</span>
@@ -82,7 +83,9 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
                 className="mt-3 block w-full cursor-pointer accent-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
             </label>
           </div>
-          <button className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Run test</button>
+          <div className="pt-2">
+            <button className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Run test</button>
+          </div>
         </fieldset>
       </form>
       {pending && <p role="status">{previewId ? "Testing the approved chunks…" : "Checking the active resume…"}</p>}
@@ -91,10 +94,16 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
         <p role="status">Approve and publish a résumé before running Test chat.</p>
       )}
       {result?.activeResumeId && (
-        <div className="space-y-3" aria-live="polite">
+        <div className="flex flex-col gap-3" aria-live="polite">
           <p className="wrap-anywhere text-sm">{previewId ? "Prepared résumé under test:" : "Active resume:"} {result.activeResumeId}</p>
-          <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question</strong> {question}</p>
-          <p className="whitespace-pre-wrap wrap-anywhere"><strong>Answer</strong> {result.answer}</p>
+          <div className="my-3">
+            <div className="space-y-3 rounded-lg border border-emerald-800 bg-emerald-950/30 border-l-4 border-l-emerald-400 p-4 sm:p-5">
+              <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question</strong> {question}</p>
+              <p className="whitespace-pre-wrap wrap-anywhere text-lg font-medium text-stone-50">
+                <strong className="text-emerald-300">Answer</strong> {result.answer}
+              </p>
+            </div>
+          </div>
           <h3 className="font-semibold">Retrieved chunks ({result.chunks.length})</h3>
           {result.chunks.length ? (
             <ol className="space-y-3">
@@ -113,11 +122,12 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
         </div>
       )}
       {previewId && (
-        <div className="flex flex-wrap gap-3 border-t border-stone-700 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-700 pt-4">
           <button type="button" className="rounded-lg border border-stone-600 px-4 py-2 font-medium hover:border-amber-200 disabled:opacity-50"
-            disabled={pending || transitionPending} onClick={onGoBack}>Go back to edit chunks</button>
+            disabled={pending || transitionPending} onClick={onGoBack}>Back to chunks</button>
           <button type="button" className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 disabled:opacity-50"
-            disabled={pending || transitionPending} onClick={onApprove}>Approve chunks and continue to profile</button>
+            disabled={pending || transitionPending} onClick={onApprove}>Approve test &amp; continue</button>
+          {transitionError && <p role="alert" className="w-full text-red-300">{transitionError}</p>}
         </div>
       )}
     </section>

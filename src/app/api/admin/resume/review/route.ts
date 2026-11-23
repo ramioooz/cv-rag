@@ -14,6 +14,17 @@ const rpc = (name: string, body: object, signal: AbortSignal) => supabaseRequest
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
 });
 
+async function rpcError(response: Response, fallback: string) {
+  const data = await response.json().catch(() => null);
+  const detail = data && typeof data === "object"
+    ? ["message", "details", "hint"].flatMap((key) => {
+      const value = (data as Record<string, unknown>)[key];
+      return typeof value === "string" && value.trim() ? [value.trim()] : [];
+    }).join(" ")
+    : "";
+  return detail.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500) || fallback;
+}
+
 export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
@@ -55,13 +66,19 @@ export async function POST(request: NextRequest) {
       }, signal);
     } else if (input.action === "return_to_editing") {
       response = await rpc("return_prepared_resume_to_editing", { p_ingestion_id: input.ingestionId }, signal);
+    } else if (input.action === "return_to_testing") {
+      response = await rpc("return_prepared_resume_to_testing", { p_ingestion_id: input.ingestionId }, signal);
     } else if (input.action === "approve_test") {
       response = await rpc("advance_prepared_resume_to_profile_review", { p_ingestion_id: input.ingestionId }, signal);
     } else {
       throw new PreviewError("Choose a valid review action.", 400);
     }
-    if (response.status === 409) throw new PreviewError("This prepared résumé has changed or is no longer available. Prepare it again.", 409);
-    if (!response.ok) throw new PreviewError("Could not save the prepared résumé review. Try again.", 502);
+    if (response.status === 409) {
+      throw new PreviewError(await rpcError(response, "This prepared résumé has changed or is no longer available. Prepare it again."), 409);
+    }
+    if (!response.ok) {
+      throw new PreviewError(await rpcError(response, "Could not save the prepared résumé review. Try again."), 502);
+    }
     return Response.json(await response.json().catch(() => ({})), { headers });
   } catch (error) {
     const message = error instanceof PreviewError ? error.message : "Could not save the prepared résumé review. Try again.";
