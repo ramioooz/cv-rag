@@ -36,3 +36,14 @@ it("creates the first profile draft only from prepared chunks in profile review"
   expect(readActive).not.toHaveBeenCalled();
   expect(publish).not.toHaveBeenCalled();
 });
+
+it("returns a specific, credential-safe draft generation error to administrators", async () => {
+  preparedDraft.mockRejectedValue(new Error("Google provider returned 429 RESOURCE_EXHAUSTED; key=AIzaSyDUMMYSECRETKEY012345678901234567890"));
+  const response = await POST(request({ action: "draft_prepared", ingestionId: "10000000-0000-4000-8000-000000000003" }));
+  const body = await response.json();
+
+  expect(response.status).toBe(503);
+  expect(body.error).toContain("429 RESOURCE_EXHAUSTED");
+  expect(body.error).not.toContain("DUMMYSECRETKEY");
+  expect(body.error).toContain("[redacted]");
+});
