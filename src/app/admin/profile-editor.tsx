@@ -7,7 +7,7 @@ import type { ActivePortfolioProfile, ExperienceDetail, PortfolioDraft, Portfoli
 const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
 const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const primary = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
-const footerAction = "inline-flex min-h-10 items-center justify-center text-base";
+const footerAction = "inline-flex min-h-10 items-center justify-center text-base font-semibold";
 
 const experienceFields = [
   { key: "role", label: "Role", maxLength: 160, required: true },
