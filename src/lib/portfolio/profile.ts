@@ -25,6 +25,11 @@ export type ActivePortfolioProfile =
   | { status: "profile_pending"; activeResumeId: string; profile: null }
   | { status: "published"; activeResumeId: string; profile: PortfolioProfile };
 
+export type ActiveResumeChunk = {
+  content: string;
+  metadata: { section?: string; page: number; slug: string };
+};
+
 function hasOnlyFields(value: unknown, fields: readonly string[]): value is Record<string, unknown> {
   return Boolean(value && typeof value === "object" && !Array.isArray(value)
     && Object.keys(value).every((key) => fields.includes(key)));
@@ -125,26 +130,41 @@ export async function readActivePortfolioProfile(): Promise<ActivePortfolioProfi
   throw new Error("The portfolio profile returned an invalid result.");
 }
 
-export async function publishPortfolioProfile(ingestionId: string, profile: unknown): Promise<"published" | "stale"> {
+export async function readActiveResumeChunks(): Promise<ActiveResumeChunk[]> {
+  const response = await profileRequest("read_active_resume_chunks");
+  if (!response.ok) throw new Error("Could not load the active résumé chunks.");
+  const result: unknown = await response.json();
+  if (!Array.isArray(result) || !result.every((chunk) => chunk && typeof chunk === "object"
+    && typeof chunk.content === "string" && chunk.metadata && typeof chunk.metadata === "object" && !Array.isArray(chunk.metadata)
+    && Number.isInteger(chunk.metadata.page) && typeof chunk.metadata.slug === "string"
+    && (chunk.metadata.section === undefined || typeof chunk.metadata.section === "string"))) {
+    throw new Error("The active résumé chunks returned an invalid result.");
+  }
+  return result as ActiveResumeChunk[];
+}
+
+export async function publishPortfolioProfile(ingestionId: string, profile: unknown, publicPdfApproved: boolean): Promise<"published" | "stale"> {
   if (!isPortfolioProfile(profile)) throw new Error("The portfolio profile contains invalid fields.");
   const encodedProfile = JSON.stringify(profile);
   if (Buffer.byteLength(encodedProfile, "utf8") > 64_000) throw new Error("The portfolio profile is too large.");
-  const response = await profileRequest("publish_portfolio_profile", {
+  const response = await profileRequest("publish_portfolio_profile_with_access", {
     p_ingestion_id: ingestionId,
     p_profile: profile,
+    p_public_pdf_approved: publicPdfApproved,
   });
   if (response.status === 409) return "stale";
   if (!response.ok) throw new Error("Could not publish the portfolio profile.");
   return "published";
 }
 
-export async function publishPreparedResumeWithProfile(ingestionId: string, profile: unknown): Promise<number | "stale"> {
+export async function publishPreparedResumeWithProfile(ingestionId: string, profile: unknown, publicPdfApproved: boolean): Promise<number | "stale"> {
   if (!isPortfolioProfile(profile)) throw new Error("The portfolio profile contains invalid fields.");
   const encodedProfile = JSON.stringify(profile);
   if (Buffer.byteLength(encodedProfile, "utf8") > 64_000) throw new Error("The portfolio profile is too large.");
-  const response = await profileRequest("publish_prepared_resume_with_profile", {
+  const response = await profileRequest("publish_prepared_resume_with_profile_and_access", {
     p_ingestion_id: ingestionId,
     p_profile: profile,
+    p_public_pdf_approved: publicPdfApproved,
   });
   const result: unknown = await response.json().catch(() => null);
   if (response.status === 409) return "stale";

@@ -1,27 +1,21 @@
-import { Suspense } from "react";
-import IngestionHistory from "./ingestion-history";
-import ProfileEditor from "./profile-editor";
 import ResumeEditor from "./resume-editor";
-import ResumeDownload from "./resume-download";
-import TestChat from "./test-chat";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasAdminSession } from "../../lib/admin/access";
 import { sessionCookie } from "../../lib/admin/session";
-import { readActivePortfolioProfile } from "../../lib/portfolio/profile";
+import { readActivePortfolioProfile, readActiveResumeChunks } from "../../lib/portfolio/profile";
 import { readActiveResumeDownload } from "../../lib/resume/download";
-
-async function ActiveResumeDownload() {
-  const active = await readActiveResumeDownload().catch(() => undefined);
-  const state = active && { activeResumeId: active.activeResumeId, filename: active.filename, approved: active.approved };
-  return <ResumeDownload key={`${active?.activeResumeId}:${active?.approved}`} active={state} />;
-}
 
 export default async function AdminPage() {
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!hasAdminSession(token)) redirect("/admin/sign-in");
   const active = await readActivePortfolioProfile().catch(() => null);
-  const hasResume = Boolean(active?.activeResumeId);
+  const [download, chunks] = active?.activeResumeId
+    ? await Promise.all([
+      readActiveResumeDownload().catch(() => undefined),
+      readActiveResumeChunks().catch(() => undefined),
+    ])
+    : [null, []];
   const confirmedFirstUpload = active?.status === "no_resume" && !active.activeResumeId;
 
   return (
@@ -43,21 +37,10 @@ export default async function AdminPage() {
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
         {active === null
           ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-amber-200">Could not confirm the active résumé. Refresh the page and try again.</p>
-          : <ResumeEditor firstUpload={confirmedFirstUpload} />}
-        {hasResume && (
-          <>
-            <Suspense fallback={<p role="status" className="text-stone-300">Loading download approval…</p>}>
-              <ActiveResumeDownload />
-            </Suspense>
-            <Suspense fallback={<p role="status" className="text-stone-300">Loading ingestion history…</p>}>
-              <IngestionHistory />
-            </Suspense>
-            <Suspense fallback={<p role="status" className="text-stone-300">Loading portfolio profile…</p>}>
-              <ProfileEditor key={active?.activeResumeId ?? active?.status} active={active} />
-            </Suspense>
-            <TestChat />
-          </>
-        )}
+          : <ResumeEditor key={active?.activeResumeId ?? active?.status}
+            active={active} firstUpload={confirmedFirstUpload}
+            activeChunks={chunks ?? []} activeChunksAvailable={chunks !== undefined}
+            publicPdfApproved={download?.approved} />}
       </main>
     </div>
   );
