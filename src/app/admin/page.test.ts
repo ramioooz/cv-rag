@@ -17,6 +17,7 @@ vi.mock("./resume-download", () => ({ default: () => "PUBLIC_RESUME_DOWNLOAD" })
 vi.mock("./ingestion-history", () => ({ default: () => "INGESTION_HISTORY" }));
 vi.mock("./profile-editor", () => ({ default: () => "PORTFOLIO_PROFILE" }));
 vi.mock("./test-chat", () => ({ default: () => "TEST_CHAT" }));
+vi.mock("./system-controls", () => ({ default: () => "SYSTEM_CONTROLS" }));
 
 const id = "11111111-1111-4111-8111-111111111111";
 const profile = { name: "Example Person", experience: [], projects: [], skills: [] };
@@ -47,6 +48,7 @@ it("shows only resume upload before a resume exists", async () => {
   const html = await adminMarkup();
 
   expect(html).toContain("FIRST_UPLOAD_RESUME");
+  expect(html).toContain("SYSTEM_CONTROLS");
   expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
   expect(html).not.toContain("INGESTION_HISTORY");
   expect(html).not.toContain("PORTFOLIO_PROFILE");
@@ -67,6 +69,7 @@ it("keeps published résumé administration within the wizard", async () => {
   const html = await adminMarkup();
 
   expect(html).toContain("RESUME_UPLOAD");
+  expect(html).toContain("SYSTEM_CONTROLS");
   expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
   expect(html).not.toContain("INGESTION_HISTORY");
   expect(html).not.toContain("PORTFOLIO_PROFILE");
