@@ -7,7 +7,7 @@ import type { ActivePortfolioProfile, ExperienceDetail, PortfolioDraft, Portfoli
 const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
 const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const primary = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
-const footerAction = "inline-flex min-h-10 items-center justify-center";
+const footerAction = "inline-flex min-h-10 items-center justify-center text-base";
 
 const experienceFields = [
   { key: "role", label: "Role", maxLength: 160, required: true },
@@ -159,7 +159,8 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
+    <form onSubmit={publish} className="space-y-4">
+      <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
       <h2 id="profile-title" className="text-xl font-semibold text-amber-200">Portfolio profile</h2>
       {!active && !preparedReview && <p role="alert">Could not load the profile. Refresh the page and try again.</p>}
       {active?.status === "no_resume" && <p>Approve and publish a resume above to start a profile.</p>}
@@ -177,8 +178,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
             {feedback?.action === "draft" && !feedback.error && (preparedReview ? "Draft ready. Review and edit each field." : "Draft ready. Review and edit each field before publishing.")}
           </div>
           {feedback?.action === "draft" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
-          <form onSubmit={publish}>
-            <fieldset disabled={pending !== null || (preparedReview && saved)} className="space-y-5">
+          <fieldset disabled={pending !== null || (preparedReview && saved)} className="space-y-5">
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Name" required maxLength={120} value={draft.name}
                   onChange={(name) => setDraft({ ...draft, name })} />
@@ -334,38 +334,42 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                     onChange={(url) => setContact({ ...contact, url })} />
                 </div>}
               </fieldset>}
-          {!preparedReview && <div className="space-y-3 border-t border-stone-700 pt-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  {onBackToTesting && <button className={`${secondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
-                    onClick={onBackToTesting}>Back to testing</button>}
-                  <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null || publicPdfApproved === undefined}>
-                    Save profile &amp; CV access
-                  </button>
-                </div>
-                <div role="status">
-                  {pending === "publish" && "Publishing profile…"}
-                  {feedback?.action === "publish" && !feedback.error &&
-                    <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
-                </div>
-              </div>}
-          {preparedReview && <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-700 pt-4">
-            {!saved && <>
-              {onBackToTesting && <button className={`${secondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
-                onClick={onBackToTesting}>Back to testing</button>}
-              <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null}>Save profile &amp; publish résumé</button>
-            </>}
-            <div role="status" className="w-full">
-              {pending === "publish" && "Publishing résumé and profile…"}
-              {feedback?.action === "publish" && !feedback.error && <span className="text-emerald-300">Résumé and profile published.</span>}
-            </div>
-            {feedback?.action === "publish" && feedback.error && <p role="alert" className="w-full text-red-300">{feedback.error}</p>}
-          </div>}
+
+
           {preparedReview && !saved && <p className="text-sm text-amber-200">Review the draft here. The live résumé and profile stay unchanged until you save.</p>}
-          {!preparedReview && feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
             </fieldset>
-          </form>
         </>
       )}
-    </section>
+      </section>
+      {ingestionId && !preparedReview && <div className="space-y-3 border-t border-stone-700 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {onBackToTesting && <button className={`${secondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
+            onClick={onBackToTesting}>Back to testing</button>}
+          <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null || publicPdfApproved === undefined}>
+            Save profile &amp; CV access
+          </button>
+        </div>
+        <div role="status">
+          {pending === "publish" && "Publishing profile…"}
+          {feedback?.action === "publish" && !feedback.error &&
+            <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
+        </div>
+        {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
+      </div>}
+      {ingestionId && preparedReview && <div className="space-y-3 border-t border-stone-700 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {!saved && <>
+            {onBackToTesting && <button className={`${secondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
+              onClick={onBackToTesting}>Back to testing</button>}
+            <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null}>Save profile &amp; publish résumé</button>
+          </>}
+        </div>
+        <div role="status">
+          {pending === "publish" && "Publishing résumé and profile…"}
+          {feedback?.action === "publish" && !feedback.error && <span className="text-emerald-300">Résumé and profile published.</span>}
+        </div>
+        {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
+      </div>}
+    </form>
   );
 }
