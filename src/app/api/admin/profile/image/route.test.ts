@@ -39,7 +39,7 @@ beforeEach(() => {
   vi.stubGlobal("fetch", async (url: URL, options: RequestInit) => {
     if (url.pathname.endsWith("/check_rate_limit")) return Response.json(true);
     if (url.pathname.endsWith("/read_active_portfolio_profile")) return Response.json(active);
-    if (url.pathname.endsWith("/publish_portfolio_profile")) {
+    if (url.pathname.endsWith("/publish_portfolio_profile_with_access")) {
       const input = JSON.parse(options.body as string);
       active = { ...active, profile: input.p_profile };
       return new Response(null, { status: 204 });
@@ -88,6 +88,7 @@ it("keeps uploads private until publication, then removes public access when unp
   expect(metadata.exif).toBeUndefined();
   const saved = await publish(request("/api/admin/profile", JSON.stringify({
     action: "publish", ingestionId: id, profile: { ...profile, portrait },
+    publicPdfApproved: true,
   }), true, "application/json"));
   expect(saved.status).toBe(200);
   const visible = await publicImage(request(`/api/portfolio/image?path=${portrait}`));

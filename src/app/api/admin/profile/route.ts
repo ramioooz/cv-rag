@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
 
-  let input: { action?: unknown; ingestionId?: unknown; profile?: unknown; contactApproved?: unknown } | null;
+  let input: { action?: unknown; ingestionId?: unknown; profile?: unknown; contactApproved?: unknown; publicPdfApproved?: unknown } | null;
   try {
     input = JSON.parse(new TextDecoder().decode(await readLimitedBody(request, 66_000)));
   } catch (error) {
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       : fail("Invalid portfolio request.", 400);
   }
 
-  const { action, ingestionId, profile, contactApproved } = input ?? {};
+  const { action, ingestionId, profile, contactApproved, publicPdfApproved } = input ?? {};
   if ((action !== "draft" && action !== "draft_prepared" && action !== "publish" && action !== "publish_prepared") || typeof ingestionId !== "string"
     || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ingestionId)) {
     return fail("Select a published resume to continue.", 400);
@@ -52,6 +52,9 @@ export async function POST(request: NextRequest) {
     if (!isPortfolioProfile(profile)) {
       return fail("Check the name, field lengths, links, and private details before publishing.", 400);
     }
+    if (typeof publicPdfApproved !== "boolean") {
+      return fail("Choose whether visitors may view the original CV PDF.", 400);
+    }
     if (profile.portrait && !profile.portrait.startsWith(`portraits/${ingestionId}/`)) {
       return fail("Choose a portrait uploaded for the active resume.", 400);
     }
@@ -62,12 +65,12 @@ export async function POST(request: NextRequest) {
     const limited = await enforceRateLimit(request, "profilePublish");
     if (limited) return limited;
     if (action === "publish_prepared") {
-      const chunkCount = await publishPreparedResumeWithProfile(ingestionId, profile);
+      const chunkCount = await publishPreparedResumeWithProfile(ingestionId, profile, publicPdfApproved);
       return chunkCount === "stale"
         ? fail("The prepared résumé changed or is no longer at the profile review step. Return to the last approved step and try again.", 409)
         : Response.json({ status: "published", chunkCount }, { headers });
     }
-    const status = await publishPortfolioProfile(ingestionId, profile);
+    const status = await publishPortfolioProfile(ingestionId, profile, publicPdfApproved);
     return status === "stale" ? fail(staleMessage, 409) : Response.json({ status }, { headers });
   } catch (error) {
     if (action === "publish_prepared") {
