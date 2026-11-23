@@ -76,6 +76,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
   const [pdfApproved, setPdfApproved] = useState(preparedReview ? false : publicPdfApproved ?? false);
   const [savedPdfApproved, setSavedPdfApproved] = useState(preparedReview ? false : publicPdfApproved ?? false);
   const [pending, setPending] = useState<"draft" | "publish" | "image" | null>(null);
+  const [preparedDraftGenerated, setPreparedDraftGenerated] = useState(false);
   const [feedback, setFeedback] = useState<{ action: "draft" | "publish" | "image"; error?: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const ingestionId = preparedIngestionId ?? active?.activeResumeId;
@@ -118,6 +119,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
         const generated: PortfolioDraft = result.draft;
         setDraft(generated);
         setSkills(generated.skills.join("\n"));
+        if (preparedReview) setPreparedDraftGenerated(true);
       } else {
         setSaved(true);
         setSavedPdfApproved(pdfApproved);
@@ -133,6 +135,10 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
 
   function publish(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (preparedReview && !preparedDraftGenerated) {
+      setFeedback({ action: "publish", error: "Generate a draft from the approved chunks before publishing." });
+      return;
+    }
     if (portraitEnabled && !portrait) {
       setFeedback({ action: "publish", error: "Upload a portrait or turn off the profile photo before publishing." });
       return;
@@ -362,7 +368,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
           {!saved && <>
             {onBackToTesting && <button className={`${footerSecondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
               onClick={onBackToTesting}>Back to testing</button>}
-            <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null}>Save profile &amp; publish résumé</button>
+            <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null || !preparedDraftGenerated}>Save profile &amp; publish résumé</button>
           </>}
         </div>
         <div role="status">
