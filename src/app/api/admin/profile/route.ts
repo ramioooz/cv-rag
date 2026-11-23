@@ -13,6 +13,17 @@ function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers });
 }
 
+function adminErrorDetail(error: unknown) {
+  if (!(error instanceof Error)) return "";
+  return error.message.trim()
+    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
+    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
+    .replace(/((?:api[_ -]?key|authorization|service[_ -]?role[_ -]?key|key)\s*[:=]\s*)[^\s,;]+/gi, "$1[redacted]")
+    .replace(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[redacted token]")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .slice(0, 500);
+}
+
 export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
@@ -73,13 +84,10 @@ export async function POST(request: NextRequest) {
     const status = await publishPortfolioProfile(ingestionId, profile, publicPdfApproved);
     return status === "stale" ? fail(staleMessage, 409) : Response.json({ status }, { headers });
   } catch (error) {
-    if (action === "publish_prepared") {
-      const detail = error instanceof Error
-        ? error.message.trim().replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500)
-        : "";
-      return fail(detail || "Could not publish the résumé and profile. Check the prepared résumé state and database configuration, then try again.", 503);
-    }
-    return fail(action === "draft" || action === "draft_prepared" ? "Could not generate a draft. Try again or fill in the fields yourself."
-      : "Could not publish the profile. Try again.", 503);
+    const detail = adminErrorDetail(error);
+    const fallback = action === "draft" || action === "draft_prepared"
+      ? "Could not generate a draft. Check the résumé state and provider configuration, then try again."
+      : "Could not publish the profile. Check the résumé state and database configuration, then try again.";
+    return fail(detail || fallback, 503);
   }
 }

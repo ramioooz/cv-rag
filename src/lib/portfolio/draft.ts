@@ -73,6 +73,29 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
   return output;
 }
 
+async function preparedResumeReadError(response: Response) {
+  try {
+    const bytes = await readLimitedBody(response, 16 * 1024);
+    const raw = new TextDecoder().decode(bytes).trim();
+    if (!raw) return `HTTP ${response.status}`;
+    try {
+      const body: unknown = JSON.parse(raw);
+      if (body && typeof body === "object") {
+        const error = body as { code?: unknown; message?: unknown; details?: unknown };
+        const detail = [error.code, error.message, error.details]
+          .filter((value): value is string => typeof value === "string" && value.trim().length > 0)
+          .map((value) => value.trim()).join(": ");
+        if (detail) return detail.slice(0, 400);
+      }
+    } catch {
+      return raw.slice(0, 400);
+    }
+    return raw.slice(0, 400);
+  } catch {
+    return `HTTP ${response.status}`;
+  }
+}
+
 export async function generatePortfolioDraft(ingestionId: string, signal: AbortSignal) {
   const query = new URLSearchParams({
     select: "content",
@@ -90,7 +113,10 @@ export async function generatePreparedPortfolioDraft(ingestionId: string, signal
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ p_ingestion_id: ingestionId }), signal,
   });
-  if (!response.ok) throw new Error("Could not read approved prepared resume text.");
+  if (!response.ok) {
+    const detail = await preparedResumeReadError(response);
+    throw new Error(`Could not read approved prepared résumé text (${detail}).`);
+  }
   const body: unknown = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
   if (!body || typeof body !== "object" || !("contents" in body) || !Array.isArray(body.contents)
       || body.contents.some((content) => typeof content !== "string")) throw new Error("Invalid prepared resume text.");
