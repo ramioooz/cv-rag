@@ -123,9 +123,9 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
       )}
       {previewId && (
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stone-700 pt-4">
-          <button type="button" className="rounded-lg border border-stone-600 px-4 py-2 font-medium hover:border-amber-200 disabled:opacity-50"
+          <button type="button" className="rounded-lg border border-stone-600 px-4 py-2 text-base font-semibold hover:border-amber-200 disabled:opacity-50"
             disabled={pending || transitionPending} onClick={onGoBack}>Back to chunks</button>
-          <button type="button" className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 disabled:opacity-50"
+          <button type="button" className="rounded-lg bg-amber-200 px-4 py-2 text-base font-semibold text-stone-950 hover:bg-amber-100 disabled:opacity-50"
             disabled={pending || transitionPending} onClick={onApprove}>Approve test &amp; continue</button>
           {transitionError && <p role="alert" className="w-full text-red-300">{transitionError}</p>}
         </div>
