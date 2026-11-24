@@ -38,13 +38,33 @@ it("renders prepared profile review without publishing controls", () => {
   expect(publishButton?.[0]).toContain("disabled=");
 });
 
-it("opens the approved CV viewer in a new tab using inline PDF delivery", () => {
+it("keeps the CV access controls outside the profile editor", () => {
   const profile: PortfolioProfile = { name: "Example Person", experience: [], projects: [], skills: [] };
   const html = renderToStaticMarkup(createElement(ProfileEditor, {
     active: { status: "published", activeResumeId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf", profile },
     publicPdfApproved: true,
   }));
 
-  expect(html).toContain('href="/api/resume/download?ingestionId=9bb861aa-757c-453a-afd1-8e1291ccdcdf&amp;disposition=inline" target="_blank"');
-  expect(html).toContain(">View approved CV</a>");
+  expect(html).not.toContain("/api/resume/download");
+  expect(html).not.toContain("View approved CV");
+});
+
+it("keeps CV access and profile photo settings outside the profile editor", () => {
+  const profile: PortfolioProfile = {
+    name: "Example Person", experience: [], projects: [], skills: [],
+    portrait: "portraits/9bb861aa-757c-453a-afd1-8e1291ccdcdf/11111111-1111-4111-8111-111111111111.jpg",
+  };
+  const html = renderToStaticMarkup(createElement(ProfileEditor, {
+    active: { status: "published", activeResumeId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf", profile },
+    publicPdfApproved: true,
+  }));
+
+  expect(html).not.toContain("Allow visitors to view the original CV PDF");
+  expect(html).not.toContain("Include a photo in the public profile");
+  expect(html).not.toContain("public-cv-access");
+  expect(html).not.toContain("View approved CV");
+  expect(html).not.toContain("Profile photo");
+  expect(html).not.toContain("Replace photo");
+  expect(html).not.toContain("Upload photo");
+  expect(html).not.toContain("Remove photo");
 });

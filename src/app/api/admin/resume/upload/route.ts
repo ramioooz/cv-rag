@@ -8,5 +8,5 @@ export const maxDuration = 60;
 export async function POST(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
-  return await enforceRateLimit(request, "pdfPrepare") ?? previewResponse(() => prepareUploadedResume(request));
+  return await enforceRateLimit(request, "pdfPrepare", undefined, true) ?? previewResponse(() => prepareUploadedResume(request));
 }

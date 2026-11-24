@@ -6,6 +6,7 @@ import { BodyTooLargeError, readLimitedBody } from "../../../../../lib/http/body
 import { isPortraitPath, readActivePortfolioProfile } from "../../../../../lib/portfolio/profile";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
 import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
+import { adminErrorDetail, adminResponseError } from "../../../../../lib/admin/error-detail";
 
 export const runtime = "nodejs";
 export const maxDuration = 30;
@@ -25,11 +26,12 @@ export async function POST(request: NextRequest) {
   }
   const expectedFormat = imageTypes.get(request.headers.get("content-type")?.split(";")[0] ?? "");
   if (!expectedFormat) return fail("Choose a JPEG, PNG, or WebP image.", 415);
-  const limited = await enforceRateLimit(request, "portraitUpload");
+  const limited = await enforceRateLimit(request, "portraitUpload", undefined, true);
   if (limited) return limited;
 
   try {
     const active = await readActivePortfolioProfile();
+    if (active.status !== "published") return fail("Publish a profile before uploading a portrait.", 409);
     if (active.activeResumeId !== ingestionId) return fail("The active resume changed. Refresh the page.", 409);
     const bytes = await readLimitedBody(request, 4 * 1024 * 1024);
     let image: Uint8Array<ArrayBuffer>;
@@ -51,12 +53,12 @@ export async function POST(request: NextRequest) {
       headers: { "Content-Type": "image/jpeg" },
       body: image,
     });
-    if (!result.ok) return fail("Could not save the portrait. Try again.", 503);
+    if (!result.ok) return fail(await adminResponseError(result, "Could not save the portrait."), 503);
     return Response.json({ portrait }, { status: 201, headers });
   } catch (error) {
     return error instanceof BodyTooLargeError
       ? fail("Choose an image of at most 4 MiB.", 413)
-      : fail("Portrait upload is temporarily unavailable. Try again.", 503);
+      : fail(adminErrorDetail(error, "Portrait upload failed."), 503);
   }
 }
 
@@ -65,7 +67,7 @@ export async function GET(request: NextRequest) {
   if (denied) return denied;
   const path = request.nextUrl.searchParams.get("path");
   if (!isPortraitPath(path)) return fail("Portrait not found.", 404);
-  const limited = await enforceRateLimit(request, "portraitPreview");
+  const limited = await enforceRateLimit(request, "portraitPreview", undefined, true);
   if (limited) return limited;
   try {
     const active = await readActivePortfolioProfile();
@@ -73,9 +75,9 @@ export async function GET(request: NextRequest) {
       return fail("Portrait not found.", 404);
     }
     const result = await supabaseRequest(`/storage/v1/object/authenticated/files/${path}`);
-    if (!result.ok) return fail("Portrait could not be loaded.", result.status === 404 ? 404 : 503);
+    if (!result.ok) return fail(await adminResponseError(result, "Portrait could not be loaded."), result.status === 404 ? 404 : 503);
     return new Response(result.body, { headers: { ...headers, "Content-Type": "image/jpeg" } });
-  } catch {
-    return fail("Portrait preview is temporarily unavailable.", 503);
+  } catch (error) {
+    return fail(adminErrorDetail(error, "Portrait preview failed."), 503);
   }
 }

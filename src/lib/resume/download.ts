@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseRequest } from "../supabase/server";
+import { adminResponseError } from "../admin/error-detail";
 
 export type ResumeDownloadState = {
   activeResumeId: string;
@@ -18,7 +19,7 @@ function validPath(value: unknown): value is string | null {
 
 export async function readActiveResumeDownload(): Promise<ActiveResumeDownload | null> {
   const response = await supabaseRequest("/rest/v1/rpc/read_active_resume_download", { method: "POST" });
-  if (!response.ok) throw new Error("Could not read resume download approval.");
+  if (!response.ok) throw new Error(await adminResponseError(response, "Could not read CV access approval."));
   const value = await response.json();
   if (value === null) return null;
   if (!value || typeof value.activeResumeId !== "string" || !resumeIdPattern.test(value.activeResumeId)
@@ -35,6 +36,6 @@ export async function setResumeDownloadConsent(ingestionId: string, approved: bo
     body: JSON.stringify({ p_ingestion_id: ingestionId, p_approved: approved }),
   });
   if (response.status === 409) return "stale";
-  if (!response.ok) throw new Error("Could not save resume download approval.");
+  if (!response.ok) throw new Error(await adminResponseError(response, "Could not save CV access approval."));
   return "saved";
 }

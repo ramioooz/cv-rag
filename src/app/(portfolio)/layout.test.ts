@@ -26,6 +26,7 @@ beforeEach(() => {
     if (url.pathname.endsWith("read_active_portfolio_profile")) {
       return Response.json({
         status: "published", activeResumeId,
+        portraitVisible: false,
         profile: { name: "Example Person", experience: [], projects: [], skills: [], contact: { email: "public@example.com" } },
       });
     }

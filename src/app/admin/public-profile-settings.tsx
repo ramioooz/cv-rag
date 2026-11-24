@@ -1,0 +1,189 @@
+"use client";
+
+import Image from "next/image";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import type { ActivePortfolioProfile } from "../../lib/portfolio/profile";
+import type { ResumeDownloadState } from "../../lib/resume/download";
+import ResumeDownload from "./resume-download";
+
+async function savePublishedProfile(ingestionId: string, portrait: string | undefined, active: Extract<ActivePortfolioProfile, { status: "published" }>, publicPdfApproved: boolean) {
+  const profile = { ...active.profile };
+  if (portrait) profile.portrait = portrait;
+  else delete profile.portrait;
+  const response = await fetch("/api/admin/profile", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      action: "publish",
+      ingestionId,
+      profile,
+      contactApproved: Boolean(active.profile.contact),
+      publicPdfApproved,
+    }),
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result) {
+    throw new Error(result?.error ?? (response.status === 401
+      ? "Your session expired. Sign in again." : "Could not save the profile photo."));
+  }
+}
+
+function ProfilePhotoSettings({ active, download, profileError, downloadError }: {
+  active: ActivePortfolioProfile | null;
+  download: ResumeDownloadState | null | undefined;
+  profileError?: string;
+  downloadError?: string;
+}) {
+  const router = useRouter();
+  const ingestionId = active?.activeResumeId;
+  const published = active?.status === "published" ? active : null;
+  const [portraitPath, setPortraitPath] = useState(published?.profile.portrait);
+  const hasPortrait = Boolean(portraitPath);
+  const canSaveProfile = Boolean(published && ingestionId
+    && download?.activeResumeId === ingestionId && typeof download.approved === "boolean");
+  const [visible, setVisible] = useState(active?.portraitVisible === true);
+  const [savedVisible, setSavedVisible] = useState(active?.portraitVisible === true);
+  const [pending, setPending] = useState<"visibility" | "upload" | "remove" | null>(null);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [stale, setStale] = useState(false);
+
+  async function saveVisibility(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!ingestionId || !hasPortrait) return;
+    setPending("visibility");
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/profile/portrait-visibility", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ingestionId, visible }),
+      });
+      const result = await response.json().catch(() => null);
+      if (response.status === 409) setStale(true);
+      if (!response.ok || result?.visible !== visible) {
+        throw new Error(result?.error ?? (response.status === 401
+          ? "Your session expired. Sign in again." : "Could not save photo visibility."));
+      }
+      setSavedVisible(visible);
+      setMessage("Photo visibility saved.");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save photo visibility.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function uploadPhoto(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || !published || !ingestionId || !canSaveProfile || !download) return;
+    setPending("upload");
+    setError("");
+    setMessage("");
+    try {
+      if (file.size > 4 * 1024 * 1024) throw new Error("Choose an image of at most 4 MiB.");
+      const response = await fetch(`/api/admin/profile/image?ingestionId=${ingestionId}`, {
+        method: "POST",
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || typeof result?.portrait !== "string") {
+        throw new Error(result?.error ?? (response.status === 401
+          ? "Your session expired. Sign in again." : "Could not upload the profile photo."));
+      }
+      await savePublishedProfile(ingestionId, result.portrait, published, download.approved);
+      setPortraitPath(result.portrait);
+      setVisible(false);
+      setSavedVisible(false);
+      setMessage("Profile photo saved. It is hidden publicly until you enable it.");
+      router.refresh();
+    } catch (cause) {
+      if (cause instanceof Error && /active resume changed/i.test(cause.message)) setStale(true);
+      setError(cause instanceof Error ? cause.message : "Could not upload the profile photo.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function removePhoto() {
+    if (!published || !ingestionId || !canSaveProfile || !download || !portraitPath) return;
+    setPending("remove");
+    setError("");
+    setMessage("");
+    try {
+      await savePublishedProfile(ingestionId, undefined, published, download.approved);
+      setPortraitPath(undefined);
+      setVisible(false);
+      setSavedVisible(false);
+      setMessage("Profile photo removed.");
+      router.refresh();
+    } catch (cause) {
+      if (cause instanceof Error && /active resume changed/i.test(cause.message)) setStale(true);
+      setError(cause instanceof Error ? cause.message : "Could not remove the profile photo.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  return (
+    <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-photo-title">
+      <h2 id="profile-photo-title" className="text-xl font-semibold text-amber-200">Profile photo</h2>
+      {active === null && <p role="alert" className="text-red-300">{profileError ?? "Could not load the active profile."}</p>}
+      {!published && active !== null && <p className="text-orange-300">Publish a profile before managing its photo.</p>}
+      {published && <div className="space-y-4">
+        <p className="text-sm text-stone-300">Upload or replace the published profile photo, then choose whether visitors can see it. New photos are hidden until you enable them.</p>
+        {portraitPath && <Image src={`/api/admin/profile/image?path=${encodeURIComponent(portraitPath)}`}
+          alt="Current profile photo" width={192} height={192} unoptimized
+          className="aspect-square w-48 rounded-xl border border-stone-700 object-cover" />}
+        <label className="block space-y-2 text-sm">
+          <span>{hasPortrait ? "Replace photo" : "Upload photo"}</span>
+          <input type="file" accept="image/jpeg,image/png,image/webp" disabled={!canSaveProfile || pending !== null || stale}
+            className="block w-full text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:text-stone-100 disabled:opacity-50"
+            onChange={(event) => void uploadPhoto(event)} />
+        </label>
+        <p className="text-sm text-stone-300">JPEG, PNG, or WebP, up to 4 MiB and 16 megapixels. The photo is displayed in a square.</p>
+        {!canSaveProfile && <p role={downloadError ? "alert" : undefined} className={`text-sm ${downloadError ? "text-red-300" : "text-orange-300"}`}>
+          {downloadError ?? "CV access settings could not be loaded. Refresh before changing the photo."}
+        </p>}
+        {hasPortrait && <button type="button" disabled={!canSaveProfile || pending !== null || stale}
+          className="rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50"
+          onClick={() => void removePhoto()}>Remove photo</button>}
+        {hasPortrait && <form onSubmit={saveVisibility} className="space-y-3">
+          <p className="text-sm text-stone-300">Choose whether the published profile photo appears on the public portfolio.</p>
+        <label className="flex items-start gap-2 text-sm" htmlFor="public-profile-photo">
+          <input id="public-profile-photo" type="checkbox" className="mt-1 shrink-0" checked={visible}
+            disabled={pending !== null || stale} onChange={(event) => { setVisible(event.target.checked); setError(""); setMessage(""); }} />
+          Show the profile photo on the public portfolio
+        </label>
+        <button type="submit" disabled={pending !== null || stale || visible === savedVisible}
+          className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
+          Save photo visibility
+        </button>
+        <p role="status" className={`text-sm ${pending ? "text-orange-300" : "text-emerald-300"}`}>
+          {pending === "visibility" ? "Saving photo visibility…" : message || (visible === savedVisible && !error
+            ? `Public photo: ${savedVisible ? "Enabled" : "Disabled"}` : null)}
+        </p>
+        </form>}
+        {pending && pending !== "visibility" && <p role="status" className="text-sm text-orange-300">{pending === "upload" ? "Saving profile photo…" : "Removing profile photo…"}</p>}
+        {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+      </div>}
+    </section>
+  );
+}
+
+export default function PublicProfileSettings({ active, download, profileError, downloadError }: {
+  active: ActivePortfolioProfile | null;
+  download: ResumeDownloadState | null | undefined;
+  profileError?: string;
+  downloadError?: string;
+}) {
+  return <div className="space-y-6">
+    <ResumeDownload key={`${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
+    <ProfilePhotoSettings key={active?.activeResumeId ?? "none"} active={active} download={download} profileError={profileError} downloadError={downloadError} />
+  </div>;
+}
