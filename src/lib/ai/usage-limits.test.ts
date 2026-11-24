@@ -1,0 +1,44 @@
+import { afterEach, expect, it, vi } from "vitest";
+
+const { supabaseRequest } = vi.hoisted(() => ({ supabaseRequest: vi.fn() }));
+vi.mock("../supabase/server", () => ({ supabaseRequest }));
+
+import { admitProviderRequest, ProviderUnavailableError } from "./usage-limits";
+
+afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
+
+it("sends the configured environment budgets to the shared atomic admission RPC", async () => {
+  vi.stubEnv("PROVIDER_CHAT_RPM", "5");
+  vi.stubEnv("PROVIDER_CHAT_RPD", "100");
+  supabaseRequest.mockResolvedValue(Response.json({ allowed: true }));
+
+  await admitProviderRequest("chat", "gemini-3.1-flash-lite");
+
+  const [, options] = supabaseRequest.mock.calls[0];
+  expect(JSON.parse(options.body)).toEqual({
+    p_model: "gemini-3.1-flash-lite", p_minute_limit: 5, p_day_limit: 100,
+  });
+});
+
+it("fails closed on invalid environment budgets while letting database overrides take precedence", async () => {
+  vi.stubEnv("PROVIDER_CHAT_RPM", "invalid");
+  vi.stubEnv("PROVIDER_CHAT_RPD", "");
+  supabaseRequest.mockResolvedValue(Response.json({ allowed: true }));
+
+  await admitProviderRequest("chat", "gemini-3.1-flash-lite");
+
+  const [, options] = supabaseRequest.mock.calls[0];
+  expect(JSON.parse(options.body)).toEqual({
+    p_model: "gemini-3.1-flash-lite", p_minute_limit: null, p_day_limit: null,
+  });
+});
+
+it("rejects a denied or unavailable admission without retrying the provider", async () => {
+  vi.stubEnv("PROVIDER_CHAT_RPM", "5");
+  vi.stubEnv("PROVIDER_CHAT_RPD", "100");
+  supabaseRequest.mockResolvedValue(Response.json({ allowed: false, retryAfter: 10 }));
+
+  await expect(admitProviderRequest("chat", "gemini-3.1-flash-lite")).rejects.toMatchObject({ retryAfter: 10 });
+  supabaseRequest.mockResolvedValue(new Response("database error", { status: 503 }));
+  await expect(admitProviderRequest("chat", "gemini-3.1-flash-lite")).rejects.toBeInstanceOf(ProviderUnavailableError);
+});
