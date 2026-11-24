@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 const confirmationPhrase = "Confirm";
+type BudgetValues = { chatRpm: string; chatRpd: string; embeddingRpm: string; embeddingRpd: string };
+const emptyBudgets: BudgetValues = { chatRpm: "", chatRpd: "", embeddingRpm: "", embeddingRpd: "" };
 
 export default function SystemControls() {
   const router = useRouter();
@@ -13,6 +15,33 @@ export default function SystemControls() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [completed, setCompleted] = useState(false);
+  const [budgets, setBudgets] = useState<BudgetValues>(emptyBudgets);
+  const [budgetSource, setBudgetSource] = useState({ chat: "environment", embedding: "environment" });
+  const [budgetsLoading, setBudgetsLoading] = useState(true);
+  const [budgetsPending, setBudgetsPending] = useState(false);
+  const [budgetsError, setBudgetsError] = useState("");
+  const [budgetsSaved, setBudgetsSaved] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void fetch("/api/admin/system-settings", { cache: "no-store" }).then(async response => {
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || typeof data !== "object") {
+        throw new Error(typeof data?.error === "string" ? data.error : "Could not load provider request budgets.");
+      }
+      if (!active) return;
+      setBudgets({
+        chatRpm: data.chat?.requestsPerMinute == null ? "" : String(data.chat.requestsPerMinute),
+        chatRpd: data.chat?.requestsPerDay == null ? "" : String(data.chat.requestsPerDay),
+        embeddingRpm: data.embedding?.requestsPerMinute == null ? "" : String(data.embedding.requestsPerMinute),
+        embeddingRpd: data.embedding?.requestsPerDay == null ? "" : String(data.embedding.requestsPerDay),
+      });
+      setBudgetSource({ chat: data.chat?.source ?? "environment", embedding: data.embedding?.source ?? "environment" });
+    }).catch(cause => {
+      if (active) setBudgetsError(cause instanceof Error ? cause.message : "Could not load provider request budgets.");
+    }).finally(() => { if (active) setBudgetsLoading(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -45,9 +74,70 @@ export default function SystemControls() {
     }
   }
 
+  async function saveBudgets(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setBudgetsPending(true);
+    setBudgetsError("");
+    setBudgetsSaved(false);
+    try {
+      const response = await fetch("/api/admin/system-settings", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chatRpm: Number(budgets.chatRpm), chatRpd: Number(budgets.chatRpd),
+          embeddingRpm: Number(budgets.embeddingRpm), embeddingRpd: Number(budgets.embeddingRpd),
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || typeof data !== "object") {
+        throw new Error(typeof data?.error === "string" ? data.error : "Could not save provider request budgets.");
+      }
+      setBudgetSource({ chat: "saved", embedding: "saved" });
+      setBudgetsSaved(true);
+    } catch (cause) {
+      setBudgetsError(cause instanceof Error ? cause.message : "Could not save provider request budgets.");
+    } finally {
+      setBudgetsPending(false);
+    }
+  }
+
   return (
     <section aria-labelledby="system-controls-title" className="space-y-3 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
       <h2 id="system-controls-title" className="text-xl font-semibold text-amber-200">System-wide controls</h2>
+      <section aria-labelledby="provider-budgets-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
+        <div className="space-y-2">
+          <h3 id="provider-budgets-title" className="text-lg font-semibold text-amber-200">Provider request budgets</h3>
+          <p className="max-w-3xl text-sm text-stone-300">
+            Set shared request limits for chat and résumé embeddings. These limits apply across visitors and app instances.
+            Until saved here, the environment values are used. Keep limits within your provider allowance; the application does not check billing or switch to a paid fallback.
+          </p>
+          <p className="text-sm text-stone-400">Per-minute limits range from 1 to 1,000,000. Daily limits range from 1 to 10,000,000.</p>
+        </div>
+        <form onSubmit={saveBudgets} className="space-y-4">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <BudgetInput label="Chat requests per minute" value={budgets.chatRpm} max={1_000_000} disabled={budgetsLoading || budgetsPending}
+              onChange={value => { setBudgets(current => ({ ...current, chatRpm: value })); setBudgetsSaved(false); }} />
+            <BudgetInput label="Chat requests per day" value={budgets.chatRpd} max={10_000_000} disabled={budgetsLoading || budgetsPending}
+              onChange={value => { setBudgets(current => ({ ...current, chatRpd: value })); setBudgetsSaved(false); }} />
+            <BudgetInput label="Embedding requests per minute" value={budgets.embeddingRpm} max={1_000_000} disabled={budgetsLoading || budgetsPending}
+              onChange={value => { setBudgets(current => ({ ...current, embeddingRpm: value })); setBudgetsSaved(false); }} />
+            <BudgetInput label="Embedding requests per day" value={budgets.embeddingRpd} max={10_000_000} disabled={budgetsLoading || budgetsPending}
+              onChange={value => { setBudgets(current => ({ ...current, embeddingRpd: value })); setBudgetsSaved(false); }} />
+          </div>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-stone-400">
+              {budgetsLoading ? "Loading current setting source…" : budgetsError ? "Current source unavailable" : <>Chat: {budgetSource.chat === "saved" ? "saved setting" : "environment fallback"} · Embeddings: {budgetSource.embedding === "saved" ? "saved setting" : "environment fallback"}</>}
+            </p>
+            <button type="submit" disabled={budgetsLoading || budgetsPending}
+              className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
+              {budgetsPending ? "Saving…" : "Save request budgets"}
+            </button>
+          </div>
+          {budgetsLoading && <p role="status" className="text-sm text-stone-300">Loading current request budgets…</p>}
+          {budgetsSaved && <p role="status" className="text-sm text-emerald-300">Provider request budgets saved and active across app instances.</p>}
+          {budgetsError && <p role="alert" className="text-sm text-red-300">{budgetsError}</p>}
+        </form>
+      </section>
       <div className="flex flex-col gap-4 rounded-lg border border-red-900/70 bg-stone-950 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
           <h3 className="font-semibold text-red-300">Danger zone</h3>
@@ -97,5 +187,19 @@ export default function SystemControls() {
         </dialog>
       )}
     </section>
+  );
+}
+
+function BudgetInput({ label, value, max, disabled, onChange }: {
+  label: string; value: string; max: number; disabled: boolean; onChange: (value: string) => void;
+}) {
+  const id = `provider-budget-${label.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
+  return (
+    <label htmlFor={id} className="block space-y-1 text-sm text-stone-200">
+      <span>{label}</span>
+      <input id={id} type="number" min={1} max={max} step={1} required value={value} disabled={disabled}
+        onChange={event => onChange(event.target.value)}
+        className="w-full rounded-lg border border-stone-600 bg-stone-900 px-3 py-2 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
+    </label>
   );
 }

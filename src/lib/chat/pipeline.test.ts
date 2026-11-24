@@ -35,11 +35,14 @@ it("dispatches once after shared admission and records a quota cooldown without 
   expect(send.mock.calls.every(([url]) => !/billing|projects\//.test(String(url)))).toBe(true);
 });
 
-it("requires explicit valid budgets instead of silently allowing unconfigured requests", async () => {
+it("fails closed through shared admission when no saved or environment budget is configured", async () => {
   const { guardedProviderFetch } = await import("../ai/provider");
   vi.stubEnv("PROVIDER_CHAT_RPM", "");
+  send.mockResolvedValue(new Response("budget unavailable", { status: 503 }));
   await expect(guardedProviderFetch("chat", "test-model")("https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent", { method: "POST" })).rejects.toThrow();
-  expect(send).not.toHaveBeenCalled();
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(new URL(String(send.mock.calls[0][0])).hostname).toBe("database.test");
+  expect(JSON.parse(String(send.mock.calls[0][1]?.body))).toMatchObject({ p_minute_limit: null, p_day_limit: 100 });
 });
 
 it("rejects a different model before dispatch instead of permitting an unbudgeted fallback", async () => {
