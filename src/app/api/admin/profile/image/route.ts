@@ -30,6 +30,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const active = await readActivePortfolioProfile();
+    if (active.status !== "published") return fail("Publish a profile before uploading a portrait.", 409);
     if (active.activeResumeId !== ingestionId) return fail("The active resume changed. Refresh the page.", 409);
     const bytes = await readLimitedBody(request, 4 * 1024 * 1024);
     let image: Uint8Array<ArrayBuffer>;

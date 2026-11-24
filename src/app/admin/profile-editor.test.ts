@@ -49,7 +49,7 @@ it("keeps the CV access controls outside the profile editor", () => {
   expect(html).not.toContain("View approved CV");
 });
 
-it("keeps CV access and photo visibility settings outside the profile editor", () => {
+it("keeps CV access and profile photo settings outside the profile editor", () => {
   const profile: PortfolioProfile = {
     name: "Example Person", experience: [], projects: [], skills: [],
     portrait: "portraits/9bb861aa-757c-453a-afd1-8e1291ccdcdf/11111111-1111-4111-8111-111111111111.jpg",
@@ -63,5 +63,8 @@ it("keeps CV access and photo visibility settings outside the profile editor", (
   expect(html).not.toContain("Include a photo in the public profile");
   expect(html).not.toContain("public-cv-access");
   expect(html).not.toContain("View approved CV");
-  expect(html).toContain("Replace photo");
+  expect(html).not.toContain("Profile photo");
+  expect(html).not.toContain("Replace photo");
+  expect(html).not.toContain("Upload photo");
+  expect(html).not.toContain("Remove photo");
 });

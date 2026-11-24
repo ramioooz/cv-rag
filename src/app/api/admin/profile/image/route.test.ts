@@ -64,6 +64,16 @@ it("requires authentication for uploads and draft previews", async () => {
   expect((await preview(request("/api/admin/profile/image?path=anything", undefined, false))).status).toBe(401);
 });
 
+it("only accepts portrait uploads after a profile has been published", async () => {
+  const bytes = await sharp({ create: { width: 24, height: 40, channels: 3, background: "red" } }).png().toBuffer();
+  active.status = "profile_pending";
+  active.profile = null;
+  const result = await upload(request(`/api/admin/profile/image?ingestionId=${id}`, bytes));
+  expect(result.status).toBe(409);
+  expect((await result.json()).error).toBe("Publish a profile before uploading a portrait.");
+  expect(files.size).toBe(0);
+});
+
 it("rejects invalid, oversized, or unsupported images", async () => {
   const path = `/api/admin/profile/image?ingestionId=${id}`;
   expect((await upload(request(path, new TextEncoder().encode("not a picture")))).status).toBe(422);

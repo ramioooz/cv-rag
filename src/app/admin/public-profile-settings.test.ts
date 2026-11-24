@@ -20,18 +20,35 @@ it("puts CV access and photo visibility in public profile settings", () => {
   expect(html).toContain("View original CV");
   expect(html).toContain("View approved CV");
   expect(html).toContain("Profile photo");
+  expect(html).toContain("Replace photo");
+  expect(html).toContain('accept="image/jpeg,image/png,image/webp"');
   expect(html).toContain("Show the profile photo on the public portfolio");
   expect(html).toContain("Public photo: Disabled");
   expect(html).toContain("disposition=inline");
 });
 
-it("does not expose photo visibility before a published profile has a photo", () => {
+it("does not expose photo controls before a profile is published", () => {
   const html = renderToStaticMarkup(createElement(PublicProfileSettings, {
     active: { status: "profile_pending", activeResumeId: id, profile: null, portraitVisible: false },
     download: null,
   }));
 
   expect(html).toContain("Approve and publish a résumé");
-  expect(html).toContain("Publish a profile with a photo");
+  expect(html).toContain("Publish a profile before managing its photo.");
+  expect(html).not.toContain('id="public-profile-photo"');
+  expect(html).not.toContain('type="file"');
+});
+
+it("allows uploading a photo after a profile is published, even when none is set", () => {
+  const html = renderToStaticMarkup(createElement(PublicProfileSettings, {
+    active: {
+      status: "published", activeResumeId: id, portraitVisible: false,
+      profile: { name: "Example Person", experience: [], projects: [], skills: [] },
+    },
+    download: { activeResumeId: id, filename: "resume.pdf", approved: true },
+  }));
+
+  expect(html).toContain("Upload photo");
+  expect(html).toContain('type="file"');
   expect(html).not.toContain('id="public-profile-photo"');
 });
