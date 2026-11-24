@@ -19,8 +19,8 @@ export default async function Home() {
   const cards = visibleSections(profile);
   return (
     <>
-      <section className={profile?.portrait ? "flex flex-col gap-7 sm:flex-row sm:items-center sm:gap-9" : "max-w-3xl"}>
-        {profile?.portrait && <Image src={`/api/portfolio/image?path=${encodeURIComponent(profile.portrait)}`}
+      <section className={profile?.portrait && portfolio?.portraitVisible === true ? "flex flex-col gap-7 sm:flex-row sm:items-center sm:gap-9" : "max-w-3xl"}>
+        {profile?.portrait && portfolio?.portraitVisible === true && <Image src={`/api/portfolio/image?path=${encodeURIComponent(profile.portrait)}`}
           alt={`Portrait of ${profile.name}`} width={256} height={256} unoptimized priority
           className="aspect-square w-56 shrink-0 rounded-xl border border-stone-700 object-cover sm:w-64" />}
         <div className="min-w-0">

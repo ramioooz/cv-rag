@@ -7,6 +7,7 @@ import { redactResumeText } from "../resume/redaction";
 import { hasInstructionOverride } from "../security/untrusted-text";
 import { supabaseRequest } from "../supabase/server";
 import { isPortfolioDraft } from "./profile";
+import { adminResponseError } from "../admin/error-detail";
 
 const text = { type: "string" } as const;
 const draftSchema = jsonSchema<unknown>({
@@ -103,7 +104,7 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
     order: "chunk_index.asc",
   });
   const response = await supabaseRequest("/rest/v1/resume_chunks?" + query, { signal });
-  if (!response.ok) throw new Error("Could not read published resume text.");
+  if (!response.ok) throw new Error(await adminResponseError(response, "Could not read published résumé text."));
   const rows: { content: string }[] = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
   return generatePortfolioDraftFromChunks(rows.map(({ content }) => content), signal);
 }

@@ -3,21 +3,33 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { hasAdminSession } from "../../lib/admin/access";
 import { sessionCookie } from "../../lib/admin/session";
-import { readActivePortfolioProfile, readActiveResumeChunks } from "../../lib/portfolio/profile";
+import { readActivePortfolioProfile, readActiveResumeChunks, type ActiveResumeChunk, type ActivePortfolioProfile } from "../../lib/portfolio/profile";
 import { readActiveResumeDownload } from "../../lib/resume/download";
 import AdminNavigation from "./admin-navigation";
 import SystemControls from "./system-controls";
+import PublicProfileSettings from "./public-profile-settings";
+import { adminErrorDetail } from "../../lib/admin/error-detail";
 
 export default async function AdminPage() {
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!hasAdminSession(token)) redirect("/admin/sign-in");
-  const active = await readActivePortfolioProfile().catch(() => null);
-  const [download, chunks] = active?.activeResumeId
-    ? await Promise.all([
-      readActiveResumeDownload().catch(() => undefined),
-      readActiveResumeChunks().catch(() => undefined),
-    ])
-    : [null, []];
+  let active: ActivePortfolioProfile | null = null;
+  let activeError: string | undefined;
+  try { active = await readActivePortfolioProfile(); }
+  catch (error) { activeError = adminErrorDetail(error, "Could not load the active profile."); }
+  let download: Awaited<ReturnType<typeof readActiveResumeDownload>> | null = null;
+  let downloadError: string | undefined;
+  let chunks: ActiveResumeChunk[] = [];
+  let chunksError: string | undefined;
+  if (active?.activeResumeId) {
+    const [downloadResult, chunksResult] = await Promise.allSettled([
+      readActiveResumeDownload(), readActiveResumeChunks(),
+    ]);
+    if (downloadResult.status === "fulfilled") download = downloadResult.value;
+    else downloadError = adminErrorDetail(downloadResult.reason, "Could not load CV access approval.");
+    if (chunksResult.status === "fulfilled") chunks = chunksResult.value;
+    else chunksError = adminErrorDetail(chunksResult.reason, "Could not load the published résumé chunks.");
+  }
   const confirmedFirstUpload = active?.status === "no_resume" && !active.activeResumeId;
 
   return (
@@ -39,12 +51,13 @@ export default async function AdminPage() {
         <h1 className="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
         <AdminNavigation
           setup={active === null
-            ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-amber-200">Could not confirm the active résumé. Refresh the page and try again.</p>
+            ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-red-300">{activeError ?? "Could not load the active profile."}</p>
             : <ResumeEditor key={active?.activeResumeId ?? active?.status}
               active={active} firstUpload={confirmedFirstUpload}
-              activeChunks={chunks ?? []} activeChunksAvailable={chunks !== undefined}
+              activeChunks={chunks} activeChunksAvailable={chunksError === undefined} activeChunksError={chunksError}
               publicPdfApproved={download?.approved} />}
           systemSettings={<SystemControls />}
+          publicProfileSettings={<PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError} />}
         />
       </main>
     </div>

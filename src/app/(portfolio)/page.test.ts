@@ -52,6 +52,26 @@ it("shows visitor chat for a published profile with no section cards", async () 
   expect(html).toContain("VISITOR_CHAT");
 });
 
+it("does not expose a stored profile photo when public visibility is disabled", async () => {
+  givenPortfolio({
+    status: "published", activeResumeId: id, portraitVisible: false,
+    profile: { ...profile, portrait: `portraits/${id}/22222222-2222-4222-8222-222222222222.jpg` },
+  });
+
+  const html = await homeMarkup();
+
+  expect(html).not.toContain("/api/portfolio/image?");
+});
+
+it("shows a stored profile photo when public visibility is enabled", async () => {
+  givenPortfolio({
+    status: "published", activeResumeId: id, portraitVisible: true,
+    profile: { ...profile, portrait: `portraits/${id}/22222222-2222-4222-8222-222222222222.jpg` },
+  });
+
+  expect(await homeMarkup()).toContain("/api/portfolio/image?");
+});
+
 it("hides visitor chat when the active release is unavailable", async () => {
   givenPortfolio(null);
 

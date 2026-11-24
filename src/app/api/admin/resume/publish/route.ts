@@ -6,6 +6,7 @@ import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
 import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
+import { adminErrorDetail, adminResponseError } from "../../../../../lib/admin/error-detail";
 
 export const maxDuration = 60;
 
@@ -24,18 +25,11 @@ function rpc(name: string, body: object, signal: AbortSignal) {
 }
 
 function readableError(error: unknown, fallback: string) {
-  if (!(error instanceof Error)) return fallback;
-  const message = error.message.trim().replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500);
-  return message || fallback;
+  return adminErrorDetail(error, fallback);
 }
 
 async function responseError(response: Response, fallback: string) {
-  const data = await response.json().catch(() => null);
-  if (data && typeof data === "object") {
-    if (typeof data.message === "string" && data.message.trim()) return readableError(new Error(data.message), fallback);
-    if (typeof data.error === "string" && data.error.trim()) return readableError(new Error(data.error), fallback);
-  }
-  return fallback;
+  return adminResponseError(response, fallback);
 }
 
 export async function POST(request: NextRequest) {
@@ -79,11 +73,11 @@ export async function POST(request: NextRequest) {
     if (result.status === "published") {
       return Response.json({ chunkCount: result.chunkCount }, { headers });
     }
-    const limited = await enforceRateLimit(request, "resumePublish", signal);
+    const limited = await enforceRateLimit(request, "resumePublish", signal, true);
     if (limited) return limited;
 
     const reusable = await rpc("prepared_resume_embeddings_match", { p_ingestion_id: attemptedPublication, p_contents: contents }, signal);
-    if (!reusable.ok) throw new PreviewError("Could not validate the prepared résumé. Try again.", 502);
+    if (!reusable.ok) throw new PreviewError(await responseError(reusable, "Could not validate the prepared résumé."), 502);
     const reuseEmbeddings = await reusable.json().catch(() => false) === true;
     let embeddings: number[][] | null = null;
     if (!reuseEmbeddings) {

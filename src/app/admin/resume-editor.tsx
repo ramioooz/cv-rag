@@ -57,11 +57,12 @@ function WizardProgress({ current }: { current: WizardStep }) {
   );
 }
 
-export default function ResumeEditor({ firstUpload = false, active, activeChunks, activeChunksAvailable = true, publicPdfApproved }: {
+export default function ResumeEditor({ firstUpload = false, active, activeChunks, activeChunksAvailable = true, activeChunksError, publicPdfApproved }: {
   firstUpload?: boolean;
   active: ActivePortfolioProfile;
   activeChunks: ActiveResumeChunk[];
   activeChunksAvailable?: boolean;
+  activeChunksError?: string;
   publicPdfApproved?: boolean;
 }) {
   const router = useRouter();
@@ -219,7 +220,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         ) : hasActiveResume && !firstUploadFlow ? (
           <>
             <p className="text-sm text-stone-300">Published chunks are read-only here. Start a replacement to edit them.</p>
-            {!activeChunksAvailable && <p role="alert" className="text-red-300">Could not load the published chunks. Refresh and try again.</p>}
+            {!activeChunksAvailable && <p role="alert" className="text-red-300">{activeChunksError ?? "Could not load the published chunks."}</p>}
             <ol className="space-y-3">
               {activeChunks.map(({ content, metadata }, index) => (
                 <li key={metadata.slug} className="rounded-lg border border-stone-700 p-3">
@@ -266,7 +267,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
               router.refresh();
             }} />
         ) : hasActiveResume && !firstUploadFlow ? (
-          <ProfileEditor key={active.activeResumeId} active={active} publicPdfApproved={publicPdfApproved}
+          <ProfileEditor key={`${active.activeResumeId}:${publicPdfApproved ?? "unknown"}`} active={active} publicPdfApproved={publicPdfApproved}
             onBackToTesting={() => setWizardStep("tester")} onComplete={() => router.refresh()} />
         ) : <p>Complete chunk review and testing before editing the profile.</p>}
         {publishedMessage && <p role="status" className="mt-3 text-emerald-300">The résumé and portfolio profile are published.</p>}

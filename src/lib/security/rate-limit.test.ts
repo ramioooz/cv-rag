@@ -77,3 +77,13 @@ it("fails closed for transport failures, database errors, and malformed admissio
     expect(await response?.text()).not.toContain("private");
   }
 });
+
+it("returns sanitized failure details only when requested by an authenticated admin route", async () => {
+  calls.mockResolvedValueOnce(Response.json({ message: "RPC failed" }, { status: 500 }))
+    .mockRejectedValueOnce(new Error("transport failed"));
+  const databaseFailure = await enforceRateLimit(request(), "profilePublish", undefined, true);
+  expect(databaseFailure?.status).toBe(503);
+  expect(await databaseFailure?.json()).toMatchObject({ error: "RPC failed" });
+  const publicFailure = await enforceRateLimit(request(), "publicChat");
+  expect(await publicFailure?.json()).toMatchObject({ error: "This operation is temporarily unavailable. Try again." });
+});

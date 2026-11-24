@@ -4,6 +4,7 @@ import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
 import { generatePortfolioDraft, generatePreparedPortfolioDraft } from "../../../../lib/portfolio/draft";
 import { isPortfolioProfile, publishPortfolioProfile, publishPreparedResumeWithProfile, readActivePortfolioProfile } from "../../../../lib/portfolio/profile";
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
+import { adminErrorDetail } from "../../../../lib/admin/error-detail";
 
 export const maxDuration = 30;
 const headers = { "Cache-Control": "no-store" };
@@ -11,17 +12,6 @@ const staleMessage = "The active resume changed. Reload the editor and review th
 
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers });
-}
-
-function adminErrorDetail(error: unknown) {
-  if (!(error instanceof Error)) return "";
-  return error.message.trim()
-    .replace(/AIza[0-9A-Za-z_-]{20,}/g, "[redacted]")
-    .replace(/Bearer\s+\S+/gi, "Bearer [redacted]")
-    .replace(/((?:api[_ -]?key|authorization|service[_ -]?role[_ -]?key|key)\s*[:=]\s*)[^\s,;]+/gi, "$1[redacted]")
-    .replace(/eyJ[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g, "[redacted token]")
-    .replace(/[\u0000-\u001f\u007f]/g, " ")
-    .slice(0, 500);
 }
 
 export async function POST(request: NextRequest) {
@@ -45,7 +35,7 @@ export async function POST(request: NextRequest) {
 
   try {
     if (action === "draft" || action === "draft_prepared") {
-      const limited = await enforceRateLimit(request, "profileDraft");
+      const limited = await enforceRateLimit(request, "profileDraft", undefined, true);
       if (limited) return limited;
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
       if (action === "draft_prepared") {
@@ -73,7 +63,7 @@ export async function POST(request: NextRequest) {
       return fail("Confirm that the contact details may be shown publicly.", 400);
     }
     if (Buffer.byteLength(JSON.stringify(profile)) > 64_000) return fail("The portfolio profile is too large.", 413);
-    const limited = await enforceRateLimit(request, "profilePublish");
+    const limited = await enforceRateLimit(request, "profilePublish", undefined, true);
     if (limited) return limited;
     if (action === "publish_prepared") {
       const chunkCount = await publishPreparedResumeWithProfile(ingestionId, profile, publicPdfApproved);
@@ -84,10 +74,9 @@ export async function POST(request: NextRequest) {
     const status = await publishPortfolioProfile(ingestionId, profile, publicPdfApproved);
     return status === "stale" ? fail(staleMessage, 409) : Response.json({ status }, { headers });
   } catch (error) {
-    const detail = adminErrorDetail(error);
     const fallback = action === "draft" || action === "draft_prepared"
       ? "Could not generate a draft. Check the résumé state and provider configuration, then try again."
       : "Could not publish the profile. Check the résumé state and database configuration, then try again.";
-    return fail(detail || fallback, 503);
+    return fail(adminErrorDetail(error, fallback), 503);
   }
 }

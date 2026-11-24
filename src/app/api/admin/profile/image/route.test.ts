@@ -11,7 +11,7 @@ vi.mock("server-only", () => ({}));
 const id = "11111111-1111-4111-8111-111111111111";
 const secret = "test-session-secret-with-over-32-bytes";
 const profile = { name: "Alex Example", experience: [], projects: [], skills: [] };
-let active: { status: string; activeResumeId: string; profile: object | null };
+let active: { status: string; activeResumeId: string; profile: object | null; portraitVisible: boolean };
 let files: Map<string, Uint8Array>;
 
 function request(path: string, body?: Uint8Array | string, authorized = true, type = "image/png") {
@@ -34,14 +34,14 @@ beforeEach(() => {
   vi.stubEnv("ADMIN_SESSION_SECRET", secret);
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  active = { status: "published", activeResumeId: id, profile };
+  active = { status: "published", activeResumeId: id, profile, portraitVisible: false };
   files = new Map();
   vi.stubGlobal("fetch", async (url: URL, options: RequestInit) => {
     if (url.pathname.endsWith("/check_rate_limit")) return Response.json(true);
     if (url.pathname.endsWith("/read_active_portfolio_profile")) return Response.json(active);
     if (url.pathname.endsWith("/publish_portfolio_profile_with_access")) {
       const input = JSON.parse(options.body as string);
-      active = { ...active, profile: input.p_profile };
+      active = { ...active, profile: input.p_profile, portraitVisible: false };
       return new Response(null, { status: 204 });
     }
     if (url.pathname.startsWith("/storage/v1/object/files/") && options.method === "POST") {
@@ -64,6 +64,16 @@ it("requires authentication for uploads and draft previews", async () => {
   expect((await preview(request("/api/admin/profile/image?path=anything", undefined, false))).status).toBe(401);
 });
 
+it("only accepts portrait uploads after a profile has been published", async () => {
+  const bytes = await sharp({ create: { width: 24, height: 40, channels: 3, background: "red" } }).png().toBuffer();
+  active.status = "profile_pending";
+  active.profile = null;
+  const result = await upload(request(`/api/admin/profile/image?ingestionId=${id}`, bytes));
+  expect(result.status).toBe(409);
+  expect((await result.json()).error).toBe("Publish a profile before uploading a portrait.");
+  expect(files.size).toBe(0);
+});
+
 it("rejects invalid, oversized, or unsupported images", async () => {
   const path = `/api/admin/profile/image?ingestionId=${id}`;
   expect((await upload(request(path, new TextEncoder().encode("not a picture")))).status).toBe(422);
@@ -73,7 +83,7 @@ it("rejects invalid, oversized, or unsupported images", async () => {
   expect((await upload(request(path, oversized))).status).toBe(422);
 });
 
-it("keeps uploads private until publication, then removes public access when unpublished", async () => {
+it("keeps new photos private until explicitly enabled, then removes access when unpublished", async () => {
   const bytes = await sharp({ create: { width: 24, height: 40, channels: 3, background: "red" } }).png().toBuffer();
   const result = await upload(request(`/api/admin/profile/image?ingestionId=${id}`, bytes));
   expect(result.status).toBe(201);
@@ -92,8 +102,14 @@ it("keeps uploads private until publication, then removes public access when unp
   }), true, "application/json"));
   expect(saved.status).toBe(200);
   const visible = await publicImage(request(`/api/portfolio/image?path=${portrait}`));
-  expect(visible.status).toBe(200);
-  expect(visible.headers.get("cache-control")).toContain("no-store");
+  expect(visible.status).toBe(404);
+  active.portraitVisible = true;
+  const enabled = await publicImage(request(`/api/portfolio/image?path=${portrait}`));
+  expect(enabled.status).toBe(200);
+  expect(enabled.headers.get("cache-control")).toContain("no-store");
+  active.portraitVisible = false;
+  const disabled = await publicImage(request(`/api/portfolio/image?path=${portrait}`));
+  expect(disabled.status).toBe(404);
   active.profile = profile;
   expect((await publicImage(request(`/api/portfolio/image?path=${portrait}`))).status).toBe(404);
 });

@@ -12,7 +12,7 @@ export async function GET(request: NextRequest) {
     const active = await readActivePortfolioProfile();
     const portrait = active.profile?.portrait;
     const requested = request.nextUrl.searchParams.get("path");
-    if (!portrait || (requested !== null && requested !== portrait)
+    if (active.portraitVisible !== true || !portrait || (requested !== null && requested !== portrait)
       || !portrait.startsWith(`portraits/${active.activeResumeId}/`)) {
       return new Response(null, { status: 404, headers });
     }
