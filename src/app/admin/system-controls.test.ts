@@ -9,6 +9,9 @@ it("explains the reset scope and exposes an explicit start-over control", () => 
   const html = renderToStaticMarkup(createElement(SystemControls));
 
   expect(html).toContain("System-wide controls");
+  expect(html).toContain("Provider request budgets");
+  expect(html).toContain("Chat requests per minute");
+  expect(html).toContain("Embedding requests per day");
   expect(html).toContain("Danger zone");
   expect(html).toContain("uploaded résumé PDF");
   expect(html).toContain("prepared chunks and embeddings");

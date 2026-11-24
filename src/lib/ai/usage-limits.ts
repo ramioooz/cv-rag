@@ -8,15 +8,15 @@ export class ProviderQuotaError extends ProviderUnavailableError {
   constructor(readonly retryAfter: number) { super("The shared model allowance is temporarily exhausted."); }
 }
 
-function budget(name: string) {
+function budget(name: string, maximum: number) {
   const raw = process.env[name]?.trim() ?? "";
-  if (!/^[1-9]\d{0,6}$/.test(raw) || Number(raw) > 1_000_000) throw new ProviderUnavailableError("Configure explicit model request budgets.");
+  if (!/^[1-9]\d*$/.test(raw) || Number(raw) > maximum) return null;
   return Number(raw);
 }
 
 export async function admitProviderRequest(kind: ProviderKind, model: string, signal?: AbortSignal) {
   const prefix = kind === "chat" ? "PROVIDER_CHAT" : "PROVIDER_EMBEDDING";
-  const minute = budget(`${prefix}_RPM`), day = budget(`${prefix}_RPD`);
+  const minute = budget(`${prefix}_RPM`, 1_000_000), day = budget(`${prefix}_RPD`, 10_000_000);
   const response = await supabaseRequest("/rest/v1/rpc/admit_provider_request", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ p_model: model, p_minute_limit: minute, p_day_limit: day }),
