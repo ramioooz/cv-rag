@@ -208,7 +208,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                   The original PDF may contain its original contact details. This choice takes effect when you save the profile.
                 </p>
                 {!preparedReview && savedPdfApproved && ingestionId && (
-                  <a href={`/api/resume/download?ingestionId=${ingestionId}`} target="_blank" rel="noreferrer"
+                  <a href={`/api/resume/download?ingestionId=${ingestionId}&disposition=inline`} target="_blank" rel="noreferrer"
                     className={secondary}>
                     View approved CV
                   </a>

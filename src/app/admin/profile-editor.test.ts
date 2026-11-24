@@ -37,3 +37,14 @@ it("renders prepared profile review without publishing controls", () => {
   expect(generateButton).not.toContain('disabled=""');
   expect(publishButton?.[0]).toContain("disabled=");
 });
+
+it("opens the approved CV viewer in a new tab using inline PDF delivery", () => {
+  const profile: PortfolioProfile = { name: "Example Person", experience: [], projects: [], skills: [] };
+  const html = renderToStaticMarkup(createElement(ProfileEditor, {
+    active: { status: "published", activeResumeId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf", profile },
+    publicPdfApproved: true,
+  }));
+
+  expect(html).toContain('href="/api/resume/download?ingestionId=9bb861aa-757c-453a-afd1-8e1291ccdcdf&amp;disposition=inline" target="_blank"');
+  expect(html).toContain(">View approved CV</a>");
+});
