@@ -48,6 +48,8 @@ jobs:
         run: supabase db reset --no-seed
       - name: Verify portfolio reset behavior
         run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/portfolio_reset.sql
+      - name: Verify public profile photo visibility
+        run: psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -f supabase/tests/portrait_visibility.sql
       - name: Remove disposable database services and volumes
         if: always()
         run: supabase stop --no-backup

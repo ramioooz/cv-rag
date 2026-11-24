@@ -7,6 +7,7 @@ import { readActivePortfolioProfile, readActiveResumeChunks } from "../../lib/po
 import { readActiveResumeDownload } from "../../lib/resume/download";
 import AdminNavigation from "./admin-navigation";
 import SystemControls from "./system-controls";
+import PublicProfileSettings from "./public-profile-settings";
 
 export default async function AdminPage() {
   const token = (await cookies()).get(sessionCookie)?.value;
@@ -45,6 +46,7 @@ export default async function AdminPage() {
               activeChunks={chunks ?? []} activeChunksAvailable={chunks !== undefined}
               publicPdfApproved={download?.approved} />}
           systemSettings={<SystemControls />}
+          publicProfileSettings={<PublicProfileSettings active={active} download={download} />}
         />
       </main>
     </div>

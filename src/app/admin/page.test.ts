@@ -16,6 +16,7 @@ vi.mock("./resume-editor", () => ({ default: ({ firstUpload }: { firstUpload?: b
 vi.mock("./resume-download", () => ({ default: () => "PUBLIC_RESUME_DOWNLOAD" }));
 vi.mock("./ingestion-history", () => ({ default: () => "INGESTION_HISTORY" }));
 vi.mock("./profile-editor", () => ({ default: () => "PORTFOLIO_PROFILE" }));
+vi.mock("./public-profile-settings", () => ({ default: () => "PUBLIC_PROFILE_SETTINGS" }));
 vi.mock("./test-chat", () => ({ default: () => "TEST_CHAT" }));
 vi.mock("./system-controls", () => ({ default: () => "SYSTEM_CONTROLS" }));
 
@@ -51,9 +52,12 @@ it("opens the Setup page by default and keeps System Settings separate", async (
   expect(html).toContain('aria-current="page"');
   expect(html).toContain("Setup</span>");
   expect(html).toContain("System Settings</span>");
+  expect(html).toContain("Public profile settings</span>");
   expect(html).toContain('aria-label="System Settings" hidden=""');
+  expect(html).toContain('aria-label="Public profile settings" hidden=""');
   expect(html).toContain("FIRST_UPLOAD_RESUME");
   expect(html).toContain("SYSTEM_CONTROLS");
+  expect(html).toContain("PUBLIC_PROFILE_SETTINGS");
   expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
   expect(html).not.toContain("INGESTION_HISTORY");
   expect(html).not.toContain("PORTFOLIO_PROFILE");
@@ -76,6 +80,7 @@ it("keeps published résumé administration within the wizard", async () => {
   expect(html).toContain("RESUME_UPLOAD");
   expect(html).toContain('aria-current="page"');
   expect(html).toContain("SYSTEM_CONTROLS");
+  expect(html).toContain("PUBLIC_PROFILE_SETTINGS");
   expect(html).not.toContain("PUBLIC_RESUME_DOWNLOAD");
   expect(html).not.toContain("INGESTION_HISTORY");
   expect(html).not.toContain("PORTFOLIO_PROFILE");
