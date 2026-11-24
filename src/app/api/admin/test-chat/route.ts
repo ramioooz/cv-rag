@@ -4,6 +4,7 @@ import { generateResumeAnswer } from "../../../../lib/chat/answer";
 import { ChatRequestError, parseChatRequest } from "../../../../lib/chat/request";
 import { diagnoseResumeContext, retrievePreparedResumeContext } from "../../../../lib/chat/retrieval";
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
+import { adminErrorDetail } from "../../../../lib/admin/error-detail";
 
 export const maxDuration = 30;
 
@@ -32,7 +33,7 @@ export async function POST(request: NextRequest) {
     }
     const { question, messages } = await parseChatRequest(request);
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
-    const limited = await enforceRateLimit(request, "adminTestChat", signal);
+    const limited = await enforceRateLimit(request, "adminTestChat", signal, true);
     if (limited) return limited;
     const options = { limit, signal, history: messages.slice(0, -1) };
     const { activeResumeId, chunks, search } = previewId
@@ -42,7 +43,7 @@ export async function POST(request: NextRequest) {
     return Response.json({ answer, chunks, activeResumeId, search }, { headers });
   } catch (error) {
     return Response.json(
-      { error: error instanceof ChatRequestError ? error.message : "Test chat is temporarily unavailable. Try again." },
+      { error: error instanceof ChatRequestError ? error.message : adminErrorDetail(error, "Test chat failed.") },
       { status: error instanceof ChatRequestError ? error.status : 503, headers },
     );
   }

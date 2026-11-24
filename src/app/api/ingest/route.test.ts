@@ -146,7 +146,7 @@ it("reports a storage failure without trying to stage a preview", async () => {
     .mockResolvedValueOnce(new Response(null, { status: 204 }));
   const result = await upload(uploadRequest("https://portfolio.test", "%PDF-1.4"));
   expect(result.status).toBe(502);
-  expect(await result.json()).toEqual({ error: "Could not save the PDF. Try again." });
+  expect(await result.json()).toEqual({ error: "private storage details" });
   expect(send.mock.calls.map(([url]) => new URL(url).pathname)).not.toContain("/rest/v1/rpc/complete_resume_preparation");
   expect(send.mock.calls[2][1].body).not.toContain("private storage details");
 });

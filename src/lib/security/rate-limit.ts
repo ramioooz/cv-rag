@@ -1,6 +1,7 @@
 import { createHmac } from "node:crypto";
 import { chatClientId } from "../chat/client-id";
 import { supabaseRequest } from "../supabase/server";
+import { adminErrorDetail, adminResponseError } from "../admin/error-detail";
 
 const policies = {
   publicChat: { max: 10, windowSeconds: 60 },
@@ -21,9 +22,11 @@ const policies = {
 
 export type RateLimitedOperation = keyof typeof policies;
 
-export async function enforceRateLimit(request: Request, operation: RateLimitedOperation, signal?: AbortSignal): Promise<Response | undefined> {
+export async function enforceRateLimit(request: Request, operation: RateLimitedOperation, signal?: AbortSignal, includeAdminDetails = false): Promise<Response | undefined> {
   const headers = { "Cache-Control": "no-store" };
-  const unavailable = () => Response.json({ error: "This operation is temporarily unavailable. Try again." }, { status: 503, headers });
+  const unavailable = (error = "") => Response.json({
+    error: includeAdminDetails ? error || "Rate-limit check failed." : "This operation is temporarily unavailable. Try again.",
+  }, { status: 503, headers });
   try {
     const client = chatClientId(request.headers);
     const key = createHmac("sha256", process.env.IP_HASH_SALT!)
@@ -35,14 +38,14 @@ export async function enforceRateLimit(request: Request, operation: RateLimitedO
       body: JSON.stringify({ p_ip_hash: key, p_max: policy.max, p_window: `${policy.windowSeconds} seconds` }),
       signal: AbortSignal.any([request.signal, ...(signal ? [signal] : []), AbortSignal.timeout(5000)]),
     });
-    if (!response.ok) return unavailable();
+    if (!response.ok) return unavailable(includeAdminDetails ? await adminResponseError(response, "Rate-limit database request failed.") : "");
     const allowed: unknown = await response.json();
     if (allowed === true) return undefined;
     if (allowed !== false) return unavailable();
     return Response.json({ error: "Too many requests. Try again later." }, {
       status: 429, headers: { ...headers, "Retry-After": String(policy.windowSeconds) },
     });
-  } catch {
-    return unavailable();
+  } catch (error) {
+    return unavailable(includeAdminDetails ? adminErrorDetail(error, "Rate-limit check failed.") : "");
   }
 }

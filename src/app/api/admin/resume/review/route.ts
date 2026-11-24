@@ -6,6 +6,7 @@ import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
 import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
+import { adminErrorDetail, adminResponseError } from "../../../../../lib/admin/error-detail";
 
 export const maxDuration = 60;
 const idPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -15,14 +16,7 @@ const rpc = (name: string, body: object, signal: AbortSignal) => supabaseRequest
 });
 
 async function rpcError(response: Response, fallback: string) {
-  const data = await response.json().catch(() => null);
-  const detail = data && typeof data === "object"
-    ? ["message", "details", "hint"].flatMap((key) => {
-      const value = (data as Record<string, unknown>)[key];
-      return typeof value === "string" && value.trim() ? [value.trim()] : [];
-    }).join(" ")
-    : "";
-  return detail.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500) || fallback;
+  return adminResponseError(response, fallback);
 }
 
 export async function POST(request: NextRequest) {
@@ -49,17 +43,17 @@ export async function POST(request: NextRequest) {
       if (hasInstructionOverride(contents.join("\n"))) {
         throw new PreviewError("Remove text that looks like a model instruction before approval.", 400);
       }
-      const limited = await enforceRateLimit(request, "resumePublish", signal);
+      const limited = await enforceRateLimit(request, "resumePublish", signal, true);
       if (limited) return limited;
       const reuseResponse = await rpc("prepared_resume_embeddings_match", {
         p_ingestion_id: input.ingestionId, p_contents: contents,
       }, signal);
-      if (!reuseResponse.ok) throw new PreviewError("Could not validate the prepared résumé. Try again.", 502);
+      if (!reuseResponse.ok) throw new PreviewError(await rpcError(reuseResponse, "Could not validate the prepared résumé."), 502);
       const reuseEmbeddings = await reuseResponse.json().catch(() => false) === true;
       let embeddings: number[][] | null = null;
       if (!reuseEmbeddings) {
         try { embeddings = await embedResumeChunks(contents, signal); }
-        catch { throw new PreviewError("Could not create embeddings. Check the provider configuration or try again.", 502); }
+        catch (error) { throw new PreviewError(adminErrorDetail(error, "Could not create embeddings. Check the provider configuration."), 502); }
       }
       response = await rpc("approve_prepared_resume_chunks", {
         p_ingestion_id: input.ingestionId, p_contents: contents, p_embeddings: embeddings,
@@ -81,7 +75,7 @@ export async function POST(request: NextRequest) {
     }
     return Response.json(await response.json().catch(() => ({})), { headers });
   } catch (error) {
-    const message = error instanceof PreviewError ? error.message : "Could not save the prepared résumé review. Try again.";
+    const message = error instanceof PreviewError ? error.message : adminErrorDetail(error, "Could not save the prepared résumé review.");
     return Response.json({ error: message }, { status: error instanceof PreviewError ? error.status : 503, headers });
   }
 }

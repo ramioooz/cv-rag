@@ -2,6 +2,7 @@ import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
 import { supabaseRequest } from "../../../../lib/supabase/server";
+import { adminErrorDetail } from "../../../../lib/admin/error-detail";
 
 export const maxDuration = 60;
 
@@ -23,7 +24,7 @@ function readableError(value: unknown, fallback: string) {
     for (const key of ["message", "error", "details", "hint"]) {
       const message = record[key];
       if (typeof message === "string" && message.trim()) {
-        return message.trim().replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500);
+        return adminErrorDetail(message, fallback);
       }
     }
   }
@@ -128,7 +129,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const message = error instanceof ResetError
       ? error.message
-      : error instanceof Error ? error.message.trim().replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500) : "Could not reset the portfolio data. Retry the operation.";
+      : adminErrorDetail(error, "Could not reset the portfolio data. Retry the operation.");
     return Response.json({ error: message, retryable: !(error instanceof ResetError) || error.retryable }, {
       status: error instanceof ResetError ? error.status : 503,
       headers,
