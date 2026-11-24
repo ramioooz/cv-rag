@@ -53,6 +53,18 @@ it("serves the exact approved original PDF as an uncached attachment", async () 
   expect(send.mock.calls[1][1].headers.get("apikey")).toBe("sb_secret_fake");
 });
 
+it("serves the approved PDF inline when explicitly requested for viewing", async () => {
+  send.mockResolvedValueOnce(Response.json(active))
+    .mockResolvedValueOnce(new Response(pdf))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile }))
+    .mockResolvedValueOnce(Response.json(active));
+  const result = await GET(request(`?ingestionId=${id}&disposition=inline`));
+
+  expect(result.status).toBe(200);
+  expect(result.headers.get("content-type")).toBe("application/pdf");
+  expect(result.headers.get("content-disposition")).toBe('inline; filename="Alex Example - Senior Software Engineer.pdf"; filename*=UTF-8\'\'Alex%20Example%20-%20Senior%20Software%20Engineer.pdf');
+});
+
 it("stops subsequent downloads after consent is revoked", async () => {
   send.mockResolvedValue(Response.json({ ...active, approved: false }));
   expect((await GET(request())).status).toBe(404);
