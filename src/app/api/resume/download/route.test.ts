@@ -40,7 +40,7 @@ it.each([null, { ...active, approved: false }])("denies unavailable or unapprove
 it("serves the exact approved original PDF as an uncached attachment", async () => {
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))
-    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile }))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, portraitVisible: false, profile }))
     .mockResolvedValueOnce(Response.json(active));
   const result = await GET(request());
   expect(result.status).toBe(200);
@@ -56,7 +56,7 @@ it("serves the exact approved original PDF as an uncached attachment", async () 
 it("serves the approved PDF inline when explicitly requested for viewing", async () => {
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))
-    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile }))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, portraitVisible: false, profile }))
     .mockResolvedValueOnce(Response.json(active));
   const result = await GET(request(`?ingestionId=${id}&disposition=inline`));
 
@@ -91,7 +91,7 @@ it.each([
 ])("withholds bytes if approval or the active file changes during storage access", async (updated) => {
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))
-    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile }))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, portraitVisible: false, profile }))
     .mockResolvedValueOnce(Response.json(updated));
   const result = await GET(request());
   expect(result.status).toBe(404);
@@ -129,7 +129,7 @@ it.each([
 ])("uses a safe descriptive filename: $expected", async ({ saved, expected }) => {
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))
-    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, profile: saved }))
+    .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id, portraitVisible: false, profile: saved }))
     .mockResolvedValueOnce(Response.json(active));
   const result = await GET(request());
   expect(result.status).toBe(200);
@@ -143,7 +143,7 @@ it("bounds multibyte filenames without breaking their encoding or PDF extension"
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))
     .mockResolvedValueOnce(Response.json({ status: "published", activeResumeId: id,
-      profile: { ...profile, name: "é".repeat(120), title: "界".repeat(160) } }))
+      portraitVisible: false, profile: { ...profile, name: "é".repeat(120), title: "界".repeat(160) } }))
     .mockResolvedValueOnce(Response.json(active));
   const result = await GET(request());
   expect(result.status).toBe(200);
@@ -153,8 +153,8 @@ it("bounds multibyte filenames without breaking their encoding or PDF extension"
 });
 
 it.each([
-  { status: "profile_pending", activeResumeId: id, profile: null },
-  { status: "published", activeResumeId: other, profile },
+    { status: "profile_pending", activeResumeId: id, profile: null, portraitVisible: false },
+  { status: "published", activeResumeId: other, profile, portraitVisible: false },
 ])("uses a generic filename without a matching published profile", async (state) => {
   send.mockResolvedValueOnce(Response.json(active))
     .mockResolvedValueOnce(new Response(pdf))

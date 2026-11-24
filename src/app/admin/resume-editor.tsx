@@ -266,7 +266,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
               router.refresh();
             }} />
         ) : hasActiveResume && !firstUploadFlow ? (
-          <ProfileEditor key={active.activeResumeId} active={active} publicPdfApproved={publicPdfApproved}
+          <ProfileEditor key={`${active.activeResumeId}:${publicPdfApproved ?? "unknown"}`} active={active} publicPdfApproved={publicPdfApproved}
             onBackToTesting={() => setWizardStep("tester")} onComplete={() => router.refresh()} />
         ) : <p>Complete chunk review and testing before editing the profile.</p>}
         {publishedMessage && <p role="status" className="mt-3 text-emerald-300">The résumé and portfolio profile are published.</p>}
