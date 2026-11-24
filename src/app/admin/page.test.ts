@@ -67,7 +67,7 @@ it("opens the Setup page by default and keeps System Settings separate", async (
 it("does not enable first-upload review when active resume state cannot be loaded", async () => {
   givenPortfolio(null);
   const html = await adminMarkup();
-  expect(html).toContain("Could not confirm the active résumé.");
+  expect(html).toContain("Portfolio unavailable");
   expect(html).not.toContain("FIRST_UPLOAD_RESUME");
   expect(html).not.toContain("RESUME_UPLOAD");
 });

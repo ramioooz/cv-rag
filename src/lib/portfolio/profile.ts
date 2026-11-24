@@ -1,6 +1,7 @@
 import "server-only";
 import { redactResumeText } from "../resume/redaction";
 import { supabaseRequest } from "../supabase/server";
+import { adminResponseError } from "../admin/error-detail";
 
 export type ExperienceDetail = {
   kind: "paragraph" | "bullet" | "numbered";
@@ -120,7 +121,7 @@ function profileRequest(name: string, body?: object) {
 
 export async function readActivePortfolioProfile(): Promise<ActivePortfolioProfile> {
   const response = await profileRequest("read_active_portfolio_profile");
-  if (!response.ok) throw new Error("Could not load the portfolio profile.");
+  if (!response.ok) throw new Error(await adminResponseError(response, "Could not load the portfolio profile."));
   const result: unknown = await response.json();
   if (hasOnlyFields(result, ["status", "activeResumeId", "profile", "portraitVisible"])) {
     const { status, activeResumeId, profile, portraitVisible } = result;
@@ -145,15 +146,8 @@ export async function setActivePortfolioPortraitVisibility(ingestionId: string, 
   });
   if (response.status === 409) return "stale";
   if (!response.ok) {
-    const result: unknown = await response.json().catch(() => null);
-    const details = result && typeof result === "object"
-      ? ["message", "details", "hint"].flatMap((key) => {
-        const value = (result as Record<string, unknown>)[key];
-        return typeof value === "string" && value.trim() ? [value.trim()] : [];
-      }).join(" ")
-      : "";
     throw new PortfolioSettingsError(
-      details.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500) || "Could not save photo visibility.",
+      await adminResponseError(response, "Could not save photo visibility."),
       response.status === 400 ? 400 : 503,
     );
   }
@@ -162,7 +156,7 @@ export async function setActivePortfolioPortraitVisibility(ingestionId: string, 
 
 export async function readActiveResumeChunks(): Promise<ActiveResumeChunk[]> {
   const response = await profileRequest("read_active_resume_chunks");
-  if (!response.ok) throw new Error("Could not load the active résumé chunks.");
+  if (!response.ok) throw new Error(await adminResponseError(response, "Could not load the active résumé chunks."));
   const result: unknown = await response.json();
   if (!Array.isArray(result) || !result.every((chunk) => chunk && typeof chunk === "object"
     && typeof chunk.content === "string" && chunk.metadata && typeof chunk.metadata === "object" && !Array.isArray(chunk.metadata)
@@ -183,7 +177,7 @@ export async function publishPortfolioProfile(ingestionId: string, profile: unkn
     p_public_pdf_approved: publicPdfApproved,
   });
   if (response.status === 409) return "stale";
-  if (!response.ok) throw new Error("Could not publish the portfolio profile.");
+  if (!response.ok) throw new Error(await adminResponseError(response, "Could not publish the portfolio profile."));
   return "published";
 }
 
@@ -196,18 +190,11 @@ export async function publishPreparedResumeWithProfile(ingestionId: string, prof
     p_profile: profile,
     p_public_pdf_approved: publicPdfApproved,
   });
-  const result: unknown = await response.json().catch(() => null);
   if (response.status === 409) return "stale";
   if (!response.ok) {
-    const details = result && typeof result === "object"
-      ? ["message", "details", "hint"].flatMap((key) => {
-        const value = (result as Record<string, unknown>)[key];
-        return typeof value === "string" && value.trim() ? [value.trim()] : [];
-      }).join(" ")
-      : "";
-    const readable = details.replace(/[\u0000-\u001f\u007f]/g, " ").slice(0, 500);
-    throw new Error(readable || "Could not publish the résumé and profile.");
+    throw new Error(await adminResponseError(response, "Could not publish the résumé and profile."));
   }
+  const result: unknown = await response.json().catch(() => null);
   if (!result || typeof result !== "object" || (result as Record<string, unknown>).status !== "published"
     || !Number.isInteger((result as Record<string, unknown>).chunkCount)) {
     throw new Error("The résumé and profile publication returned an invalid result.");

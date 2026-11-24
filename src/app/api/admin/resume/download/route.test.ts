@@ -80,9 +80,9 @@ it("returns only safe active metadata to the editor", async () => {
   expect(await result.json()).toEqual({ activeResumeId: id, filename: "resume.pdf", approved: false });
 });
 
-it("fails closed without exposing upstream errors", async () => {
+it("shows administrator-safe details for CV access failures", async () => {
   send.mockRejectedValue(new Error("private connection details"));
   const result = await POST(request({ ingestionId: id, approved: true }));
   expect(result.status).toBe(503);
-  expect(await result.text()).not.toContain("private connection details");
+  expect((await result.json()).error).toBe("private connection details");
 });

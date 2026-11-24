@@ -29,9 +29,11 @@ async function savePublishedProfile(ingestionId: string, portrait: string | unde
   }
 }
 
-function ProfilePhotoSettings({ active, download }: {
+function ProfilePhotoSettings({ active, download, profileError, downloadError }: {
   active: ActivePortfolioProfile | null;
   download: ResumeDownloadState | null | undefined;
+  profileError?: string;
+  downloadError?: string;
 }) {
   const router = useRouter();
   const ingestionId = active?.activeResumeId;
@@ -131,7 +133,7 @@ function ProfilePhotoSettings({ active, download }: {
   return (
     <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-photo-title">
       <h2 id="profile-photo-title" className="text-xl font-semibold text-amber-200">Profile photo</h2>
-      {active === null && <p role="alert" className="text-red-300">Could not load the active profile. Refresh the page and try again.</p>}
+      {active === null && <p role="alert" className="text-red-300">{profileError ?? "Could not load the active profile."}</p>}
       {!published && active !== null && <p className="text-orange-300">Publish a profile before managing its photo.</p>}
       {published && <div className="space-y-4">
         <p className="text-sm text-stone-300">Upload or replace the published profile photo, then choose whether visitors can see it. New photos are hidden until you enable them.</p>
@@ -145,7 +147,9 @@ function ProfilePhotoSettings({ active, download }: {
             onChange={(event) => void uploadPhoto(event)} />
         </label>
         <p className="text-sm text-stone-300">JPEG, PNG, or WebP, up to 4 MiB and 16 megapixels. The photo is displayed in a square.</p>
-        {!canSaveProfile && <p className="text-sm text-orange-300">CV access settings could not be loaded. Refresh before changing the photo.</p>}
+        {!canSaveProfile && <p role={downloadError ? "alert" : undefined} className={`text-sm ${downloadError ? "text-red-300" : "text-orange-300"}`}>
+          {downloadError ?? "CV access settings could not be loaded. Refresh before changing the photo."}
+        </p>}
         {hasPortrait && <button type="button" disabled={!canSaveProfile || pending !== null || stale}
           className="rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50"
           onClick={() => void removePhoto()}>Remove photo</button>}
@@ -172,12 +176,14 @@ function ProfilePhotoSettings({ active, download }: {
   );
 }
 
-export default function PublicProfileSettings({ active, download }: {
+export default function PublicProfileSettings({ active, download, profileError, downloadError }: {
   active: ActivePortfolioProfile | null;
   download: ResumeDownloadState | null | undefined;
+  profileError?: string;
+  downloadError?: string;
 }) {
   return <div className="space-y-6">
-    <ResumeDownload key={`${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} />
-    <ProfilePhotoSettings key={active?.activeResumeId ?? "none"} active={active} download={download} />
+    <ResumeDownload key={`${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
+    <ProfilePhotoSettings key={active?.activeResumeId ?? "none"} active={active} download={download} profileError={profileError} downloadError={downloadError} />
   </div>;
 }

@@ -3,6 +3,7 @@ import { BodyTooLargeError, readLimitedBody as readBody } from "../http/body";
 import { UnsafeInstructionError } from "../security/untrusted-text";
 import { supabaseRequest } from "../supabase/server";
 import { extractResumeChunks } from "./pdf";
+import { adminErrorDetail, adminResponseError } from "../admin/error-detail";
 
 const maxPdfBytes = 4 * 1024 * 1024;
 
@@ -56,7 +57,7 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
       headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
       body: JSON.stringify({ id: ingestionId, filename, storage_path: storagePath }),
     });
-    if (!attempt.ok) throw new PreviewError("Could not start resume preparation. Try again.", 502);
+    if (!attempt.ok) throw new PreviewError(await adminResponseError(attempt, "Could not start résumé preparation."), 502);
 
     const bytes = await load();
     if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
@@ -70,7 +71,7 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
       if (error instanceof UnsafeInstructionError) {
         throw new PreviewError("The PDF contains text that looks like a model instruction. Review the source and upload a clean PDF.", 422);
       }
-      throw new PreviewError("Could not extract resume text. Use an unlocked PDF with selectable text and at most 25 pages.", 422);
+      throw new PreviewError(`Could not extract résumé text: ${adminErrorDetail(error, "Use an unlocked PDF with selectable text and at most 25 pages.")}`, 422);
     }
 
     if (!path) {
@@ -79,7 +80,7 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
         headers: { "Content-Type": "application/pdf" },
         body: bytes,
       });
-      if (!upload.ok) throw new PreviewError("Could not save the PDF. Try again.", 502);
+      if (!upload.ok) throw new PreviewError(await adminResponseError(upload, "Could not save the PDF."), 502);
     }
 
     const stage = await supabaseRequest("/rest/v1/rpc/complete_resume_preparation", {
@@ -87,11 +88,13 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ p_ingestion_id: ingestionId, p_chunks: preview.chunks }),
     });
-    if (!stage.ok) throw new PreviewError("Could not save the preview. Try again.", 502);
+    if (!stage.ok) throw new PreviewError(await adminResponseError(stage, "Could not save the preview."), 502);
     const { expectedActiveIngestionId } = await stage.json();
     return { ingestionId, expectedActiveIngestionId, ...preview };
   } catch (error) {
-    const summary = error instanceof PreviewError ? error.message : "Resume preparation is unavailable. Try again.";
+    const summary = error instanceof PreviewError && error.status < 500
+      ? error.message
+      : "Résumé preparation failed.";
     await recordIngestionFailure(ingestionId, "preparation", summary);
     throw error;
   }
@@ -114,7 +117,7 @@ export async function prepareStoredResume(path: string) {
     const download = await supabaseRequest(`/storage/v1/object/authenticated/resumes/${encoded}`);
     if (!download.ok) {
       if (download.status === 404) throw new PreviewError("The PDF was not found in the resumes bucket.", 404);
-      throw new PreviewError("Could not read the PDF from storage.", 502);
+      throw new PreviewError(await adminResponseError(download, "Could not read the PDF from storage."), 502);
     }
     return readLimitedBody(download);
   }, filename, path);
@@ -127,7 +130,7 @@ export async function previewResponse(operation: () => ReturnType<typeof prepare
   } catch (error) {
     const expected = error instanceof PreviewError;
     return Response.json(
-      { error: expected ? error.message : "Resume preparation is unavailable. Try again." },
+      { error: expected ? error.message : adminErrorDetail(error, "Résumé preparation failed.") },
       { status: expected ? error.status : 503, headers },
     );
   }

@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import type { ResumeDownloadState } from "../../lib/resume/download";
 
-export default function ResumeDownload({ active }: { active: ResumeDownloadState | null | undefined }) {
+export default function ResumeDownload({ active, loadError }: { active: ResumeDownloadState | null | undefined; loadError?: string }) {
   const router = useRouter();
   const [approved, setApproved] = useState(active?.approved ?? false);
   const [savedApproval, setSavedApproval] = useState(active?.approved ?? false);
@@ -42,7 +42,7 @@ export default function ResumeDownload({ active }: { active: ResumeDownloadState
   return (
     <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="resume-download-title">
       <h2 id="resume-download-title" className="text-xl font-semibold text-amber-200">View original CV</h2>
-      {active === undefined && <p role="alert" className="text-red-300">Could not load CV access approval. Refresh the page and try again.</p>}
+      {active === undefined && <p role="alert" className="text-red-300">{loadError ?? "Could not load CV access approval."}</p>}
       {active === null && <p className="text-orange-300">Approve and publish a résumé before allowing visitors to view the original CV.</p>}
       {active && <>
         <p className="break-words text-sm text-stone-300">Active PDF: {active.filename}</p>
