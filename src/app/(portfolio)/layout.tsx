@@ -27,9 +27,9 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                 <li key={slug}><Link className="hover:underline focus-visible:underline" href={`/${slug}`}>{title}</Link></li>
               ))}
               {downloadId && <li>
-                <a href={`/api/resume/download?ingestionId=${downloadId}`} download
+                <a href={`/api/resume/download?ingestionId=${downloadId}&disposition=inline`} target="_blank" rel="noreferrer"
                   className="inline-flex items-center whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
-                  Download CV
+                  View CV
                 </a>
               </li>}
             </ul>
