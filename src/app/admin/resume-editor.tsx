@@ -38,7 +38,7 @@ function WizardProgress({ current }: { current: WizardStep }) {
   const currentIndex = wizardSteps.findIndex(({ id }) => id === current);
   return (
     <nav aria-label="Résumé setup progress" className="border-b border-stone-700 pb-4">
-      <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:flex-nowrap sm:gap-x-4">
+      <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:gap-x-4">
         {wizardSteps.map(({ id, label }, index) => {
           const complete = index < currentIndex;
           const active = id === current;
