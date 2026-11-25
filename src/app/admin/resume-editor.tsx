@@ -177,13 +177,13 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
   const hasActiveResume = Boolean(active.activeResumeId);
 
   return (
-    <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="resume-upload-title">
+    <section className="flex flex-col gap-4 rounded-xl border border-stone-700 bg-stone-950 p-5 sm:p-6" aria-labelledby="resume-upload-title">
       <WizardProgress current={wizardStep} />
 
-      <section hidden={wizardStep !== "upload"} aria-labelledby="resume-upload-title" className="space-y-4">
+      <section hidden={wizardStep !== "upload"} aria-labelledby="resume-upload-title" className="flex flex-col gap-4">
         <h2 id="resume-upload-title" className="text-xl font-semibold text-amber-200">Résumé</h2>
-        <div className="space-y-5">
-          {hasActiveResume && <section className="space-y-3 rounded-xl border border-stone-600 bg-stone-800/70 p-4 sm:p-5" aria-label="Active résumé">
+        <div className="flex flex-col gap-5">
+          {hasActiveResume && <section className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5" aria-label="Active résumé">
             <h3 className="flex items-center gap-3 font-semibold text-stone-100">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 10.5v6" strokeLinecap="round" /><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none" /></svg>
               An active résumé is already published
@@ -201,53 +201,61 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
             </div>
             <p className="text-sm text-stone-300">Your current profile and résumé stay live until you publish a replacement.</p>
           </section>}
-          <form onSubmit={upload} className="space-y-3 rounded-lg border border-stone-700 p-4">
+          <form onSubmit={upload} className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
             <h3 className="flex items-center gap-2 font-semibold text-stone-100">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5" /></svg>
               {hasActiveResume ? "Upload or replace CV" : "Upload CV"}
             </h3>
             <p className="text-sm text-stone-300">The uploaded CV replaces the current CV only after publication.</p>
             <label htmlFor="resume" className="block font-medium">Resume PDF</label>
-            <input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required
-              disabled={pending !== null}
-              className="block w-full min-w-0 rounded-lg text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
             <p className="text-sm text-stone-300">Up to 4 MiB and 25 pages. Use a PDF with selectable text.</p>
-            <button className={buttonStyle} disabled={pending !== null}>Upload CV</button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required
+                disabled={pending !== null}
+                className="min-w-0 flex-1 text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
+              <button className={buttonStyle} disabled={pending !== null}>Upload CV</button>
+            </div>
           </form>
-          <section className="space-y-3 rounded-lg border border-stone-700 p-4">
+          <section className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
             <h3 className="flex items-center gap-2 font-semibold text-stone-100">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></svg>
               Prepare chunks
             </h3>
             <p className="text-sm text-stone-300">{stagedResume ? `Ready to prepare chunks from ${stagedResume.filename}.` : hasActiveResume ? "Prepare new chunks from the active CV or upload a replacement first." : "Upload a CV above to enable chunk preparation."}</p>
             <p className="text-sm text-amber-200">If embedding settings are pending, they become active only after publication.</p>
+          </section>
+        </div>
+        <div className="flex flex-col gap-3 border-t border-stone-700 pt-3">
+          {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
+          <div className="flex justify-end">
             <button type="button" className={buttonStyle} disabled={pending !== null || (!stagedResume && !activeResumeStoragePath)} onClick={() => void prepareChunks()}>
               {pending === "upload" ? "Preparing…" : "Prepare chunks"}
             </button>
-          </section>
-          {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
+          </div>
         </div>
       </section>
 
-      <section hidden={wizardStep !== "chunks"} aria-labelledby="resume-chunks-title" className="space-y-3 border-t border-stone-700 pt-4">
-        <h2 id="resume-chunks-title" className="text-xl font-semibold text-amber-200">Review chunks</h2>
+      <section hidden={wizardStep !== "chunks"} aria-labelledby="resume-chunks-title" className="flex flex-col gap-4">
         {preview && firstUploadFlow ? (
           <>
-            <p>Review the chunks and remove any remaining private information before approving them for testing.</p>
-            <p className="text-sm text-stone-300">{preview.redactions.length
-              ? `Automatically redacted: ${preview.redactions.join(", ")}.`
-              : "No recognizable private details were flagged automatically."}</p>
-            <ol className="space-y-3">
-              {preview.chunks.map(({ content, metadata }, index) => (
-                <li key={metadata.slug} className="rounded-lg border border-stone-700 p-3">
-                  <label htmlFor={`chunk-${index}`} className="font-medium">Chunk {index + 1} · {metadata.section || "Resume"} · Page {metadata.page}</label>
-                  <textarea id={`chunk-${index}`} rows={5}
-                    className="mt-2 block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
-                    value={content} disabled={pending !== null || !canEditPreparedChunks(reviewStage)}
-                    onChange={(event) => updateChunk(index, event.currentTarget.value)} />
-                </li>
-              ))}
-            </ol>
+            <div className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5">
+              <h2 id="resume-chunks-title" className="text-xl font-semibold text-amber-200">Review chunks</h2>
+              <p>Review the chunks and remove any remaining private information before approving them for testing.</p>
+              <p className="text-sm text-stone-300">{preview.redactions.length
+                ? `Automatically redacted: ${preview.redactions.join(", ")}.`
+                : "No recognizable private details were flagged automatically."}</p>
+              <ol className="space-y-3">
+                {preview.chunks.map(({ content, metadata }, index) => (
+                  <li key={metadata.slug} className="rounded-lg border border-stone-700 p-3">
+                    <label htmlFor={`chunk-${index}`} className="font-medium">Chunk {index + 1} · {metadata.section || "Resume"} · Page {metadata.page}</label>
+                    <textarea id={`chunk-${index}`} rows={5}
+                      className="mt-2 block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"
+                      value={content} disabled={pending !== null || !canEditPreparedChunks(reviewStage)}
+                      onChange={(event) => updateChunk(index, event.currentTarget.value)} />
+                  </li>
+                ))}
+              </ol>
+            </div>
             {reviewStage === "editing" && <div className="flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
               <button type="button" className={secondaryStyle} disabled={pending !== null}
                 onClick={() => setWizardStep("upload")}>Back to upload</button>
@@ -258,16 +266,19 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
           </>
         ) : hasActiveResume && !firstUploadFlow ? (
           <>
-            <p className="text-sm text-stone-300">Published chunks are read-only here. Start a replacement to edit them.</p>
-            {!activeChunksAvailable && <p role="alert" className="text-red-300">{activeChunksError ?? "Could not load the published chunks."}</p>}
-            <ol className="space-y-3">
-              {activeChunks.map(({ content, metadata }, index) => (
-                <li key={metadata.slug} className="rounded-lg border border-stone-700 p-3">
-                  <h3 className="font-medium">Chunk {index + 1} · {metadata.section || "Resume"} · Page {metadata.page}</h3>
-                  <pre className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm">{content}</pre>
-                </li>
-              ))}
-            </ol>
+            <div className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5">
+              <h2 id="resume-chunks-title" className="text-xl font-semibold text-amber-200">Review chunks</h2>
+              <p className="text-sm text-stone-300">Published chunks are read-only here. Start a replacement to edit them.</p>
+              {!activeChunksAvailable && <p role="alert" className="text-red-300">{activeChunksError ?? "Could not load the published chunks."}</p>}
+              <ol className="space-y-3">
+                {activeChunks.map(({ content, metadata }, index) => (
+                  <li key={metadata.slug} className="rounded-lg border border-stone-700 p-3">
+                    <h3 className="font-medium">Chunk {index + 1} · {metadata.section || "Resume"} · Page {metadata.page}</h3>
+                    <pre className="mt-2 whitespace-pre-wrap wrap-anywhere text-sm">{content}</pre>
+                  </li>
+                ))}
+              </ol>
+            </div>
             <div className="flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
               <button type="button" className={secondaryStyle} onClick={() => setWizardStep("upload")}>Back to résumé</button>
               <button type="button" className={buttonStyle} onClick={() => setWizardStep("tester")}>Continue to testing</button>
@@ -276,7 +287,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         ) : <p>Prepare a résumé first to review its chunks.</p>}
       </section>
 
-      <section hidden={wizardStep !== "tester"} aria-labelledby="test-step-title" className="border-t border-stone-700 pt-4">
+      <section hidden={wizardStep !== "tester"} aria-labelledby="test-step-title" className="flex flex-col gap-4">
         <h2 id="test-step-title" className="sr-only">Test retrieval</h2>
         {preview && firstUploadFlow && testerVisited ? (
           <TestChat previewId={preview.ingestionId} transitionPending={pending === "review"}
@@ -285,7 +296,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         ) : hasActiveResume && !firstUploadFlow ? (
           <>
             <TestChat />
-            <div className="mt-4 flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
+            <div className="flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
               <button type="button" className={secondaryStyle} onClick={() => setWizardStep("chunks")}>Back to chunks</button>
               <button type="button" className={buttonStyle} onClick={() => setWizardStep("profile")}>Continue to profile</button>
             </div>
@@ -293,7 +304,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         ) : <p>Approve the reviewed chunks to test this résumé.</p>}
       </section>
 
-      <section hidden={wizardStep !== "profile"} aria-labelledby="profile-step-title" className="border-t border-stone-700 pt-4">
+      <section hidden={wizardStep !== "profile"} aria-labelledby="profile-step-title" className="flex flex-col gap-4">
         <h2 id="profile-step-title" className="sr-only">Review profile</h2>
         {preview && firstUploadFlow && profileVisited ? (
           <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} publicPdfApproved={false}
