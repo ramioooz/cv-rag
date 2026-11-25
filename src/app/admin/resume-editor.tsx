@@ -190,9 +190,11 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
             </h3>
             <div className="flex min-w-0 items-center gap-3 rounded-xl border border-stone-700 bg-stone-950/70 px-4 py-3">
               <svg aria-hidden="true" viewBox="0 0 32 36" className="size-9 shrink-0" fill="none">
+                <g transform="translate(-2.4 0) scale(1.15 1)">
                 <path d="M5 1.5h14l8 8v23A2.5 2.5 0 0 1 24.5 35h-19A2.5 2.5 0 0 1 3 32.5v-28A3 3 0 0 1 5 1.5Z" fill="#d9433a" stroke="#8f2824" strokeWidth="1.5" />
                 <path d="M19 2v6.5a1.5 1.5 0 0 0 1.5 1.5H27L19 2Z" fill="#fee2e2" stroke="#8f2824" strokeWidth="1.2" />
                 <text x="5" y="25" fill="#fff7ed" fontFamily="sans-serif" fontSize="8" fontWeight="700">PDF</text>
+                </g>
               </svg>
               <span className="min-w-0 flex-1 truncate text-base text-stone-100">{activeResumeFilename ?? "Published résumé"}</span>
               <span className="shrink-0 rounded-full border border-emerald-500/40 bg-emerald-950/60 px-3 py-1 text-sm font-medium text-emerald-300">Published</span>
