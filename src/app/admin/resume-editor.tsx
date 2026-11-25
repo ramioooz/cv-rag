@@ -177,12 +177,12 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
   const hasActiveResume = Boolean(active.activeResumeId);
 
   return (
-    <section className="space-y-4 rounded-xl border border-stone-700 bg-stone-950 p-5 sm:p-6" aria-labelledby="resume-upload-title">
+    <section className="flex flex-col gap-4 rounded-xl border border-stone-700 bg-stone-950 p-5 sm:p-6" aria-labelledby="resume-upload-title">
       <WizardProgress current={wizardStep} />
 
-      <section hidden={wizardStep !== "upload"} aria-labelledby="resume-upload-title" className="space-y-4">
+      <section hidden={wizardStep !== "upload"} aria-labelledby="resume-upload-title" className="flex flex-col gap-4">
         <h2 id="resume-upload-title" className="text-xl font-semibold text-amber-200">Résumé</h2>
-        <div className="space-y-5">
+        <div className="flex flex-col gap-5">
           {hasActiveResume && <section className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5" aria-label="Active résumé">
             <h3 className="flex items-center gap-3 font-semibold text-stone-100">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 10.5v6" strokeLinecap="round" /><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none" /></svg>
@@ -225,7 +225,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
             <p className="text-sm text-amber-200">If embedding settings are pending, they become active only after publication.</p>
           </section>
         </div>
-        <div className="space-y-3 border-t border-stone-700 pt-3">
+        <div className="flex flex-col gap-3 border-t border-stone-700 pt-3">
           {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
           <div className="flex justify-end">
             <button type="button" className={buttonStyle} disabled={pending !== null || (!stagedResume && !activeResumeStoragePath)} onClick={() => void prepareChunks()}>
@@ -235,7 +235,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         </div>
       </section>
 
-      <section hidden={wizardStep !== "chunks"} aria-labelledby="resume-chunks-title" className="space-y-4">
+      <section hidden={wizardStep !== "chunks"} aria-labelledby="resume-chunks-title" className="flex flex-col gap-4">
         {preview && firstUploadFlow ? (
           <>
             <div className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5">
@@ -287,7 +287,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         ) : <p>Prepare a résumé first to review its chunks.</p>}
       </section>
 
-      <section hidden={wizardStep !== "tester"} aria-labelledby="test-step-title" className="space-y-4">
+      <section hidden={wizardStep !== "tester"} aria-labelledby="test-step-title" className="flex flex-col gap-4">
         <h2 id="test-step-title" className="sr-only">Test retrieval</h2>
         {preview && firstUploadFlow && testerVisited ? (
           <TestChat previewId={preview.ingestionId} transitionPending={pending === "review"}
@@ -296,7 +296,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         ) : hasActiveResume && !firstUploadFlow ? (
           <>
             <TestChat />
-            <div className="mt-4 flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
+            <div className="flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
               <button type="button" className={secondaryStyle} onClick={() => setWizardStep("chunks")}>Back to chunks</button>
               <button type="button" className={buttonStyle} onClick={() => setWizardStep("profile")}>Continue to profile</button>
             </div>
@@ -304,7 +304,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         ) : <p>Approve the reviewed chunks to test this résumé.</p>}
       </section>
 
-      <section hidden={wizardStep !== "profile"} aria-labelledby="profile-step-title" className="space-y-4">
+      <section hidden={wizardStep !== "profile"} aria-labelledby="profile-step-title" className="flex flex-col gap-4">
         <h2 id="profile-step-title" className="sr-only">Review profile</h2>
         {preview && firstUploadFlow && profileVisited ? (
           <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} publicPdfApproved={false}

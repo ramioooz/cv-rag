@@ -63,7 +63,7 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
   }
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4">
       <section aria-labelledby="test-chat-title" className="space-y-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:p-6">
         <h2 id="test-chat-title" className="text-xl font-semibold text-amber-200">Test chat</h2>
         <p className="text-sm text-stone-300">The test returns up to 5 of the highest-ranked chunks. The chunk limit applies only to this test.</p>
