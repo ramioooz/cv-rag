@@ -143,7 +143,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
           <p className="text-sm text-stone-300">{preparedReview
             ? "Generate a draft from the approved chunks, then review and edit the profile fields. This does not publish the résumé or profile."
             : "Generate a draft from the published resume or fill in the fields yourself. Generating a draft replaces the profile fields in this editor."}</p>
-          <button className={secondary} type="button" disabled={pending !== null} onClick={() => void run("draft")}>
+          <button className={`${primary} ${footerAction}`} type="button" disabled={pending !== null} onClick={() => void run("draft")}>
             {preparedReview ? "Generate draft from approved chunks" : "Generate draft from resume"}
           </button>
           <div role="status">
