@@ -1,12 +1,13 @@
 import "server-only";
 import { createAnthropic } from "@ai-sdk/anthropic";
-import { createGoogleGenerativeAI } from "@ai-sdk/google";
-import { createOpenAI } from "@ai-sdk/openai";
-import type { LanguageModel } from "ai";
-import { guardedProviderFetch, type ProviderKind } from "./provider";
+import { createGoogleGenerativeAI, type GoogleEmbeddingModelOptions } from "@ai-sdk/google";
+import { createOpenAI, type OpenAIEmbeddingModelOptions } from "@ai-sdk/openai";
+import type { EmbeddingModel, LanguageModel } from "ai";
+import { guardedProviderFetch, type ProviderKind, type ProviderId } from "./provider";
 
 export const chatProviders = ["google", "openai", "anthropic"] as const;
 export type ChatProviderId = typeof chatProviders[number];
+export type ActiveChatConfiguration = { provider: ChatProviderId; model: string };
 export type ProviderModel = { id: string; label: string };
 
 export const chatModels: Record<ChatProviderId, readonly ProviderModel[]> = {
@@ -16,9 +17,23 @@ export const chatModels: Record<ChatProviderId, readonly ProviderModel[]> = {
 };
 
 export const defaultChatConfiguration = { provider: "google", model: "gemini-3.1-flash-lite" } as const;
-export const embeddingProviderId = "google" as const;
-export const embeddingModelId = "gemini-embedding-001" as const;
-export const embeddingDimensions = 768;
+
+export const embeddingProviders = ["google", "openai"] as const;
+export type EmbeddingProviderId = typeof embeddingProviders[number];
+export type EmbeddingConfiguration = { provider: EmbeddingProviderId; model: string; dimensions: 768 | 1536 };
+export type EmbeddingModelOption = ProviderModel & { dimensions: readonly (768 | 1536)[] };
+
+export const embeddingModels: Record<EmbeddingProviderId, readonly EmbeddingModelOption[]> = {
+  google: [{ id: "gemini-embedding-001", label: "Gemini Embedding 001", dimensions: [768, 1536] }],
+  openai: [
+    { id: "text-embedding-3-small", label: "text-embedding-3-small", dimensions: [768, 1536] },
+    { id: "text-embedding-3-large", label: "text-embedding-3-large", dimensions: [768, 1536] },
+  ],
+};
+
+export const defaultEmbeddingConfiguration: EmbeddingConfiguration = {
+  provider: "google", model: "gemini-embedding-001", dimensions: 768,
+};
 
 export function isChatProvider(value: unknown): value is ChatProviderId {
   return typeof value === "string" && chatProviders.some(provider => provider === value);
@@ -28,6 +43,23 @@ export function isChatModel(provider: ChatProviderId, model: unknown): model is 
   return typeof model === "string" && chatModels[provider].some(option => option.id === model);
 }
 
+export function isEmbeddingProvider(value: unknown): value is EmbeddingProviderId {
+  return typeof value === "string" && embeddingProviders.some(provider => provider === value);
+}
+
+export function isEmbeddingModel(provider: EmbeddingProviderId, model: unknown): model is string {
+  return typeof model === "string" && embeddingModels[provider].some(option => option.id === model);
+}
+
+export function isEmbeddingConfiguration(value: unknown): value is EmbeddingConfiguration {
+  if (!value || typeof value !== "object") return false;
+  const config = value as Record<string, unknown>;
+  if (!isEmbeddingProvider(config.provider) || !isEmbeddingModel(config.provider, config.model)
+      || (config.dimensions !== 768 && config.dimensions !== 1536)) return false;
+  const model = embeddingModels[config.provider].find(option => option.id === config.model);
+  return model?.dimensions.includes(config.dimensions as 768 | 1536) ?? false;
+}
+
 export function getChatModel(provider: ChatProviderId, model: string, apiKey: string): LanguageModel {
   const kind: ProviderKind = "chat";
   if (provider === "google") return createGoogleGenerativeAI({ apiKey, fetch: guardedProviderFetch(provider, kind, model) })(model);
@@ -35,11 +67,25 @@ export function getChatModel(provider: ChatProviderId, model: string, apiKey: st
   return createAnthropic({ apiKey, fetch: guardedProviderFetch(provider, kind, model) })(model);
 }
 
-export function getEmbeddingModel(apiKey: string) {
-  return createGoogleGenerativeAI({ apiKey, fetch: guardedProviderFetch(embeddingProviderId, "embedding", embeddingModelId) })
-    .embedding(embeddingModelId);
+export function getEmbeddingModel(configuration: EmbeddingConfiguration, apiKey: string): EmbeddingModel<string> {
+  const { provider, model } = configuration;
+  if (provider === "google") {
+    return createGoogleGenerativeAI({ apiKey, fetch: guardedProviderFetch(provider as ProviderId, "embedding", model) }).embedding(model);
+  }
+  return createOpenAI({ apiKey, fetch: guardedProviderFetch(provider as ProviderId, "embedding", model) }).embedding(model);
+}
+
+export function embeddingProviderOptions(configuration: EmbeddingConfiguration, taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT") {
+  if (configuration.provider === "google") {
+    return { google: { taskType, outputDimensionality: configuration.dimensions } satisfies GoogleEmbeddingModelOptions };
+  }
+  return { openai: { dimensions: configuration.dimensions } satisfies OpenAIEmbeddingModelOptions };
 }
 
 export function providerLabel(provider: ChatProviderId) {
   return provider === "google" ? "Google Gemini" : provider === "openai" ? "OpenAI" : "Anthropic Claude";
+}
+
+export function embeddingProviderLabel(provider: EmbeddingProviderId) {
+  return provider === "google" ? "Google Gemini" : "OpenAI";
 }

@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../../lib/admin/access";
 import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
+import { getPreparedEmbeddingConfiguration } from "../../../../../lib/ai/provider-settings";
 import { PreviewError, readLimitedBody, recordIngestionFailure } from "../../../../../lib/resume/prepare";
 import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
@@ -82,7 +83,7 @@ export async function POST(request: NextRequest) {
     let embeddings: number[][] | null = null;
     if (!reuseEmbeddings) {
       try {
-        embeddings = await embedResumeChunks(contents, signal);
+        embeddings = await embedResumeChunks(contents, signal, await getPreparedEmbeddingConfiguration(attemptedPublication));
       } catch (error) {
         throw new PreviewError(readableError(error, "Could not create embeddings."), 502);
       }

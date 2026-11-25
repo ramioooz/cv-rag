@@ -60,20 +60,6 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
     if (!attempt.ok) throw new PreviewError(await adminResponseError(attempt, "Could not start résumé preparation."), 502);
 
     const bytes = await load();
-    if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") {
-      throw new PreviewError("The file is not a PDF.", 415);
-    }
-
-    let preview;
-    try {
-      preview = await extractResumeChunks(path ? bytes : bytes.slice());
-    } catch (error) {
-      if (error instanceof UnsafeInstructionError) {
-        throw new PreviewError("The PDF contains text that looks like a model instruction. Review the source and upload a clean PDF.", 422);
-      }
-      throw new PreviewError(`Could not extract résumé text: ${adminErrorDetail(error, "Use an unlocked PDF with selectable text and at most 25 pages.")}`, 422);
-    }
-
     if (!path) {
       const upload = await supabaseRequest(`/storage/v1/object/resumes/${storagePath}`, {
         method: "POST",
@@ -82,7 +68,25 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
       });
       if (!upload.ok) throw new PreviewError(await adminResponseError(upload, "Could not save the PDF."), 502);
     }
+    const preview = await extract(bytes);
+    return await completePreview(ingestionId, preview);
+  } catch (error) {
+    const summary = error instanceof PreviewError && error.status < 500 ? error.message : "Résumé preparation failed.";
+    await recordIngestionFailure(ingestionId, "preparation", summary);
+    throw error;
+  }
+}
 
+async function extract(bytes: Uint8Array<ArrayBuffer>) {
+  if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw new PreviewError("The file is not a PDF.", 415);
+  try { return await extractResumeChunks(bytes.slice()); }
+  catch (error) {
+    if (error instanceof UnsafeInstructionError) throw new PreviewError("The PDF contains text that looks like a model instruction. Review the source and upload a clean PDF.", 422);
+    throw new PreviewError(`Could not extract résumé text: ${adminErrorDetail(error, "Use an unlocked PDF with selectable text and at most 25 pages.")}`, 422);
+  }
+}
+
+async function completePreview(ingestionId: string, preview: Awaited<ReturnType<typeof extractResumeChunks>>) {
     const stage = await supabaseRequest("/rest/v1/rpc/complete_resume_preparation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -91,13 +95,6 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
     if (!stage.ok) throw new PreviewError(await adminResponseError(stage, "Could not save the preview."), 502);
     const { expectedActiveIngestionId } = await stage.json();
     return { ingestionId, expectedActiveIngestionId, ...preview };
-  } catch (error) {
-    const summary = error instanceof PreviewError && error.status < 500
-      ? error.message
-      : "Résumé preparation failed.";
-    await recordIngestionFailure(ingestionId, "preparation", summary);
-    throw error;
-  }
 }
 
 export async function prepareUploadedResume(request: Request) {
@@ -123,7 +120,50 @@ export async function prepareStoredResume(path: string) {
   }, filename, path);
 }
 
-export async function previewResponse(operation: () => ReturnType<typeof prepare>) {
+export async function stageUploadedResume(request: Request) {
+  const filename = new URL(request.url).searchParams.get("filename") ?? "";
+  if (!isPdfName(filename) || request.headers.get("content-type")?.split(";")[0] !== "application/pdf") throw new PreviewError("Choose a PDF file.", 415);
+  const bytes = await readLimitedBody(request);
+  if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw new PreviewError("The file is not a PDF.", 415);
+  const ingestionId = randomUUID();
+  const storagePath = `${ingestionId}.pdf`;
+  const attempt = await supabaseRequest("/rest/v1/ingestion_attempts", {
+    method: "POST", headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify({ id: ingestionId, filename, storage_path: storagePath }),
+  });
+  if (!attempt.ok) throw new PreviewError(await adminResponseError(attempt, "Could not stage the résumé PDF."), 502);
+  const upload = await supabaseRequest(`/storage/v1/object/resumes/${storagePath}`, {
+    method: "POST", headers: { "Content-Type": "application/pdf" }, body: bytes,
+  });
+  if (!upload.ok) {
+    await recordIngestionFailure(ingestionId, "preparation", "Could not save the PDF.");
+    throw new PreviewError(await adminResponseError(upload, "Could not save the PDF."), 502);
+  }
+  return { ingestionId, filename, storagePath };
+}
+
+export async function prepareStagedResume(ingestionId: string) {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ingestionId)) throw new PreviewError("Select a valid staged résumé.", 400);
+  const response = await supabaseRequest(`/rest/v1/ingestion_attempts?id=eq.${ingestionId}&select=filename,storage_path,status`);
+  if (!response.ok) throw new PreviewError(await adminResponseError(response, "Could not load the staged résumé."), 502);
+  const [attempt] = await response.json();
+  if (!attempt || attempt.status !== "processing" || !isPdfName(attempt.filename) || !isStoragePath(attempt.storage_path)) {
+    throw new PreviewError("The staged résumé is unavailable. Upload it again.", 409);
+  }
+  try {
+    const encoded = attempt.storage_path.split("/").map(encodeURIComponent).join("/");
+    const download = await supabaseRequest(`/storage/v1/object/authenticated/resumes/${encoded}`);
+    if (!download.ok) throw new PreviewError(await adminResponseError(download, "Could not read the staged PDF."), 502);
+    const preview = await extract(await readLimitedBody(download));
+    return await completePreview(ingestionId, preview);
+  } catch (error) {
+    const summary = error instanceof PreviewError && error.status < 500 ? error.message : "Résumé preparation failed.";
+    await recordIngestionFailure(ingestionId, "preparation", summary);
+    throw error;
+  }
+}
+
+export async function previewResponse<T>(operation: () => Promise<T>) {
   const headers = { "Cache-Control": "no-store" };
   try {
     return Response.json(await operation(), { status: 201, headers });

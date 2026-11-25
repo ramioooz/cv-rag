@@ -6,6 +6,10 @@ vi.mock("./usage-limits", () => ({
   recordProviderUsage: async () => {},
   recordProviderCooldown: async () => {},
 }));
+vi.mock("./provider-settings", () => ({
+  getActiveEmbeddingConfiguration: async () => ({ provider: "google", model: "gemini-embedding-001", dimensions: 768 }),
+  resolveEmbeddingApiKey: async () => "test-key",
+}));
 
 const fetchMock = vi.fn();
 const values = Array.from({ length: 768 }, () => 0.25);
