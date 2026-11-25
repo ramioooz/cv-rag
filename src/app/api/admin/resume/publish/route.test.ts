@@ -3,8 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../../lib/admin/session";
 import { POST } from "./route";
 
-const { embed } = vi.hoisted(() => ({ embed: vi.fn() }));
+const { embed, embeddingConfiguration } = vi.hoisted(() => ({
+  embed: vi.fn(), embeddingConfiguration: { provider: "google", model: "gemini-embedding-001", dimensions: 768 } as const,
+}));
 vi.mock("../../../../../lib/ai/embeddings", () => ({ embedResumeChunks: embed }));
+vi.mock("../../../../../lib/ai/provider-settings", () => ({
+  getPreparedEmbeddingConfiguration: async () => embeddingConfiguration,
+}));
 
 const id = "11111111-1111-4111-8111-111111111111";
 const send = vi.fn();
@@ -51,7 +56,7 @@ it("embeds stored chunks and sends them to one atomic publication call", async (
 
   const result = await POST(request());
   expect(await result.json()).toEqual({ chunkCount: 2 });
-  expect(embed).toHaveBeenCalledWith(["reviewed one", "reviewed two"], expect.any(AbortSignal));
+  expect(embed).toHaveBeenCalledWith(["reviewed one", "reviewed two"], expect.any(AbortSignal), embeddingConfiguration);
   expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([
     "/rest/v1/rpc/read_reviewed_resume",
     "/rest/v1/rpc/prepared_resume_embeddings_match",

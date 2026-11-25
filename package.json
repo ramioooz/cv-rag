@@ -20,6 +20,7 @@
     "next": "16.4.5",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "server-only": "0.0.1",
     "sharp": "0.35.5",
     "streamdown": "2.7.1",
     "unpdf": "1.4.0"
