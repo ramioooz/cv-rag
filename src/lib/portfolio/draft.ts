@@ -1,7 +1,9 @@
 import "server-only";
-import { google } from "@ai-sdk/google";
+import { type GoogleLanguageModelOptions } from "@ai-sdk/google";
 import { generateText, jsonSchema, Output } from "ai";
-import { chatModelId } from "../chat/answer";
+import { getChatModel } from "../ai/provider-registry";
+import { resolveActiveChatModel } from "../ai/provider-settings";
+import { recordProviderUsage } from "../ai/usage-limits";
 import { readLimitedBody } from "../http/body";
 import { redactResumeText } from "../resume/redaction";
 import { hasInstructionOverride } from "../security/untrusted-text";
@@ -52,8 +54,9 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
   if (!safeChunks.length) return null;
   if (hasInstructionOverride(safeChunks.join("\n"))) throw new Error("Invalid resume text.");
 
-  const { output } = await generateText({
-    model: google(chatModelId),
+  const configuration = await resolveActiveChatModel();
+  const { output, usage } = await generateText({
+    model: getChatModel(configuration.provider, configuration.model, configuration.apiKey),
     output: Output.object({ schema: draftSchema }),
     system: [
       "Draft a public professional portfolio using only facts in the supplied reviewed resume passages.",
@@ -69,7 +72,11 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
     maxOutputTokens: 4096,
     maxRetries: 0,
     abortSignal: signal,
+    ...(configuration.provider === "google" ? {
+      providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions },
+    } : {}),
   });
+  await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? 0, usage.outputTokens ?? 0);
   if (!isPortfolioDraft(output)) throw new Error("Invalid portfolio draft.");
   return output;
 }

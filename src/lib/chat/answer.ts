@@ -1,6 +1,7 @@
 import { type GoogleLanguageModelOptions } from "@ai-sdk/google";
 import { createUIMessageStream, createUIMessageStreamResponse, Output, streamText } from "ai";
-import { chatModelId, chatProvider } from "../ai/provider";
+import { getChatModel } from "../ai/provider-registry";
+import { resolveActiveChatModel } from "../ai/provider-settings";
 import { recordProviderUsage } from "../ai/usage-limits";
 import { redactResumeText } from "../resume/redaction";
 import { hasInstructionOverride } from "../security/untrusted-text";
@@ -9,7 +10,6 @@ import { isSafeResumeText, noResumeAnswer, responseInstructions, validateResumeR
 import type { SemanticAnswerCache } from "./semantic-cache";
 
 export { noResumeAnswer } from "./response";
-export { chatModelId } from "../ai/provider";
 export const answerInstructions = responseInstructions;
 export const isSafeResumeAnswer = isSafeResumeText;
 const answerError = "Could not generate an answer. Try again.";
@@ -30,10 +30,13 @@ export async function generateResumeResponse(
   const conversation = boundedHistory(history);
   const prompt = JSON.stringify({ question: redactResumeText(question).text, conversation, resume });
   if (new TextEncoder().encode(prompt + answerInstructions).length > 28_000) throw new Error(answerError);
+  const configuration = await resolveActiveChatModel();
   const generation = streamText({
-    model: chatProvider(chatModelId), system: answerInstructions, prompt, output: Output.json(),
+    model: getChatModel(configuration.provider, configuration.model, configuration.apiKey), system: answerInstructions, prompt, output: Output.json(),
     maxOutputTokens: 400, maxRetries: 0, abortSignal: signal,
-    providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions },
+    ...(configuration.provider === "google" ? {
+      providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions },
+    } : {}),
     onError: () => {},
   });
   let text = "", completed = false;
@@ -43,7 +46,7 @@ export async function generateResumeResponse(
     if (part.type === "text-delta") { text += part.text; if (text.length > 16_384) throw new Error(answerError); }
   }
   const usage = await generation.totalUsage;
-  if (!signal?.aborted) await recordProviderUsage(chatModelId, usage.inputTokens ?? 0, usage.outputTokens ?? 0);
+  if (!signal?.aborted) await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? 0, usage.outputTokens ?? 0);
   let value: unknown;
   try { value = JSON.parse(text); } catch { value = undefined; }
   const response = validateResumeResponse(value, resume, [...conversation.filter(item => item.role === "user").map(item => item.content), question]);
