@@ -1,13 +1,14 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { adminErrorDetail, adminResponseError } from "../../../../lib/admin/error-detail";
-import { chatModelId, embeddingModelId } from "../../../../lib/ai/provider";
+import { embeddingModelId, embeddingProviderId } from "../../../../lib/ai/provider-registry";
+import { getActiveChatConfiguration } from "../../../../lib/ai/provider-settings";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
 import { supabaseRequest } from "../../../../lib/supabase/server";
 
 const headers = { "Cache-Control": "no-store" };
-const settingsPath = `/rest/v1/provider_budget_settings?on_conflict=model`;
-const selectPath = `/rest/v1/provider_budget_settings?select=model,requests_per_minute,requests_per_day&model=in.(${chatModelId},${embeddingModelId})`;
+const settingsPath = `/rest/v1/provider_budget_settings?on_conflict=provider,model`;
+const selectPath = "/rest/v1/provider_budget_settings?select=provider,model,requests_per_minute,requests_per_day";
 const fields = ["chatRpm", "chatRpd", "embeddingRpm", "embeddingRpd"] as const;
 type Field = typeof fields[number];
 type Values = Record<Field, number>;
@@ -46,15 +47,16 @@ export async function GET(request: NextRequest) {
     if (!Array.isArray(rows)) return fail("The provider budget settings response was invalid.", 503);
     const saved = new Map<string, { requestsPerMinute: number; requestsPerDay: number }>();
     for (const row of rows) {
-      if (!record(row) || typeof row.model !== "string"
+      if (!record(row) || typeof row.provider !== "string" || typeof row.model !== "string"
         || typeof row.requests_per_minute !== "number" || !Number.isSafeInteger(row.requests_per_minute)
         || typeof row.requests_per_day !== "number" || !Number.isSafeInteger(row.requests_per_day)) {
         return fail("A saved provider budget setting is invalid.", 503);
       }
-      saved.set(row.model, { requestsPerMinute: Number(row.requests_per_minute), requestsPerDay: Number(row.requests_per_day) });
+      saved.set(`${row.provider}:${row.model}`, { requestsPerMinute: Number(row.requests_per_minute), requestsPerDay: Number(row.requests_per_day) });
     }
-    const chat = saved.get(chatModelId);
-    const embedding = saved.get(embeddingModelId);
+    const chatConfiguration = await getActiveChatConfiguration();
+    const chat = saved.get(`${chatConfiguration.provider}:${chatConfiguration.model}`);
+    const embedding = saved.get(`${embeddingProviderId}:${embeddingModelId}`);
     return Response.json({
       chat: {
         requestsPerMinute: chat?.requestsPerMinute ?? environmentBudget("PROVIDER_CHAT_RPM", 1_000_000),
@@ -87,12 +89,13 @@ export async function PATCH(request: NextRequest) {
   if (!validValues(input)) return fail("Set chat and embedding request limits using whole numbers within the allowed ranges.", 400);
 
   try {
+    const chatConfiguration = await getActiveChatConfiguration();
     const response = await supabaseRequest(settingsPath, {
       method: "POST",
       headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify([
-        { model: chatModelId, requests_per_minute: input.chatRpm, requests_per_day: input.chatRpd },
-        { model: embeddingModelId, requests_per_minute: input.embeddingRpm, requests_per_day: input.embeddingRpd },
+        { provider: chatConfiguration.provider, model: chatConfiguration.model, requests_per_minute: input.chatRpm, requests_per_day: input.chatRpd },
+        { provider: embeddingProviderId, model: embeddingModelId, requests_per_minute: input.embeddingRpm, requests_per_day: input.embeddingRpd },
       ]),
     });
     if (!response.ok) return fail(await adminResponseError(response, "Could not save provider request budgets."), 503);
