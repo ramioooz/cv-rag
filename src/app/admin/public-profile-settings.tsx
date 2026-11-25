@@ -131,8 +131,8 @@ function ProfilePhotoSettings({ active, download, profileError, downloadError }:
   }
 
   return (
-    <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-photo-title">
-      <h2 id="profile-photo-title" className="text-xl font-semibold text-amber-200">Profile photo</h2>
+    <section className="space-y-4 rounded-lg border border-stone-700 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-photo-title">
+      <h3 id="profile-photo-title" className="text-lg font-semibold text-amber-200">Profile photo</h3>
       {active === null && <p role="alert" className="text-red-300">{profileError ?? "Could not load the active profile."}</p>}
       {!published && active !== null && <p className="text-orange-300">Publish a profile before managing its photo.</p>}
       {published && <div className="space-y-4">
@@ -182,8 +182,11 @@ export default function PublicProfileSettings({ active, download, profileError, 
   profileError?: string;
   downloadError?: string;
 }) {
-  return <div className="space-y-6">
-    <ResumeDownload key={`${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
-    <ProfilePhotoSettings key={active?.activeResumeId ?? "none"} active={active} download={download} profileError={profileError} downloadError={downloadError} />
-  </div>;
+  return <section aria-labelledby="public-profile-settings-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
+    <h2 id="public-profile-settings-title" className="text-xl font-semibold text-amber-200">Public profile settings</h2>
+    <div className="space-y-4">
+      <ResumeDownload key={`${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
+      <ProfilePhotoSettings key={active?.activeResumeId ?? "none"} active={active} download={download} profileError={profileError} downloadError={downloadError} />
+    </div>
+  </section>;
 }
