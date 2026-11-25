@@ -2,6 +2,7 @@ import "server-only";
 import { createAnthropic } from "@ai-sdk/anthropic";
 import { createGoogleGenerativeAI, type GoogleEmbeddingModelOptions } from "@ai-sdk/google";
 import { createOpenAI, type OpenAIEmbeddingModelOptions } from "@ai-sdk/openai";
+import type { ProviderOptions } from "@ai-sdk/provider-utils";
 import type { EmbeddingModel, LanguageModel } from "ai";
 import { guardedProviderFetch, type ProviderKind, type ProviderId } from "./provider";
 
@@ -67,7 +68,7 @@ export function getChatModel(provider: ChatProviderId, model: string, apiKey: st
   return createAnthropic({ apiKey, fetch: guardedProviderFetch(provider, kind, model) })(model);
 }
 
-export function getEmbeddingModel(configuration: EmbeddingConfiguration, apiKey: string): EmbeddingModel<string> {
+export function getEmbeddingModel(configuration: EmbeddingConfiguration, apiKey: string): EmbeddingModel {
   const { provider, model } = configuration;
   if (provider === "google") {
     return createGoogleGenerativeAI({ apiKey, fetch: guardedProviderFetch(provider as ProviderId, "embedding", model) }).embedding(model);
@@ -75,7 +76,7 @@ export function getEmbeddingModel(configuration: EmbeddingConfiguration, apiKey:
   return createOpenAI({ apiKey, fetch: guardedProviderFetch(provider as ProviderId, "embedding", model) }).embedding(model);
 }
 
-export function embeddingProviderOptions(configuration: EmbeddingConfiguration, taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT") {
+export function embeddingProviderOptions(configuration: EmbeddingConfiguration, taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT"): ProviderOptions {
   if (configuration.provider === "google") {
     return { google: { taskType, outputDimensionality: configuration.dimensions } satisfies GoogleEmbeddingModelOptions };
   }
