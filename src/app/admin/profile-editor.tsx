@@ -132,8 +132,8 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
   }
 
   return (
-    <form onSubmit={publish} className="space-y-4">
-      <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
+    <form onSubmit={publish} className="flex flex-col gap-4">
+      <section className="space-y-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
       <h2 id="profile-title" className="text-xl font-semibold text-amber-200">Portfolio profile</h2>
       {!active && !preparedReview && <p role="alert">Could not load the profile. Refresh the page and try again.</p>}
       {active?.status === "no_resume" && <p>Approve and publish a resume above to start a profile.</p>}
@@ -259,7 +259,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
         </>
       )}
       </section>
-      {ingestionId && !preparedReview && <div className="space-y-3 border-t border-stone-700 pt-4">
+      {ingestionId && !preparedReview && <div className="flex flex-col gap-3 border-t border-stone-700 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {onBackToTesting && <button className={`${footerSecondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
             onClick={onBackToTesting}>Back to testing</button>}
@@ -274,7 +274,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
         </div>
         {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
       </div>}
-      {ingestionId && preparedReview && <div className="space-y-3 border-t border-stone-700 pt-4">
+      {ingestionId && preparedReview && <div className="flex flex-col gap-3 border-t border-stone-700 pt-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {!saved && <>
             {onBackToTesting && <button className={`${footerSecondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
