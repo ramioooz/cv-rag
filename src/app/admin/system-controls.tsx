@@ -65,9 +65,18 @@ export default function SystemControls() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ confirmation }),
       });
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data || typeof data !== "object") {
-        throw new Error(typeof data?.error === "string" ? data.error : "Could not reset the portfolio data. Try again.");
+      const body = await response.text().catch(() => "");
+      let data: unknown = null;
+      try {
+        data = body ? JSON.parse(body) : null;
+      } catch {
+        // The endpoint may fail before it can return its normal JSON error payload.
+      }
+      if (!response.ok || !data || typeof data !== "object" || Array.isArray(data)) {
+        const error = data && typeof data === "object" && "error" in data && typeof data.error === "string"
+          ? data.error
+          : `Reset request failed with HTTP ${response.status}${body ? "; the server returned a non-JSON error" : "; the server returned an empty response"}. Check the application logs for details.`;
+        throw new Error(error);
       }
       setDialogOpen(false);
       setConfirmation("");
