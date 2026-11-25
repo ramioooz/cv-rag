@@ -133,7 +133,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
 
   return (
     <form onSubmit={publish} className="space-y-4">
-      <section className="space-y-4 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
+      <section className="space-y-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
       <h2 id="profile-title" className="text-xl font-semibold text-amber-200">Portfolio profile</h2>
       {!active && !preparedReview && <p role="alert">Could not load the profile. Refresh the page and try again.</p>}
       {active?.status === "no_resume" && <p>Approve and publish a resume above to start a profile.</p>}
