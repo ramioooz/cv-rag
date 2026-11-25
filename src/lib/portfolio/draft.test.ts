@@ -3,9 +3,12 @@ import { generatePreparedPortfolioDraft } from "./draft";
 
 const { generate } = vi.hoisted(() => ({ generate: vi.fn() }));
 vi.mock("server-only", () => ({}));
-vi.mock("@ai-sdk/google", () => ({ google: () => "test-model" }));
+vi.mock("../ai/provider-settings", () => ({
+  resolveActiveChatModel: async () => ({ provider: "google", model: "test-model", apiKey: "test-key" }),
+}));
+vi.mock("../ai/provider-registry", () => ({ getChatModel: () => "test-model" }));
+vi.mock("../ai/usage-limits", () => ({ recordProviderUsage: vi.fn() }));
 vi.mock("ai", () => ({ generateText: generate, jsonSchema: (schema: unknown) => schema, Output: { object: () => ({}) } }));
-vi.mock("../chat/answer", () => ({ chatModelId: "test-model" }));
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetAllMocks(); });
 
