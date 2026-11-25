@@ -183,9 +183,9 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
       <section hidden={wizardStep !== "upload"} aria-labelledby="resume-upload-title" className="space-y-4">
         <h2 id="resume-upload-title" className="text-xl font-semibold text-amber-200">Résumé</h2>
         <div className="space-y-5">
-          {hasActiveResume && <section className="space-y-3 rounded-xl border border-amber-800/60 bg-amber-950/25 p-4 sm:p-5" aria-label="Active résumé">
+          {hasActiveResume && <section className="space-y-3 rounded-xl border border-stone-600 bg-stone-800/70 p-4 sm:p-5" aria-label="Active résumé">
             <h3 className="flex items-center gap-3 font-semibold text-stone-100">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 10.5v6" strokeLinecap="round" /><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none" /></svg>
               An active résumé is already published
             </h3>
             <div className="flex min-w-0 items-center gap-3 rounded-xl border border-stone-700 bg-stone-950/70 px-4 py-3">
