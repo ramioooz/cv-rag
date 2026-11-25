@@ -2,6 +2,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { diagnoseResumeContext, retrievePreparedResumeContext, retrieveResumeContext } from "./retrieval";
 const { embed } = vi.hoisted(() => ({ embed: vi.fn() }));
 vi.mock("../ai/embeddings", () => ({ embedQuery: embed }));
+vi.mock("../ai/provider-settings", () => ({
+ getActiveEmbeddingConfiguration: async () => ({ provider: "google", model: "gemini-embedding-001", dimensions: 768 }),
+ getPreparedEmbeddingConfiguration: async () => ({ provider: "google", model: "gemini-embedding-001", dimensions: 768 }),
+}));
 const send = vi.fn();
 const vector = [1, ...Array<number>(767).fill(0)];
 const chunk = { id: "entry-1", ingestion_id: "resume-1", chunk_index: 0, content: "Teacher at Example. Teaches English.", metadata: { section: "Experience", page: 1 }, similarity: 0.64, lexical_rank: 1, vector_rank: null, fusion_score: 1/61 };

@@ -55,6 +55,7 @@ export default async function AdminPage() {
             : <ResumeEditor key={active?.activeResumeId ?? active?.status}
               active={active} firstUpload={confirmedFirstUpload}
               activeChunks={chunks} activeChunksAvailable={chunksError === undefined} activeChunksError={chunksError}
+              activeResumeFilename={download?.filename} activeResumeStoragePath={download?.storagePath ?? undefined}
               publicPdfApproved={download?.approved} />}
           systemSettings={<SystemControls />}
           publicProfileSettings={<PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError} />}

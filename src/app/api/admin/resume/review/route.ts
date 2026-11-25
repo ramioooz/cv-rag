@@ -1,6 +1,7 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../../lib/admin/access";
 import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
+import { getPreparedEmbeddingConfiguration } from "../../../../../lib/ai/provider-settings";
 import { PreviewError, readLimitedBody } from "../../../../../lib/resume/prepare";
 import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
       const reuseEmbeddings = await reuseResponse.json().catch(() => false) === true;
       let embeddings: number[][] | null = null;
       if (!reuseEmbeddings) {
-        try { embeddings = await embedResumeChunks(contents, signal); }
+        try { embeddings = await embedResumeChunks(contents, signal, await getPreparedEmbeddingConfiguration(input.ingestionId)); }
         catch (error) { throw new PreviewError(adminErrorDetail(error, "Could not create embeddings. Check the provider configuration."), 502); }
       }
       response = await rpc("approve_prepared_resume_chunks", {

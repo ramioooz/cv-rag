@@ -12,6 +12,7 @@ type Preview = {
   redactions: string[];
   chunks: { content: string; metadata: { section?: string; page: number; slug: string } }[];
 };
+type StagedResume = { ingestionId: string; filename: string };
 
 type WizardStep = "upload" | "chunks" | "tester" | "profile";
 
@@ -37,18 +38,19 @@ function WizardProgress({ current }: { current: WizardStep }) {
   const currentIndex = wizardSteps.findIndex(({ id }) => id === current);
   return (
     <nav aria-label="Résumé setup progress" className="border-b border-stone-700 pb-4">
-      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:gap-x-4">
         {wizardSteps.map(({ id, label }, index) => {
           const complete = index < currentIndex;
           const active = id === current;
           return (
-            <li key={id} aria-current={active ? "step" : undefined}
-              className={`rounded-lg border px-3 py-2 text-sm ${active
-                ? "border-amber-200 bg-stone-800 font-semibold text-amber-200"
-                : complete
-                  ? "border-stone-600 text-stone-200"
-                  : "border-stone-800 text-stone-400"}`}>
-              <span className="mr-2 font-mono">{complete ? "✓" : index + 1}</span>{label}
+            <li key={id} aria-current={active ? "step" : undefined} className="flex min-w-0 flex-1 items-center gap-2">
+              <span className={`grid size-8 shrink-0 place-items-center rounded-full border text-sm ${active
+                ? "border-amber-200 bg-amber-200 font-semibold text-stone-950"
+                : complete ? "border-amber-200 text-amber-200" : "border-stone-600 text-stone-400"}`}>
+                {complete ? "✓" : index + 1}
+              </span>
+              <span className={`truncate text-sm ${active ? "font-semibold text-amber-200" : complete ? "text-stone-200" : "text-stone-400"}`}>{label}</span>
+              {index < wizardSteps.length - 1 && <span aria-hidden="true" className="hidden h-px min-w-3 flex-1 bg-stone-600 sm:block" />}
             </li>
           );
         })}
@@ -57,17 +59,20 @@ function WizardProgress({ current }: { current: WizardStep }) {
   );
 }
 
-export default function ResumeEditor({ firstUpload = false, active, activeChunks, activeChunksAvailable = true, activeChunksError, publicPdfApproved }: {
+export default function ResumeEditor({ firstUpload = false, active, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
   firstUpload?: boolean;
   active: ActivePortfolioProfile;
   activeChunks: ActiveResumeChunk[];
   activeChunksAvailable?: boolean;
   activeChunksError?: string;
+  activeResumeFilename?: string;
+  activeResumeStoragePath?: string;
   publicPdfApproved?: boolean;
 }) {
   const router = useRouter();
   const [firstUploadFlow, setFirstUploadFlow] = useState(firstUpload);
   const [preview, setPreview] = useState<Preview | null>(null);
+  const [stagedResume, setStagedResume] = useState<StagedResume | null>(null);
   const [pending, setPending] = useState<"upload" | "review" | null>(null);
   const [reviewStage, setReviewStage] = useState<PreparedReviewStage>("editing");
   const [wizardStep, setWizardStep] = useState<WizardStep>(active.activeResumeId ? "profile" : "upload");
@@ -77,17 +82,13 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
   const [reviewError, setReviewError] = useState("");
   const [publishedMessage, setPublishedMessage] = useState(false);
 
-  async function prepare(event: FormEvent<HTMLFormElement>) {
+  async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const file = new FormData(event.currentTarget).get("resume");
     if (!(file instanceof File) || !file.size) return;
     setPending("upload");
     setPrepareError("");
     setReviewError("");
-    setPreview(null);
-    setReviewStage("editing");
-    setTesterVisited(false);
-    setProfileVisited(false);
     try {
       const query = new URLSearchParams({ filename: file.name });
       const response = await fetch(`/api/admin/resume/upload?${query}`, {
@@ -95,15 +96,33 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         headers: { "Content-Type": file.type || "application/pdf" },
         body: file,
       });
+      const staged = await checkedJson(response);
+      setStagedResume({ ingestionId: staged.ingestionId, filename: staged.filename });
+      setPrepareError("");
+      setFirstUploadFlow(true);
+    } catch (cause) {
+      setPrepareError(cause instanceof Error ? cause.message : "Could not upload the PDF.");
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function prepareChunks() {
+    const storagePath = !stagedResume ? activeResumeStoragePath : undefined;
+    if (!stagedResume && !storagePath) return;
+    setPending("upload"); setPrepareError(""); setReviewError(""); setPreview(null);
+    setReviewStage("editing"); setTesterVisited(false); setProfileVisited(false);
+    try {
+      const response = await fetch("/api/admin/resume/prepare", {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(stagedResume ? { ingestionId: stagedResume.ingestionId } : { storagePath }),
+      });
       setPreview(await checkedJson(response));
       setFirstUploadFlow(true);
       setWizardStep("chunks");
     } catch (cause) {
-      setPrepareError(cause instanceof Error ? cause.message : "Could not prepare the PDF.");
-    } finally {
-      router.refresh();
-      setPending(null);
-    }
+      setPrepareError(cause instanceof Error ? cause.message : "Could not prepare chunks.");
+    } finally { router.refresh(); setPending(null); }
   }
 
   async function review(action: "approve_chunks" | "go_back" | "approve_test" | "back_to_testing") {
@@ -163,31 +182,41 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
 
       <section hidden={wizardStep !== "upload"} aria-labelledby="resume-upload-title" className="space-y-4">
         <h2 id="resume-upload-title" className="text-xl font-semibold text-amber-200">Résumé</h2>
-        {hasActiveResume && !firstUploadFlow ? (
-          <div className="space-y-3">
-            <p>The published résumé is active. The existing profile, chunks, and visitor access remain live until you publish a replacement.</p>
-            <button type="button" className={buttonStyle} onClick={() => {
-              setFirstUploadFlow(true);
-              setWizardStep("upload");
-              setPreview(null);
-            }}>Start replacement</button>
-          </div>
-        ) : (
-          <form onSubmit={prepare} className="space-y-3">
+        <div className="space-y-5">
+          {hasActiveResume && <section className="space-y-2 rounded-lg border border-stone-700 bg-stone-950 p-4" aria-label="Active résumé">
+            <h3 className="flex items-center gap-2 font-semibold text-stone-100">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
+              Active résumé
+            </h3>
+            <p className="rounded-lg border border-stone-700 px-3 py-2">{activeResumeFilename ?? "Published résumé"} <span className="ml-2 text-emerald-300">Published</span></p>
+            <p className="text-sm text-stone-300">The current profile and résumé remain live until a replacement is published.</p>
+          </section>}
+          <form onSubmit={upload} className="space-y-3 rounded-lg border border-stone-700 p-4">
+            <h3 className="flex items-center gap-2 font-semibold text-stone-100">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5" /></svg>
+              {hasActiveResume ? "Upload or replace CV" : "Upload CV"}
+            </h3>
+            <p className="text-sm text-stone-300">The uploaded CV replaces the current CV only after publication.</p>
             <label htmlFor="resume" className="block font-medium">Resume PDF</label>
             <input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required
               disabled={pending !== null}
               className="block w-full min-w-0 rounded-lg text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
             <p className="text-sm text-stone-300">Up to 4 MiB and 25 pages. Use a PDF with selectable text.</p>
-            <div className="flex flex-wrap justify-between gap-3">
-              {hasActiveResume && <button type="button" className={secondaryStyle} disabled={pending !== null}
-                onClick={() => { setFirstUploadFlow(false); setWizardStep("profile"); }}>Back to profile</button>}
-              <button className={buttonStyle} disabled={pending !== null}>Prepare chunks</button>
-            </div>
-            {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
+            <button className={buttonStyle} disabled={pending !== null}>Upload CV</button>
           </form>
-        )}
-        {pending === "upload" && <p role="status">Preparing preview…</p>}
+          <section className="space-y-3 rounded-lg border border-stone-700 p-4">
+            <h3 className="flex items-center gap-2 font-semibold text-stone-100">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></svg>
+              Prepare chunks
+            </h3>
+            <p className="text-sm text-stone-300">{stagedResume ? `Ready to prepare chunks from ${stagedResume.filename}.` : hasActiveResume ? "Prepare new chunks from the active CV or upload a replacement first." : "Upload a CV above to enable chunk preparation."}</p>
+            <p className="text-sm text-amber-200">If embedding settings are pending, they become active only after publication.</p>
+            <button type="button" className={buttonStyle} disabled={pending !== null || (!stagedResume && !activeResumeStoragePath)} onClick={() => void prepareChunks()}>
+              {pending === "upload" ? "Preparing…" : "Prepare chunks"}
+            </button>
+          </section>
+          {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
+        </div>
       </section>
 
       <section hidden={wizardStep !== "chunks"} aria-labelledby="resume-chunks-title" className="space-y-3 border-t border-stone-700 pt-4">
