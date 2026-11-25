@@ -32,7 +32,20 @@ function readableError(value: unknown, fallback: string) {
 }
 
 async function responseError(response: Response, fallback: string) {
-  return readableError(await response.json().catch(() => null), fallback);
+  const body = await response.text().catch(() => "");
+  if (!body.trim()) return `HTTP ${response.status}: ${fallback}`;
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(body);
+  } catch {
+    // Avoid returning an HTML error page or an unbounded upstream response to the UI.
+    const isHtml = /^\s*(?:<!doctype\s+html|<html)/i.test(body);
+    return isHtml
+      ? `HTTP ${response.status}: ${fallback}`
+      : `HTTP ${response.status}: ${adminErrorDetail(body, fallback)}`;
+  }
+  return `HTTP ${response.status}: ${readableError(payload, fallback)}`;
 }
 
 async function listBucketObjects(bucket: typeof buckets[number], signal: AbortSignal) {
@@ -102,10 +115,15 @@ export async function POST(request: NextRequest) {
   }
 
   const signal = AbortSignal.timeout(50_000);
+  let step = "listing stored files";
   try {
     const files = new Map<typeof buckets[number], string[]>();
-    for (const bucket of buckets) files.set(bucket, await listBucketObjects(bucket, signal));
+    for (const bucket of buckets) {
+      step = `listing stored files in the ${bucket} bucket`;
+      files.set(bucket, await listBucketObjects(bucket, signal));
+    }
 
+    step = "clearing résumé records in the database";
     const reset = await supabaseRequest("/rest/v1/rpc/reset_portfolio_data", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -120,7 +138,10 @@ export async function POST(request: NextRequest) {
       throw new ResetError("The database reset completed but returned an invalid result. Refresh to check the current state.", 503, true);
     }
     try {
-      for (const bucket of buckets) await removeBucketObjects(bucket, files.get(bucket)!, signal);
+      for (const bucket of buckets) {
+        step = `removing stored files from the ${bucket} bucket`;
+        await removeBucketObjects(bucket, files.get(bucket)!, signal);
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Storage returned an error.";
       throw new ResetError(`Database records were cleared, but some stored files may remain: ${message} Retry the reset; it is safe to repeat.`, 503, true);
@@ -129,7 +150,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     const message = error instanceof ResetError
       ? error.message
-      : adminErrorDetail(error, "Could not reset the portfolio data. Retry the operation.");
+      : `Portfolio reset failed while ${step}: ${adminErrorDetail(error, "No additional error details were returned.")}`;
     return Response.json({ error: message, retryable: !(error instanceof ResetError) || error.retryable }, {
       status: error instanceof ResetError ? error.status : 503,
       headers,
