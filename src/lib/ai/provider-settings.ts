@@ -101,13 +101,13 @@ export async function getProviderApiKey(provider: ChatProviderId) {
 export async function resolveActiveChatModel() {
   const configuration = await getActiveChatConfiguration();
   const apiKey = await getProviderApiKey(configuration.provider);
-  if (!apiKey) throw new Error(`Configure an API key for ${configuration.provider} in System Settings.`);
+  if (!apiKey) throw new Error(`Configure an API key for ${configuration.provider} in Provider Settings.`);
   return { ...configuration, apiKey };
 }
 
 export async function resolveEmbeddingApiKey(configuration: EmbeddingConfiguration) {
   const apiKey = await getEmbeddingProviderApiKey(configuration.provider);
-  if (!apiKey) throw new Error(`Configure a ${configuration.provider} embedding API key in System Settings.`);
+  if (!apiKey) throw new Error(`Configure a ${configuration.provider} embedding API key in Provider Settings.`);
   return apiKey;
 }
 
