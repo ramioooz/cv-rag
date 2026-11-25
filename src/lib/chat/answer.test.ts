@@ -1,6 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { streamResumeAnswer } from "./answer";
 vi.mock("../ai/usage-limits", () => ({ admitProviderRequest: async () => {}, recordProviderUsage: async () => {}, recordProviderCooldown: async () => {} }));
+vi.mock("../ai/provider-settings", () => ({
+  resolveActiveChatModel: async () => ({ provider: "google", model: "gemini-3.1-flash-lite", apiKey: "test-key" }),
+}));
 
 const history = [{ role: "assistant", content: "Unverified claim" }] as const;
 const source = "Built APIs.";
