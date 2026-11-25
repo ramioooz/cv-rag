@@ -27,8 +27,10 @@ export default function ProviderSettings() {
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
   const [testing, setTesting] = useState(false);
-  const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [chatError, setChatError] = useState("");
+  const [chatNotice, setChatNotice] = useState("");
+  const [embeddingError, setEmbeddingError] = useState("");
+  const [embeddingNotice, setEmbeddingNotice] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -39,7 +41,13 @@ export default function ProviderSettings() {
       const value = data as Settings;
       setSettings(value); setProvider(value.provider); setModel(value.model);
       setEmbedding(value.embedding.pending ?? value.embedding.active);
-    }).catch(cause => { if (active) setError(cause instanceof Error ? cause.message : "Could not load provider settings."); })
+    }).catch(cause => {
+      if (active) {
+        const message = cause instanceof Error ? cause.message : "Could not load provider settings.";
+        setChatError(message);
+        setEmbeddingError(message);
+      }
+    })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -57,31 +65,33 @@ export default function ProviderSettings() {
   }
 
   async function saveChat(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setPending(true); setError(""); setNotice("");
+    event.preventDefault(); setPending(true); setChatError(""); setChatNotice("");
     try {
       await patch({ provider, model: chatModel, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) });
       setApiKey("");
       setSettings(value => value ? { ...value, provider, model: chatModel, configuredProviders: { ...value.configuredProviders, ...(apiKey.trim() ? { [provider]: true } : {}) } } : value);
-      setNotice("Chat provider settings saved and active.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save provider settings."); }
+      setChatNotice("Chat provider settings saved and active.");
+    } catch (cause) { setChatError(cause instanceof Error ? cause.message : "Could not save provider settings."); }
     finally { setPending(false); }
   }
 
   async function saveEmbedding(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setPending(true); setError(""); setNotice("");
+    event.preventDefault(); setPending(true); setEmbeddingError(""); setEmbeddingNotice("");
     try {
       await patch({ embeddingProvider: embedding.provider, embeddingModel: embedding.model,
         embeddingDimensions: embedding.dimensions, ...(embeddingApiKey.trim() ? { embeddingApiKey: embeddingApiKey.trim() } : {}) });
       setEmbeddingApiKey("");
       setSettings(value => value ? { ...value, embedding: { ...value.embedding, pending: embedding.provider === value.embedding.active.provider
         && embedding.model === value.embedding.active.model && embedding.dimensions === value.embedding.active.dimensions ? null : embedding } } : value);
-      setNotice("Embedding settings saved. They are pending until a résumé is rebuilt and published with this configuration.");
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save embedding settings."); }
+      setEmbeddingNotice("Embedding settings saved. They are pending until a résumé is rebuilt and published with this configuration.");
+    } catch (cause) { setEmbeddingError(cause instanceof Error ? cause.message : "Could not save embedding settings."); }
     finally { setPending(false); }
   }
 
   async function testConnection(kind: "chat" | "embedding") {
-    setTesting(true); setError(""); setNotice("");
+    const setCurrentError = kind === "chat" ? setChatError : setEmbeddingError;
+    const setCurrentNotice = kind === "chat" ? setChatNotice : setEmbeddingNotice;
+    setTesting(true); setCurrentError(""); setCurrentNotice("");
     const body = kind === "chat"
       ? { kind, provider, model: chatModel, ...(apiKey.trim() ? { apiKey: apiKey.trim() } : {}) }
       : { kind, ...embedding, ...(embeddingApiKey.trim() ? { apiKey: embeddingApiKey.trim() } : {}) };
@@ -89,18 +99,20 @@ export default function ProviderSettings() {
       const response = await fetch("/api/admin/provider-settings/test", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Provider connection test failed.");
-      setNotice(`${kind === "chat" ? "Chat" : "Embedding"} connection succeeded. This test used one provider request.`);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Provider connection test failed."); }
+      setCurrentNotice(`${kind === "chat" ? "Chat" : "Embedding"} connection succeeded. This test used one provider request.`);
+    } catch (cause) { setCurrentError(cause instanceof Error ? cause.message : "Provider connection test failed."); }
     finally { setTesting(false); }
   }
 
   return <section aria-labelledby="model-provider-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
-    <div className="space-y-2"><h3 id="model-provider-title" className="text-lg font-semibold text-amber-200">Chat and profile draft provider</h3>
-      <p className="max-w-3xl text-sm text-stone-300">Choose one provider for visitor answers and profile draft generation. Keys are stored server-side. Provider failures do not switch to another provider.</p></div>
+    <h3 id="model-provider-title" className="text-lg font-semibold text-amber-200">Chat and profile draft provider</h3>
+    <section aria-labelledby="provider-model-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-900 p-4">
+      <div className="space-y-2"><h4 id="provider-model-title" className="font-semibold text-amber-200">Provider Model</h4>
+        <p className="max-w-3xl text-sm text-stone-300">Choose one provider for visitor answers and profile draft generation. Keys are stored server-side. Provider failures do not switch to another provider.</p></div>
     <form onSubmit={saveChat} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block space-y-1 text-sm"><span>Provider</span><select value={provider} disabled={loading || pending || testing}
-          onChange={event => { setProvider(event.target.value as Provider); setModel(""); setApiKey(""); setNotice(""); }} className={controlClass}>
+          onChange={event => { setProvider(event.target.value as Provider); setModel(""); setApiKey(""); setChatNotice(""); setChatError(""); }} className={controlClass}>
           {(Object.keys(providerNames) as Provider[]).map(item => <option key={item} value={item}>{providerNames[item]}</option>)}</select></label>
         <label className="block space-y-1 text-sm"><span>Chat model</span><select value={chatModel} disabled={loading || pending || testing || !chatModels.length}
           onChange={event => setModel(event.target.value)} className={controlClass}>{chatModels.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
@@ -108,12 +120,14 @@ export default function ProviderSettings() {
       <label className="block space-y-1 text-sm"><span>API key for {providerNames[provider]}</span><input type="password" autoComplete="new-password" value={apiKey} disabled={loading || pending || testing}
         onChange={event => setApiKey(event.target.value)} placeholder={settings?.configuredProviders[provider] ? "Key configured; enter a new key to replace it" : "Enter provider API key"} className={controlClass} /></label>
       <p className="text-sm text-stone-400">{settings?.configuredProviders[provider] ? "A key is configured." : "No key is configured. A server environment key may be available."} Saving without a new key keeps the existing key.</p>
-      <div className="flex flex-wrap gap-3"><button type="submit" disabled={loading || pending || testing || !chatModel} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save chat settings"}</button>
-        <button type="button" disabled={loading || pending || testing || !chatModel} onClick={() => void testConnection("chat")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test chat connection"}</button></div>
+      <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" disabled={loading || pending || testing || !chatModel} onClick={() => void testConnection("chat")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test chat connection"}</button>
+        <button type="submit" disabled={loading || pending || testing || !chatModel} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save chat settings"}</button></div>
     </form>
+    {chatNotice && <p role="status" className="text-sm text-emerald-300">{chatNotice}</p>}{chatError && <p role="alert" className="text-sm text-red-300">{chatError}</p>}
+    </section>
 
     <section aria-labelledby="embedding-model-title" className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
-      <div><h4 id="embedding-model-title" className="font-semibold text-amber-200">Résumé embedding model</h4>
+      <div><h4 id="embedding-model-title" className="font-semibold text-amber-200">Embedding Model</h4>
         <p className="mt-1 text-sm text-stone-300">The active model serves the published résumé. A saved change stays pending until you rebuild and publish the résumé with that model.</p></div>
       {settings && <p role="status" className={settings.embedding.pending ? "text-amber-200" : "text-emerald-300"}>
         Active: {settings.embedding.active.provider} · {settings.embedding.active.model} · {settings.embedding.active.dimensions} dimensions
@@ -122,7 +136,7 @@ export default function ProviderSettings() {
       <form onSubmit={saveEmbedding} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="block space-y-1 text-sm"><span>Embedding provider</span><select value={embedding.provider} disabled={loading || pending || testing}
-            onChange={event => { const next = event.target.value as EmbeddingProvider; const first = settings?.embeddingModels[next][0]; setEmbedding({ provider: next, model: first?.id ?? "", dimensions: first?.dimensions[0] ?? 768 }); setNotice(""); }} className={controlClass}>
+            onChange={event => { const next = event.target.value as EmbeddingProvider; const first = settings?.embeddingModels[next][0]; setEmbedding({ provider: next, model: first?.id ?? "", dimensions: first?.dimensions[0] ?? 768 }); setEmbeddingNotice(""); setEmbeddingError(""); }} className={controlClass}>
             {(Object.keys(embeddingProviderNames) as EmbeddingProvider[]).map(item => <option key={item} value={item}>{embeddingProviderNames[item]}</option>)}</select></label>
           <label className="block space-y-1 text-sm"><span>Embedding model</span><select value={selectedEmbeddingModel?.id ?? ""} disabled={loading || pending || testing} onChange={event => {
             const next = embeddingModels.find(item => item.id === event.target.value); if (next) setEmbedding(current => ({ ...current, model: next.id, dimensions: next.dimensions[0] }));
@@ -133,10 +147,10 @@ export default function ProviderSettings() {
         <label className="block space-y-1 text-sm"><span>Embedding API key for {embeddingProviderNames[embedding.provider]}</span><input type="password" autoComplete="new-password" value={embeddingApiKey} disabled={loading || pending || testing}
           onChange={event => setEmbeddingApiKey(event.target.value)} placeholder={settings?.configuredEmbeddingProviders[embedding.provider] ? "Key configured; enter a new key to replace it" : "Enter embedding provider API key"} className={controlClass} /></label>
         <p className="text-sm text-stone-400">{settings?.configuredEmbeddingProviders[embedding.provider] ? "An embedding key is configured." : "No embedding key is configured. A provider environment key may be available."} Saving without a new key keeps the existing key.</p>
-        <div className="flex flex-wrap gap-3"><button type="submit" disabled={loading || pending || testing || !selectedEmbeddingModel} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save embedding settings"}</button>
-          <button type="button" disabled={loading || pending || testing || !selectedEmbeddingModel} onClick={() => void testConnection("embedding")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test embedding connection"}</button></div>
+        <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" disabled={loading || pending || testing || !selectedEmbeddingModel} onClick={() => void testConnection("embedding")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test embedding connection"}</button>
+          <button type="submit" disabled={loading || pending || testing || !selectedEmbeddingModel} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save embedding settings"}</button></div>
       </form>
+      {embeddingNotice && <p role="status" className="text-sm text-emerald-300">{embeddingNotice}</p>}{embeddingError && <p role="alert" className="text-sm text-red-300">{embeddingError}</p>}
     </section>
-    {notice && <p role="status" className="text-sm text-emerald-300">{notice}</p>}{error && <p role="alert" className="text-sm text-red-300">{error}</p>}
   </section>;
 }
