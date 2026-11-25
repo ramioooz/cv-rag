@@ -38,12 +38,12 @@ function WizardProgress({ current }: { current: WizardStep }) {
   const currentIndex = wizardSteps.findIndex(({ id }) => id === current);
   return (
     <nav aria-label="Résumé setup progress" className="border-b border-stone-700 pb-4">
-      <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 sm:flex-nowrap sm:gap-x-4">
+      <ol className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 sm:flex-nowrap sm:gap-x-4">
         {wizardSteps.map(({ id, label }, index) => {
           const complete = index < currentIndex;
           const active = id === current;
           return (
-            <li key={id} aria-current={active ? "step" : undefined} className="flex min-w-0 flex-1 items-center gap-2">
+            <li key={id} aria-current={active ? "step" : undefined} className={`flex min-w-0 items-center gap-2 ${index < wizardSteps.length - 1 ? "flex-1" : "flex-none"}`}>
               <span className={`grid size-8 shrink-0 place-items-center rounded-full border text-sm ${active
                 ? "border-amber-200 bg-amber-200 font-semibold text-stone-950"
                 : complete ? "border-amber-200 text-amber-200" : "border-stone-600 text-stone-400"}`}>
