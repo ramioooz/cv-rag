@@ -40,7 +40,7 @@ const draftSchema = jsonSchema<unknown>({
       type: "array",
       items: {
         type: "object",
-        properties: { name: text, description: text },
+        properties: { name: text, description: text, url: text },
         required: ["name"],
       },
     },
@@ -66,7 +66,7 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
       "Preserve each distinct experience detail in source order. Use bullet for bullet points, numbered for numbered list items, and paragraph for prose paragraphs. Do not include list markers inside the text.",
       "Keep wrapped lines of one point together. When older extracted text lacks list markers, keep clearly separate achievements or duties on separate source lines as separate points. Keep continuous prose as prose.",
       "Do not collapse separate points into a summary. Deduplicate points repeated in overlapping passages. Use at most 24 details per role.",
-      "Exclude emails, phone numbers, addresses, identification details, birth dates, links, and redaction markers.",
+      "Preserve public project links, such as repository or demo URLs, with the project they belong to. Exclude personal contact links, emails, phone numbers, addresses, identification details, birth dates, and redaction markers.",
     ].join("\n"),
     prompt: JSON.stringify(safeChunks),
     maxOutputTokens: 4096,
