@@ -27,7 +27,7 @@ export default function AdminNavigation({ setup, systemSettings, providerSetting
               <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
               <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
             </svg>
-            <span>Setup</span>
+            <span>RAG Wizard</span>
           </button>
           <button type="button" aria-current={activeSection === "system-settings" ? "page" : undefined}
             aria-controls="system-settings-panel" onClick={() => setActiveSection("system-settings")}
@@ -67,7 +67,7 @@ export default function AdminNavigation({ setup, systemSettings, providerSetting
       </nav>
 
       <div className="min-w-0">
-        <section id="setup-panel" aria-label="Setup" hidden={activeSection !== "setup"}
+        <section id="setup-panel" aria-label="RAG Wizard" hidden={activeSection !== "setup"}
           className={activeSection === "setup" ? "space-y-6" : undefined}>
           {setup}
         </section>

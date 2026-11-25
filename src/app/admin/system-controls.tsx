@@ -108,9 +108,9 @@ export default function SystemControls() {
   }
 
   return (
-    <section aria-labelledby="system-controls-title" className="space-y-3 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
+    <section aria-labelledby="system-controls-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
       <h2 id="system-controls-title" className="text-xl font-semibold text-amber-200">System-wide controls</h2>
-      <section aria-labelledby="provider-budgets-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
+      <section aria-labelledby="provider-budgets-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-900 p-4">
         <div className="space-y-2">
           <h3 id="provider-budgets-title" className="text-lg font-semibold text-amber-200">Provider request budgets</h3>
           <p className="max-w-3xl text-sm text-stone-300">
@@ -144,7 +144,7 @@ export default function SystemControls() {
           {budgetsError && <p role="alert" className="text-sm text-red-300">{budgetsError}</p>}
         </form>
       </section>
-      <div className="flex flex-col gap-4 rounded-lg border border-red-900/70 bg-stone-950 p-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-lg border border-red-900/70 bg-stone-900 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="space-y-2">
           <h3 className="font-semibold text-red-300">Danger zone</h3>
           <p className="max-w-3xl text-sm text-stone-200">
