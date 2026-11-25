@@ -208,11 +208,13 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
             </h3>
             <p className="text-sm text-stone-300">The uploaded CV replaces the current CV only after publication.</p>
             <label htmlFor="resume" className="block font-medium">Resume PDF</label>
-            <input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required
-              disabled={pending !== null}
-              className="block w-full min-w-0 rounded-lg text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
             <p className="text-sm text-stone-300">Up to 4 MiB and 25 pages. Use a PDF with selectable text.</p>
-            <button className={buttonStyle} disabled={pending !== null}>Upload CV</button>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required
+                disabled={pending !== null}
+                className="min-w-0 flex-1 text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
+              <button className={buttonStyle} disabled={pending !== null}>Upload CV</button>
+            </div>
           </form>
           <section className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
             <h3 className="flex items-center gap-2 font-semibold text-stone-100">
@@ -221,11 +223,15 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
             </h3>
             <p className="text-sm text-stone-300">{stagedResume ? `Ready to prepare chunks from ${stagedResume.filename}.` : hasActiveResume ? "Prepare new chunks from the active CV or upload a replacement first." : "Upload a CV above to enable chunk preparation."}</p>
             <p className="text-sm text-amber-200">If embedding settings are pending, they become active only after publication.</p>
+          </section>
+        </div>
+        <div className="space-y-3 border-t border-stone-700 pt-3">
+          {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
+          <div className="flex justify-end">
             <button type="button" className={buttonStyle} disabled={pending !== null || (!stagedResume && !activeResumeStoragePath)} onClick={() => void prepareChunks()}>
               {pending === "upload" ? "Preparing…" : "Prepare chunks"}
             </button>
-          </section>
-          {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
+          </div>
         </div>
       </section>
 
