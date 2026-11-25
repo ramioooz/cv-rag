@@ -98,10 +98,10 @@ export default function TestChat({ previewId, onGoBack, onApprove, transitionPen
           <div className="flex flex-col gap-3" aria-live="polite">
             <p className="wrap-anywhere text-sm">{previewId ? "Prepared résumé under test:" : "Active resume:"} {result.activeResumeId}</p>
             <div className="my-3">
-              <div className="space-y-3 rounded-lg border border-emerald-800 bg-emerald-950/30 border-l-4 border-l-emerald-400 p-4 sm:p-5">
-                <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question</strong> {question}</p>
-                <p className="whitespace-pre-wrap wrap-anywhere text-lg font-medium text-stone-50">
-                  <strong className="text-emerald-300">Answer</strong> {result.answer}
+              <div className="space-y-3 rounded-lg border border-stone-700 bg-stone-800 p-4 sm:p-5">
+                <p className="whitespace-pre-wrap wrap-anywhere"><strong>Question;</strong> {question}</p>
+                <p className="whitespace-pre-wrap wrap-anywhere text-lg">
+                  <strong>Answer;</strong> <span className="text-emerald-300">{result.answer}</span>
                 </p>
               </div>
             </div>
