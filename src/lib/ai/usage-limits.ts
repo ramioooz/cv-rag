@@ -1,4 +1,5 @@
 import { supabaseRequest } from "../supabase/server";
+import type { ProviderId } from "./provider";
 
 export type ProviderKind = "chat" | "embedding";
 export class ProviderUnavailableError extends Error {
@@ -14,13 +15,23 @@ function budget(name: string, maximum: number) {
   return Number(raw);
 }
 
-export async function admitProviderRequest(kind: ProviderKind, model: string, signal?: AbortSignal) {
+export function admitProviderRequest(provider: ProviderId, kind: ProviderKind, model: string, signal?: AbortSignal): Promise<void>;
+export function admitProviderRequest(kind: ProviderKind, model: string, signal?: AbortSignal): Promise<void>;
+export async function admitProviderRequest(
+  providerOrKind: ProviderId | ProviderKind, kindOrModel: ProviderKind | string,
+  modelOrSignal?: string | AbortSignal, signal?: AbortSignal,
+) {
+  const legacy = providerOrKind === "chat" || providerOrKind === "embedding";
+  const provider: ProviderId = legacy ? "google" : providerOrKind;
+  const kind: ProviderKind = legacy ? providerOrKind : kindOrModel as ProviderKind;
+  const model = legacy ? kindOrModel : modelOrSignal as string;
+  const requestSignal = legacy ? modelOrSignal as AbortSignal | undefined : signal;
   const prefix = kind === "chat" ? "PROVIDER_CHAT" : "PROVIDER_EMBEDDING";
   const minute = budget(`${prefix}_RPM`, 1_000_000), day = budget(`${prefix}_RPD`, 10_000_000);
   const response = await supabaseRequest("/rest/v1/rpc/admit_provider_request", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ p_model: model, p_minute_limit: minute, p_day_limit: day }),
-    signal: AbortSignal.any([...(signal ? [signal] : []), AbortSignal.timeout(3000)]),
+    body: JSON.stringify({ ...(legacy ? {} : { p_provider: provider }), p_model: model, p_minute_limit: minute, p_day_limit: day }),
+    signal: AbortSignal.any([...(requestSignal ? [requestSignal] : []), AbortSignal.timeout(3000)]),
   });
   if (!response.ok) throw new ProviderUnavailableError();
   const value: unknown = await response.json();
@@ -33,21 +44,34 @@ export async function admitProviderRequest(kind: ProviderKind, model: string, si
   throw new ProviderUnavailableError();
 }
 
-export async function recordProviderCooldown(model: string, seconds: number) {
+export function recordProviderCooldown(provider: ProviderId, model: string, seconds: number): Promise<void>;
+export function recordProviderCooldown(model: string, seconds: number): Promise<void>;
+export async function recordProviderCooldown(providerOrModel: ProviderId | string, modelOrSeconds: string | number, seconds?: number) {
+  const legacy = typeof modelOrSeconds === "number";
+  const provider: ProviderId = legacy ? "google" : providerOrModel as ProviderId;
+  const model = legacy ? providerOrModel : modelOrSeconds as string;
+  const cooldownSeconds = legacy ? modelOrSeconds : seconds ?? 1;
   const response = await supabaseRequest("/rest/v1/rpc/set_provider_cooldown", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ p_model: model, p_seconds: Math.min(90_000, Math.max(1, Math.ceil(seconds))) }),
+    body: JSON.stringify({ ...(legacy ? {} : { p_provider: provider }), p_model: model, p_seconds: Math.min(90_000, Math.max(1, Math.ceil(cooldownSeconds))) }),
     signal: AbortSignal.timeout(3000),
   });
   if (!response.ok || await response.json() !== true) throw new ProviderUnavailableError();
 }
 
-export async function recordProviderUsage(model: string, input: number, output = 0) {
-  if (![input, output].every(value => Number.isSafeInteger(value) && value >= 0)) return;
+export function recordProviderUsage(provider: ProviderId, model: string, input: number, output?: number): Promise<void>;
+export function recordProviderUsage(model: string, input: number, output?: number): Promise<void>;
+export async function recordProviderUsage(providerOrModel: ProviderId | string, modelOrInput: string | number, inputOrOutput = 0, output = 0) {
+  const legacy = typeof modelOrInput === "number";
+  const provider: ProviderId = legacy ? "google" : providerOrModel as ProviderId;
+  const model = legacy ? providerOrModel : modelOrInput as string;
+  const input = legacy ? modelOrInput : inputOrOutput;
+  const outputTokens = legacy ? inputOrOutput : output;
+  if (![input, outputTokens].every(value => Number.isSafeInteger(value) && value >= 0)) return;
   try {
     await supabaseRequest("/rest/v1/rpc/record_provider_usage", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ p_model: model, p_input_tokens: input, p_output_tokens: output }),
+      body: JSON.stringify({ ...(legacy ? {} : { p_provider: provider }), p_model: model, p_input_tokens: input, p_output_tokens: outputTokens }),
       signal: AbortSignal.timeout(1000),
     });
   } catch { /* Usage reporting must not discard an already validated response. */ }

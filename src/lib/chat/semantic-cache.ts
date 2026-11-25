@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { embeddingDimensions, embeddingModelId } from "../ai/embeddings";
+import { getActiveChatConfiguration } from "../ai/provider-settings";
 import { supabaseRequest } from "../supabase/server";
-import { answerInstructions, chatModelId, isSafeResumeAnswer } from "./answer";
+import { answerInstructions, isSafeResumeAnswer } from "./answer";
 import type { retrieveResumeContext } from "./retrieval";
 import { parseCachedResponse, type ResumeResponse } from "./response";
 
@@ -34,15 +35,14 @@ export function semanticAnswerCache(
   if (!Number.isFinite(floor) || floor < 0 || floor > 1
       || !Number.isSafeInteger(capacity) || capacity < 1 || capacity > 2_147_483_647) return;
 
-  const policyKey = createHash("sha256").update(JSON.stringify([
-    cachePolicyRevision, chatModelId, embeddingModelId, embeddingDimensions, answerInstructions,
+  const policyKey = getActiveChatConfiguration().then(({ provider, model }) => createHash("sha256").update(JSON.stringify([
+    cachePolicyRevision, provider, model, embeddingModelId, embeddingDimensions, answerInstructions,
     context.threshold, context.limit, floor, intents.map(([name, pattern]) => [name, pattern.source]),
-  ])).digest("hex");
+  ])).digest("hex")).catch(() => null);
   const scope = {
     p_intent: intent,
     p_resume_id: resumeId,
     p_evidence_ids: context.chunks.map(({ id }) => id),
-    p_policy_key: policyKey,
   };
   const candidateScope = { ...scope, p_query_embedding: context.embedding };
 
@@ -62,19 +62,23 @@ export function semanticAnswerCache(
 
   return {
     async lookup() {
-      const matches = await rpc("lookup_semantic_answer", { ...candidateScope, p_min_similarity: floor });
+      const resolvedPolicyKey = await policyKey;
+      if (!resolvedPolicyKey) return null;
+      const matches = await rpc("lookup_semantic_answer", { ...candidateScope, p_policy_key: resolvedPolicyKey, p_min_similarity: floor });
       if (!Array.isArray(matches) || matches.length !== 1) return null;
       const candidate = matches[0];
       if (!candidate || typeof candidate.id !== "string" || typeof candidate.answer !== "string") return null;
       const response = parseCachedResponse(candidate.answer, context.chunks);
       if (!response || !isSafeResumeAnswer(response.answer)) return null;
-      const current = await rpc("touch_semantic_answer", { ...scope, p_id: candidate.id });
+      const current = await rpc("touch_semantic_answer", { ...scope, p_policy_key: resolvedPolicyKey, p_id: candidate.id });
       return current === true ? response : null;
     },
     async store(answer) {
+      const resolvedPolicyKey = await policyKey;
+      if (!resolvedPolicyKey) return;
       const serialized = JSON.stringify(answer);
       if (serialized.length > 8192) return;
-      await rpc("store_semantic_answer", { ...candidateScope, p_answer: serialized, p_capacity: capacity });
+      await rpc("store_semantic_answer", { ...candidateScope, p_policy_key: resolvedPolicyKey, p_answer: serialized, p_capacity: capacity });
     },
   };
 }
