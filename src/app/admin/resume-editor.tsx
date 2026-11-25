@@ -73,6 +73,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
   const [firstUploadFlow, setFirstUploadFlow] = useState(firstUpload);
   const [preview, setPreview] = useState<Preview | null>(null);
   const [stagedResume, setStagedResume] = useState<StagedResume | null>(null);
+  const [selectedResumeFile, setSelectedResumeFile] = useState<File | null>(null);
   const [pending, setPending] = useState<"upload" | "review" | null>(null);
   const [reviewStage, setReviewStage] = useState<PreparedReviewStage>("editing");
   const [wizardStep, setWizardStep] = useState<WizardStep>(active.activeResumeId ? "profile" : "upload");
@@ -84,7 +85,8 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const file = new FormData(event.currentTarget).get("resume");
+    const form = event.currentTarget;
+    const file = new FormData(form).get("resume");
     if (!(file instanceof File) || !file.size) return;
     setPending("upload");
     setPrepareError("");
@@ -98,6 +100,8 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
       });
       const staged = await checkedJson(response);
       setStagedResume({ ingestionId: staged.ingestionId, filename: staged.filename });
+      setSelectedResumeFile(null);
+      form.reset();
       setPrepareError("");
       setFirstUploadFlow(true);
     } catch (cause) {
@@ -212,8 +216,9 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
             <div className="flex flex-wrap items-center justify-between gap-3">
               <input id="resume" name="resume" type="file" accept=".pdf,application/pdf" required
                 disabled={pending !== null}
-                className="min-w-0 flex-1 text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-3 file:py-2 file:font-medium file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
-              <button className={buttonStyle} disabled={pending !== null}>Upload CV</button>
+                onChange={(event) => setSelectedResumeFile(event.currentTarget.files?.[0] ?? null)}
+                className="min-w-0 flex-1 text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-4 file:py-2 file:text-base file:font-semibold file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
+              <button className={buttonStyle} disabled={pending !== null || !selectedResumeFile}>Upload CV</button>
             </div>
           </form>
           <section className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
