@@ -7,6 +7,7 @@ import { readActivePortfolioProfile, readActiveResumeChunks, type ActiveResumeCh
 import { readActiveResumeDownload } from "../../lib/resume/download";
 import AdminNavigation from "./admin-navigation";
 import SystemControls from "./system-controls";
+import ProviderSettings from "./provider-settings";
 import PublicProfileSettings from "./public-profile-settings";
 import { adminErrorDetail } from "../../lib/admin/error-detail";
 
@@ -58,6 +59,7 @@ export default async function AdminPage() {
               activeResumeFilename={download?.filename} activeResumeStoragePath={download?.storagePath ?? undefined}
               publicPdfApproved={download?.approved} />}
           systemSettings={<SystemControls />}
+          providerSettings={<ProviderSettings />}
           publicProfileSettings={<PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError} />}
         />
       </main>
