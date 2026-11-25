@@ -1,6 +1,13 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "./route";
 
+vi.mock("../../../lib/ai/provider-settings", () => ({
+  getActiveChatConfiguration: async () => ({ provider: "google", model: "gemini-3.1-flash-lite" }),
+  getActiveEmbeddingConfiguration: async () => ({ provider: "google", model: "gemini-embedding-001", dimensions: 768 }),
+  resolveActiveChatModel: async () => ({ provider: "google", model: "gemini-3.1-flash-lite", apiKey: "test-key" }),
+  resolveEmbeddingApiKey: async () => "test-key",
+}));
+
 const embedding = [1, ...Array<number>(767).fill(0)];
 const chunk = {
   id: "10000000-0000-4000-8000-000000000001",

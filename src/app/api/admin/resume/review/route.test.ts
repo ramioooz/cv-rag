@@ -3,8 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../../lib/admin/session";
 import { POST } from "./route";
 
-const { embed } = vi.hoisted(() => ({ embed: vi.fn() }));
+const { embed, embeddingConfiguration } = vi.hoisted(() => ({
+  embed: vi.fn(), embeddingConfiguration: { provider: "google", model: "gemini-embedding-001", dimensions: 768 } as const,
+}));
 vi.mock("../../../../../lib/ai/embeddings", () => ({ embedResumeChunks: embed }));
+vi.mock("../../../../../lib/ai/provider-settings", () => ({
+  getPreparedEmbeddingConfiguration: async () => embeddingConfiguration,
+}));
 
 function request(body: unknown, authorized = true) {
   const secret = "test-session-secret-with-over-32-bytes";
@@ -35,7 +40,7 @@ it("requires an admin session before approving a staged revision", async () => {
 it("stores approved chunk embeddings and enters the testing stage", async () => {
   const response = await POST(request({ action: "approve_chunks", ingestionId: "10000000-0000-4000-8000-000000000003", contents: ["Built sensors"] }));
   expect(response.status).toBe(200);
-  expect(embed).toHaveBeenCalledWith(["Built sensors"], expect.any(AbortSignal));
+  expect(embed).toHaveBeenCalledWith(["Built sensors"], expect.any(AbortSignal), embeddingConfiguration);
 });
 
 it("reuses embeddings when reviewed text is unchanged after returning to editing", async () => {
