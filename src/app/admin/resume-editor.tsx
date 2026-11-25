@@ -183,13 +183,21 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
       <section hidden={wizardStep !== "upload"} aria-labelledby="resume-upload-title" className="space-y-4">
         <h2 id="resume-upload-title" className="text-xl font-semibold text-amber-200">Résumé</h2>
         <div className="space-y-5">
-          {hasActiveResume && <section className="space-y-2 rounded-lg border border-stone-700 bg-stone-950 p-4" aria-label="Active résumé">
-            <h3 className="flex items-center gap-2 font-semibold text-stone-100">
-              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
-              Active résumé
+          {hasActiveResume && <section className="space-y-3 rounded-xl border border-amber-800/60 bg-amber-950/25 p-4 sm:p-5" aria-label="Active résumé">
+            <h3 className="flex items-center gap-3 font-semibold text-stone-100">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 11v5m0-8h.01" /></svg>
+              An active résumé is already published
             </h3>
-            <p className="rounded-lg border border-stone-700 px-3 py-2">{activeResumeFilename ?? "Published résumé"} <span className="ml-2 text-emerald-300">Published</span></p>
-            <p className="text-sm text-stone-300">The current profile and résumé remain live until a replacement is published.</p>
+            <div className="flex min-w-0 items-center gap-3 rounded-xl border border-stone-700 bg-stone-950/70 px-4 py-3">
+              <svg aria-hidden="true" viewBox="0 0 32 36" className="size-9 shrink-0 text-rose-400" fill="none">
+                <path d="M5 1.5h14l8 8v23A2.5 2.5 0 0 1 24.5 35h-19A2.5 2.5 0 0 1 3 32.5v-28A3 3 0 0 1 5 1.5Z" fill="currentColor" />
+                <path d="M19 2v8h8" stroke="#1c1917" strokeWidth="1.5" />
+                <text x="5" y="25" fill="#1c1917" fontSize="8" fontWeight="700">PDF</text>
+              </svg>
+              <span className="min-w-0 flex-1 truncate text-base text-stone-100">{activeResumeFilename ?? "Published résumé"}</span>
+              <span className="shrink-0 rounded-full border border-emerald-500/40 bg-emerald-950/60 px-3 py-1 text-sm font-medium text-emerald-300">Published</span>
+            </div>
+            <p className="text-sm text-stone-300">Your current profile and résumé stay live until you publish a replacement.</p>
           </section>}
           <form onSubmit={upload} className="space-y-3 rounded-lg border border-stone-700 p-4">
             <h3 className="flex items-center gap-2 font-semibold text-stone-100">
