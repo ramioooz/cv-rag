@@ -1,5 +1,4 @@
 import { createHash } from "node:crypto";
-import { embeddingDimensions, embeddingModelId } from "../ai/embeddings";
 import { getActiveChatConfiguration } from "../ai/provider-settings";
 import { supabaseRequest } from "../supabase/server";
 import { answerInstructions, isSafeResumeAnswer } from "./answer";
@@ -36,7 +35,7 @@ export function semanticAnswerCache(
       || !Number.isSafeInteger(capacity) || capacity < 1 || capacity > 2_147_483_647) return;
 
   const policyKey = getActiveChatConfiguration().then(({ provider, model }) => createHash("sha256").update(JSON.stringify([
-    cachePolicyRevision, provider, model, embeddingModelId, embeddingDimensions, answerInstructions,
+    cachePolicyRevision, provider, model, context.embeddingConfiguration, answerInstructions,
     context.threshold, context.limit, floor, intents.map(([name, pattern]) => [name, pattern.source]),
   ])).digest("hex")).catch(() => null);
   const scope = {

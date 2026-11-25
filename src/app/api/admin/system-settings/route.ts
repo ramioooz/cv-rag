@@ -1,8 +1,8 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { adminErrorDetail, adminResponseError } from "../../../../lib/admin/error-detail";
-import { embeddingModelId, embeddingProviderId } from "../../../../lib/ai/provider-registry";
-import { getActiveChatConfiguration } from "../../../../lib/ai/provider-settings";
+import { getActiveChatConfiguration, getEmbeddingSettings } from "../../../../lib/ai/provider-settings";
+import { embeddingModels, embeddingProviders } from "../../../../lib/ai/provider-registry";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
 import { supabaseRequest } from "../../../../lib/supabase/server";
 
@@ -55,8 +55,9 @@ export async function GET(request: NextRequest) {
       saved.set(`${row.provider}:${row.model}`, { requestsPerMinute: Number(row.requests_per_minute), requestsPerDay: Number(row.requests_per_day) });
     }
     const chatConfiguration = await getActiveChatConfiguration();
+    const embeddingSettings = await getEmbeddingSettings();
     const chat = saved.get(`${chatConfiguration.provider}:${chatConfiguration.model}`);
-    const embedding = saved.get(`${embeddingProviderId}:${embeddingModelId}`);
+    const embedding = saved.get(`${embeddingSettings.active.provider}:${embeddingSettings.active.model}`);
     return Response.json({
       chat: {
         requestsPerMinute: chat?.requestsPerMinute ?? environmentBudget("PROVIDER_CHAT_RPM", 1_000_000),
@@ -90,12 +91,14 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const chatConfiguration = await getActiveChatConfiguration();
+    const embeddingConfigurations = embeddingProviders.flatMap(provider => embeddingModels[provider].map(({ id: model }) => ({ provider, model })));
     const response = await supabaseRequest(settingsPath, {
       method: "POST",
       headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
       body: JSON.stringify([
         { provider: chatConfiguration.provider, model: chatConfiguration.model, requests_per_minute: input.chatRpm, requests_per_day: input.chatRpd },
-        { provider: embeddingProviderId, model: embeddingModelId, requests_per_minute: input.embeddingRpm, requests_per_day: input.embeddingRpd },
+        ...embeddingConfigurations.map(configuration => ({ provider: configuration.provider, model: configuration.model,
+          requests_per_minute: input.embeddingRpm, requests_per_day: input.embeddingRpd })),
       ]),
     });
     if (!response.ok) return fail(await adminResponseError(response, "Could not save provider request budgets."), 503);

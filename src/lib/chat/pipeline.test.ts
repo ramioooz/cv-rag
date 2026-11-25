@@ -31,7 +31,7 @@ it("dispatches once after shared admission and records a quota cooldown without 
   expect(response.status).toBe(429);
   expect(send.mock.calls.filter(([url]) => new URL(String(url)).hostname === "generativelanguage.googleapis.com")).toHaveLength(1);
   const cooldown = send.mock.calls.find(([url]) => new URL(String(url)).pathname.endsWith("set_provider_cooldown"));
-  expect(JSON.parse(String(cooldown?.[1]?.body))).toEqual({ p_model: "test-model", p_seconds: 17 });
+  expect(JSON.parse(String(cooldown?.[1]?.body))).toEqual({ p_provider: "google", p_model: "test-model", p_seconds: 17 });
   expect(send.mock.calls.every(([url]) => !/billing|projects\//.test(String(url)))).toBe(true);
 });
 

@@ -2,21 +2,27 @@ import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { adminErrorDetail } from "../../../../lib/admin/error-detail";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
-import { chatModels, isChatModel, isChatProvider, type ChatProviderId } from "../../../../lib/ai/provider-registry";
-import { getPublicProviderSettings, saveProviderSettings } from "../../../../lib/ai/provider-settings";
-import { saveProviderSecret } from "../../../../lib/ai/provider-secrets";
+import {
+  chatModels, embeddingModels, isChatModel, isChatProvider, isEmbeddingConfiguration, isEmbeddingProvider,
+  type ChatProviderId, type EmbeddingConfiguration,
+} from "../../../../lib/ai/provider-registry";
+import { getPublicProviderSettings, saveEmbeddingSettings, saveProviderSettings } from "../../../../lib/ai/provider-settings";
+import { getEmbeddingProviderApiKey, saveEmbeddingProviderSecret, saveProviderSecret } from "../../../../lib/ai/provider-secrets";
 
 const headers = { "Cache-Control": "no-store" };
 function fail(message: string, status: number) { return Response.json({ error: message }, { status, headers }); }
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
+function validKey(value: unknown) {
+  return value === undefined || (typeof value === "string" && value.length <= 4096 && !/[\r\n]/.test(value));
+}
 
 export async function GET(request: NextRequest) {
   const denied = requireAdmin(request);
   if (denied) return denied;
   try {
-    return Response.json({ ...(await getPublicProviderSettings()), models: chatModels }, { headers });
+    return Response.json({ ...(await getPublicProviderSettings()), models: chatModels, embeddingModels }, { headers });
   } catch (error) {
     return fail(adminErrorDetail(error, "Could not read provider settings."), 503);
   }
@@ -31,20 +37,41 @@ export async function PATCH(request: NextRequest) {
   } catch (error) {
     return error instanceof BodyTooLargeError ? fail("Provider settings request is too large.", 413) : fail("Send a valid provider settings object.", 400);
   }
-  if (!record(input) || !isChatProvider(input.provider) || !isChatModel(input.provider, input.model)
-      || (input.apiKey !== undefined && (typeof input.apiKey !== "string" || input.apiKey.length > 4096 || /[\r\n]/.test(input.apiKey)))
-      || (input.embeddingApiKey !== undefined && (typeof input.embeddingApiKey !== "string" || input.embeddingApiKey.length > 4096 || /[\r\n]/.test(input.embeddingApiKey)))) {
-    return fail("Select a supported chat provider and model. API keys must be plain text and at most 4,096 characters.", 400);
+  if (!record(input)) return fail("Send a valid provider settings object.", 400);
+
+  const chatRequested = input.provider !== undefined || input.model !== undefined || input.apiKey !== undefined;
+  const embeddingRequested = input.embeddingProvider !== undefined || input.embeddingModel !== undefined
+    || input.embeddingDimensions !== undefined || input.embeddingApiKey !== undefined;
+  const chatValid = !chatRequested || (isChatProvider(input.provider) && isChatModel(input.provider, input.model) && validKey(input.apiKey));
+  const embeddingConfiguration = {
+    provider: input.embeddingProvider, model: input.embeddingModel, dimensions: input.embeddingDimensions,
+  };
+  const embeddingValid = !embeddingRequested || (isEmbeddingProvider(input.embeddingProvider)
+    && isEmbeddingConfiguration(embeddingConfiguration) && validKey(input.embeddingApiKey));
+  if ((!chatRequested && !embeddingRequested) || !chatValid || !embeddingValid) {
+    return fail("Choose supported provider, model, and dimensions. API keys must be plain text and at most 4,096 characters.", 400);
   }
-  const apiKey = typeof input.apiKey === "string" ? input.apiKey.trim() : undefined;
+
+  const chatApiKey = typeof input.apiKey === "string" ? input.apiKey.trim() : undefined;
   const embeddingApiKey = typeof input.embeddingApiKey === "string" ? input.embeddingApiKey.trim() : undefined;
-  if ([apiKey, embeddingApiKey].some(key => key !== undefined && key.length > 0 && key.length < 16)) return fail("The API key is too short.", 400);
+  if ([chatApiKey, embeddingApiKey].some(key => key !== undefined && key.length > 0 && key.length < 16)) return fail("The API key is too short.", 400);
   try {
-    if (embeddingApiKey && input.provider !== "google") await saveProviderSecret("google", embeddingApiKey);
-    await saveProviderSettings({ provider: input.provider as ChatProviderId, model: input.model }, apiKey || undefined);
+    if (embeddingRequested) {
+      const selectedEmbeddingConfiguration = embeddingConfiguration as EmbeddingConfiguration;
+      if (embeddingApiKey) await saveEmbeddingProviderSecret(selectedEmbeddingConfiguration.provider, embeddingApiKey);
+      else if (!await getEmbeddingProviderApiKey(selectedEmbeddingConfiguration.provider)) {
+        return fail(`Configure an API key for ${selectedEmbeddingConfiguration.provider} embeddings before saving this model.`, 400);
+      }
+      await saveEmbeddingSettings(selectedEmbeddingConfiguration);
+    }
+    if (chatRequested) {
+      if (chatApiKey) await saveProviderSecret(input.provider as ChatProviderId, chatApiKey);
+      await saveProviderSettings({ provider: input.provider as ChatProviderId, model: input.model as string });
+    }
     return Response.json({ saved: true }, { headers });
   } catch (error) {
     const detail = adminErrorDetail(error, "Could not save provider settings.");
-    return fail([apiKey, embeddingApiKey].filter((key): key is string => Boolean(key)).reduce((text, key) => text.replaceAll(key, "[redacted]"), detail), 503);
+    return fail([chatApiKey, embeddingApiKey].filter((key): key is string => Boolean(key))
+      .reduce((text, key) => text.replaceAll(key, "[redacted]"), detail), 503);
   }
 }

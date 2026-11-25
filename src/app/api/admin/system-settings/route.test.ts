@@ -37,9 +37,10 @@ it("requires administrator authentication before reading settings", async () => 
 });
 
 it("returns saved overrides and environment fallbacks for each model", async () => {
-  supabaseRequest.mockResolvedValue(Response.json([
-    { model: "gemini-3.1-flash-lite", requests_per_minute: 9, requests_per_day: 150 },
-  ]));
+  supabaseRequest.mockResolvedValueOnce(Response.json([
+    { provider: "google", model: "gemini-3.1-flash-lite", requests_per_minute: 9, requests_per_day: 150 },
+  ])).mockResolvedValueOnce(Response.json({ chatProvider: "google", chatModel: "gemini-3.1-flash-lite" }))
+    .mockResolvedValueOnce(Response.json({ active: { provider: "google", model: "gemini-embedding-001", dimensions: 768 }, pending: null }));
 
   const response = await GET(request("GET"));
 
@@ -59,19 +60,22 @@ it("requires authentication and validates all four limits before saving", async 
 });
 
 it("saves chat and embedding limits together as shared model settings", async () => {
-  supabaseRequest.mockResolvedValue(new Response(null, { status: 204 }));
+  supabaseRequest.mockResolvedValueOnce(Response.json({ chatProvider: "google", chatModel: "gemini-3.1-flash-lite" }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
   const values = { chatRpm: 10, chatRpd: 500, embeddingRpm: 8, embeddingRpd: 300 };
 
   const response = await PATCH(request("PATCH", values));
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ saved: true });
-  const [path, options] = supabaseRequest.mock.calls[0];
-  expect(path).toBe("/rest/v1/provider_budget_settings?on_conflict=model");
+  const [path, options] = supabaseRequest.mock.calls[1];
+  expect(path).toBe("/rest/v1/provider_budget_settings?on_conflict=provider,model");
   expect(options.method).toBe("POST");
   expect(options.headers.Prefer).toContain("resolution=merge-duplicates");
   expect(JSON.parse(options.body)).toEqual([
-    { model: "gemini-3.1-flash-lite", requests_per_minute: 10, requests_per_day: 500 },
-    { model: "gemini-embedding-001", requests_per_minute: 8, requests_per_day: 300 },
+    { provider: "google", model: "gemini-3.1-flash-lite", requests_per_minute: 10, requests_per_day: 500 },
+    { provider: "google", model: "gemini-embedding-001", requests_per_minute: 8, requests_per_day: 300 },
+    { provider: "openai", model: "text-embedding-3-small", requests_per_minute: 8, requests_per_day: 300 },
+    { provider: "openai", model: "text-embedding-3-large", requests_per_minute: 8, requests_per_day: 300 },
   ]);
 });
