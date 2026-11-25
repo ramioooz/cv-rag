@@ -43,7 +43,7 @@ function WizardProgress({ current }: { current: WizardStep }) {
           const complete = index < currentIndex;
           const active = id === current;
           return (
-            <li key={id} aria-current={active ? "step" : undefined} className="flex min-w-0 flex-1 items-center gap-2">
+            <li key={id} aria-current={active ? "step" : undefined} className={`flex min-w-0 items-center gap-2 ${index < wizardSteps.length - 1 ? "flex-1" : "flex-none"}`}>
               <span className={`grid size-8 shrink-0 place-items-center rounded-full border text-sm ${active
                 ? "border-amber-200 bg-amber-200 font-semibold text-stone-950"
                 : complete ? "border-amber-200 text-amber-200" : "border-stone-600 text-stone-400"}`}>
