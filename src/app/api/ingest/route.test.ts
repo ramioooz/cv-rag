@@ -11,6 +11,8 @@ vi.mock("../../../lib/resume/pdf", () => ({
   },
 }));
 
+vi.mock("../../../lib/resume/pii-settings", () => ({ getEffectivePiiRedaction: async () => false }));
+
 const send = vi.fn();
 
 function request(path: string, secret = "test-admin-secret") {

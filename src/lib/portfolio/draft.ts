@@ -119,7 +119,9 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
   const draft = await generatePortfolioDraftFromChunks(rows.map(({ content }) => content), signal);
   if (!draft) return null;
   const pii = await getPiiRedactionSettings();
-  return pii.active ? draft : { ...draft, contact: extractResumeContact(rows.map(({ content }) => content)) };
+  if (pii.active) return draft;
+  const contact = extractResumeContact(rows.map(({ content }) => content));
+  return Object.keys(contact).length ? { ...draft, contact } : draft;
 }
 
 export async function generatePreparedPortfolioDraft(ingestionId: string, signal: AbortSignal) {
@@ -137,5 +139,7 @@ export async function generatePreparedPortfolioDraft(ingestionId: string, signal
   const draft = await generatePortfolioDraftFromChunks(body.contents, signal);
   if (!draft) return null;
   const settings = body as { piiRedactionEnabled?: unknown };
-  return settings.piiRedactionEnabled === true ? draft : { ...draft, contact: extractResumeContact(body.contents) };
+  if (settings.piiRedactionEnabled === true) return draft;
+  const contact = extractResumeContact(body.contents);
+  return Object.keys(contact).length ? { ...draft, contact } : draft;
 }
