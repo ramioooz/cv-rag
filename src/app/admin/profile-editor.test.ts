@@ -4,22 +4,19 @@ import { expect, it } from "vitest";
 import type { PortfolioProfile } from "../../lib/portfolio/profile";
 import ProfileEditor from "./profile-editor";
 
-it.each([
-  { contact: { email: "public@example.com" }, approved: true },
-  { contact: { url: "https://example.com/contact" }, approved: true },
-  { contact: undefined, approved: false },
-  { contact: {}, approved: false },
-])("restores public contact approval from saved contact $contact", ({ contact, approved }) => {
+it("shows extracted public contact fields in the profile wizard without the visibility setting", () => {
   const profile: PortfolioProfile = {
-    name: "Example Person", experience: [], projects: [], skills: [], contact,
+    name: "Example Person", experience: [], projects: [], skills: [], contact: { email: "public@example.com" },
   };
   const html = renderToStaticMarkup(createElement(ProfileEditor, {
     active: { status: "published", activeResumeId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf", profile },
   }));
-  const checkbox = html.match(/<input[^>]*>\s*Include these contact details in the public profile/)?.[0];
-  expect(checkbox).toBeDefined();
-  expect(checkbox?.includes('checked=""')).toBe(approved);
-  expect(html.includes('type="email"')).toBe(approved);
+  expect(html).toContain("Public contact details");
+  expect(html).toContain("Public email");
+  expect(html).toContain("Public phone");
+  expect(html).toContain("Public contact URL (HTTPS)");
+  expect(html).toContain("public@example.com");
+  expect(html).not.toContain("Include these contact details in the public profile");
 });
 
 it("renders prepared profile review without publishing controls", () => {

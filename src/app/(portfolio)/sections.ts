@@ -1,7 +1,17 @@
 import { cache } from "react";
 import { readActivePortfolioProfile, type PortfolioProfile } from "../../lib/portfolio/profile";
 
-export const readPortfolio = cache(() => readActivePortfolioProfile().catch(() => null));
+export const readPortfolio = cache(async () => {
+  try {
+    const active = await readActivePortfolioProfile();
+    if (active.status !== "published" || active.contactVisible !== false) return active;
+    const profile = { ...active.profile };
+    delete profile.contact;
+    return { ...active, profile };
+  } catch {
+    return null;
+  }
+});
 
 export const sections = [
   {
@@ -33,7 +43,7 @@ export function visibleSections(profile: PortfolioProfile | null | undefined) {
     experience: profile.experience.length > 0,
     projects: profile.projects.length > 0,
     skills: profile.skills.length > 0,
-    contact: Boolean(profile.contact?.email || profile.contact?.url),
+    contact: Boolean(profile.contact?.email || profile.contact?.phone || profile.contact?.url),
   };
   return sections.filter(({ slug }) => hasContent[slug]);
 }
