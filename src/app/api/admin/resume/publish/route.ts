@@ -3,6 +3,7 @@ import { requireAdmin } from "../../../../../lib/admin/access";
 import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
 import { getPreparedEmbeddingConfiguration } from "../../../../../lib/ai/provider-settings";
 import { PreviewError, readLimitedBody, recordIngestionFailure } from "../../../../../lib/resume/prepare";
+import { getPreparedPiiRedactionEnabled } from "../../../../../lib/resume/prepared-pii-settings";
 import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
@@ -51,12 +52,14 @@ export async function POST(request: NextRequest) {
     }
 
     const { contents } = input;
+    const signal = AbortSignal.timeout(50_000);
     if (!Array.isArray(contents) || !contents.length || contents.some((content) =>
       typeof content !== "string" || !content.trim() || content.length > 16_384 || content.includes("\0")
     )) {
       throw new PreviewError("Each reviewed chunk must contain valid text.", 400);
     }
-    if (contents.some((content) => redactResumeText(content).categories.length > 0)) {
+    if (await getPreparedPiiRedactionEnabled(input.ingestionId, signal)
+      && contents.some((content) => redactResumeText(content).categories.length > 0)) {
       throw new PreviewError("The reviewed text still contains recognizable private details. Remove them before publishing.", 400);
     }
 
@@ -66,7 +69,6 @@ export async function POST(request: NextRequest) {
 
     attemptedPublication = input.ingestionId;
     const params = { p_ingestion_id: attemptedPublication, p_contents: contents };
-    const signal = AbortSignal.timeout(50_000);
     const preview = await rpc("read_reviewed_resume", params, signal);
     if (preview.status === 409) throw new PreviewError(await responseError(preview, staleMessage), 409);
     if (!preview.ok) throw new PreviewError(await responseError(preview, "Could not load the preview."), 502);
