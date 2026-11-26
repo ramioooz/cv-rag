@@ -273,9 +273,9 @@ export default function PublicProfileSettings({ active, download, profileError, 
   return <section aria-labelledby="public-profile-settings-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
     <h2 id="public-profile-settings-title" className="text-xl font-semibold text-amber-200">Public profile settings</h2>
     <div className="space-y-4">
-      <ResumeDownload key={`${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
-      <PublicContactSettings key={active?.activeResumeId ?? "none"} active={active} piiRedactionEnabled={piiRedactionEnabled} profileError={profileError} />
-      <ProfilePhotoSettings key={active?.activeResumeId ?? "none"} active={active} download={download} profileError={profileError} downloadError={downloadError} />
+      <ResumeDownload key={`resume:${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
+      <PublicContactSettings key={`contact:${active?.activeResumeId ?? "none"}`} active={active} piiRedactionEnabled={piiRedactionEnabled} profileError={profileError} />
+      <ProfilePhotoSettings key={`photo:${active?.activeResumeId ?? "none"}`} active={active} download={download} profileError={profileError} downloadError={downloadError} />
     </div>
   </section>;
 }
