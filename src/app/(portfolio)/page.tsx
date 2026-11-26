@@ -43,6 +43,10 @@ export default async function Home() {
         <p role="status" className="mt-12 text-stone-300">
           No résumé published yet. <Link href="/admin" className="text-amber-200 underline underline-offset-4">Open administration</Link>
         </p>
+      ) : portfolio?.status === "profile_pending" ? (
+        <p role="status" className="mt-12 text-stone-300">
+          The portfolio profile is awaiting approval. <Link href="/admin" className="text-amber-200 underline underline-offset-4">Open administration</Link>
+        </p>
       ) : portfolio?.status === "published" ? (
         <VisitorChat displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />
       ) : null}
