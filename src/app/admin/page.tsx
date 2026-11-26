@@ -65,7 +65,8 @@ export default async function AdminPage() {
               publicPdfApproved={download?.approved} />}
           systemSettings={<SystemControls />}
           providerSettings={<ProviderSettings />}
-          publicProfileSettings={<PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError} />}
+          publicProfileSettings={<PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError}
+            piiRedactionEnabled={activePiiRedactionEnabled} />}
         />
       </main>
     </div>
