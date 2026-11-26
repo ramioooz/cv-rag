@@ -165,6 +165,20 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                 <textarea className={inputStyle} rows={3} maxLength={2000} value={draft.summary ?? ""}
                   onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
               </label>
+              <fieldset disabled={piiRedactionEnabled} className="space-y-3 rounded-lg border border-stone-700 p-4 disabled:opacity-60">
+                <legend className="px-1 font-semibold">Public contact details</legend>
+                {piiRedactionEnabled && <p className="text-sm text-amber-200">
+                  Contact details are unavailable because PII redaction was enabled when this résumé was prepared.
+                </p>}
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Public email" maxLength={254} type="email" value={contact.email}
+                    onChange={(email) => setContact({ ...contact, email })} />
+                  <Field label="Public phone" maxLength={32} value={contact.phone}
+                    onChange={(phone) => setContact({ ...contact, phone })} />
+                </div>
+                <Field label="Public contact URL (HTTPS)" maxLength={2048} type="url" value={contact.url}
+                  onChange={(url) => setContact({ ...contact, url })} />
+              </fieldset>
               <fieldset className="space-y-3">
                 <legend className="font-semibold">Experience</legend>
                 {draft.experience.map((item, index) => {
