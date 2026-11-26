@@ -26,8 +26,12 @@ it("puts CV access and photo visibility in public profile settings", () => {
   expect(html).toContain("Public photo: Disabled");
   expect(html).toContain("disposition=inline");
   expect(html).toContain("Public contact");
-  expect(html).toContain("public@example.com");
   expect(html).toContain("Include these contact details in the public profile");
+  expect(html).toContain("Edit contact details in the profile wizard.");
+  expect(html).not.toContain("Public email");
+  expect(html).not.toContain("Public phone");
+  expect(html).not.toContain("Public contact URL (HTTPS)");
+  expect(html).not.toContain("public@example.com");
 });
 
 it("does not expose photo controls before a profile is published", () => {
