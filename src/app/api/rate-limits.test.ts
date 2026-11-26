@@ -15,6 +15,9 @@ import { GET as consentRead, POST as consentUpdate } from "./admin/resume/downlo
 import { POST as maintenance } from "./maintenance/prune-rate-limits/route";
 
 vi.mock("server-only", () => ({}));
+vi.mock("../../lib/resume/prepared-pii-settings", () => ({
+  getPreparedPiiRedactionEnabled: async () => false,
+}));
 
 const id = "11111111-1111-4111-8111-111111111111";
 const secret = "test-session-secret-at-least-32-bytes";
