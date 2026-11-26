@@ -1,13 +1,13 @@
 import type { PortfolioProfile } from "./profile";
 
-const sectionHeading = /^(?:about(?: me)?|(?:professional |career |work )?summary|profile|objective|(?:(?:professional|work|relevant) )?experience|employment(?: history)?|education|(?:technical |core )?skills|technologies|projects|certifications?(?: (?:&|and) licenses)?|awards|publications|languages|interests|contact)\s*:?[ \t]*$/i;
+const sectionHeading = /^(?:about(?: me)?|(?:professional |career |work )?summary|profile|objective|(?:(?:professional|work|relevant) )?experience|employment(?: history)?|education|(?:technical |core )?skills|technologies|projects|certifications?(?: (?:&|and) licenses)?|awards|publications|languages|interests|contact(?: details| information)?|personal details)\s*:?[ \t]*$/i;
 const emailPattern = /[\p{L}\d_%+.-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)+/u;
 const phonePattern = /(?<![\p{L}\d])(?:\+?\d|\(\d)[\d ().-]{6,24}\d(?![\p{L}\d])/u;
 const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'|]+/giu;
 
 function contactSection(content: string) {
   const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-  const start = lines.findIndex(line => /^contact\s*:?$/i.test(line));
+  const start = lines.findIndex(line => /^(?:contact(?: details| information)?|personal details)\s*:?$/i.test(line));
   if (start < 0) return "";
   const selected = [lines[start]];
   for (const line of lines.slice(start + 1)) {

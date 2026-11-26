@@ -1,7 +1,17 @@
 import { cache } from "react";
 import { readActivePortfolioProfile, type PortfolioProfile } from "../../lib/portfolio/profile";
 
-export const readPortfolio = cache(() => readActivePortfolioProfile().catch(() => null));
+export const readPortfolio = cache(async () => {
+  try {
+    const active = await readActivePortfolioProfile();
+    if (active.status !== "published" || active.contactVisible !== false) return active;
+    const profile = { ...active.profile };
+    delete profile.contact;
+    return { ...active, profile };
+  } catch {
+    return null;
+  }
+});
 
 export const sections = [
   {

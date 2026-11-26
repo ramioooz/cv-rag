@@ -7,6 +7,94 @@ import type { ActivePortfolioProfile } from "../../lib/portfolio/profile";
 import type { ResumeDownloadState } from "../../lib/resume/download";
 import ResumeDownload from "./resume-download";
 
+function PublicContactSettings({ active, piiRedactionEnabled, profileError }: {
+  active: ActivePortfolioProfile | null;
+  piiRedactionEnabled: boolean;
+  profileError?: string;
+}) {
+  const router = useRouter();
+  const published = active?.status === "published" ? active : null;
+  const initialContact = published?.profile.contact ?? {};
+  const [contact, setContact] = useState(initialContact);
+  const [visible, setVisible] = useState(active?.contactVisible !== false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const savedContact = JSON.stringify(initialContact);
+  const dirty = JSON.stringify(contact) !== savedContact || visible !== (active?.contactVisible !== false);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!published || piiRedactionEnabled) return;
+    const normalized = Object.fromEntries(Object.entries(contact)
+      .flatMap(([key, value]) => typeof value === "string" && value.trim() ? [[key, value.trim()]] : []));
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/profile/contact-settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ingestionId: published.activeResumeId, contact: normalized, visible }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.visible !== visible) {
+        throw new Error(result?.error ?? (response.status === 401
+          ? "Your session expired. Sign in again." : "Could not save public contact settings."));
+      }
+      setMessage("Public contact settings saved.");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save public contact settings.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <section className="space-y-4 rounded-lg border border-stone-700 bg-stone-900 p-5" aria-labelledby="public-contact-title">
+    <h3 id="public-contact-title" className="text-lg font-semibold text-amber-200">Public contact</h3>
+    {active === null && <p role="alert" className="text-red-300">{profileError ?? "Could not load the active profile."}</p>}
+    {!published && active !== null && <p className="text-orange-300">Publish a profile before managing public contact details.</p>}
+    {published && <form onSubmit={save} className="space-y-4">
+      {piiRedactionEnabled && <p className="text-sm text-amber-200">PII redaction is enabled. Contact extraction and public contact details are disabled.</p>}
+      {!piiRedactionEnabled && !Object.values(contact).some(Boolean) && <p className="text-sm text-stone-300">
+        No contact details were extracted. If this résumé was prepared with PII redaction enabled, prepare it again with redaction disabled; redacted values cannot be recovered from saved chunks.
+      </p>}
+      <label className="block space-y-1 text-sm">
+        <span>Public email</span>
+        <input className="block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 disabled:opacity-50" type="email" maxLength={254}
+          value={contact.email ?? ""} disabled={piiRedactionEnabled || pending}
+          onChange={(event) => { setContact({ ...contact, email: event.target.value }); setMessage(""); }} />
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span>Public phone</span>
+        <input className="block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 disabled:opacity-50" type="tel" maxLength={32}
+          value={contact.phone ?? ""} disabled={piiRedactionEnabled || pending}
+          onChange={(event) => { setContact({ ...contact, phone: event.target.value }); setMessage(""); }} />
+      </label>
+      <label className="block space-y-1 text-sm">
+        <span>Public contact URL (HTTPS)</span>
+        <input className="block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 disabled:opacity-50" type="url" maxLength={2048}
+          value={contact.url ?? ""} disabled={piiRedactionEnabled || pending}
+          onChange={(event) => { setContact({ ...contact, url: event.target.value }); setMessage(""); }} />
+      </label>
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1 shrink-0" checked={!piiRedactionEnabled && visible}
+          disabled={piiRedactionEnabled || pending}
+          onChange={(event) => { setVisible(event.target.checked); setMessage(""); }} />
+        Include these contact details in the public profile
+      </label>
+      <button type="submit" disabled={piiRedactionEnabled || pending || !dirty}
+        className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
+        {pending ? "Saving contact settings…" : "Save contact settings"}
+      </button>
+      <p role="status" className="text-sm text-emerald-300">{message || (!dirty && !error
+        ? `Public contact: ${piiRedactionEnabled ? "Disabled by PII redaction" : published.contactVisible === false ? "Disabled" : "Enabled"}` : "")}</p>
+      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+    </form>}
+  </section>;
+}
+
 async function savePublishedProfile(ingestionId: string, portrait: string | undefined, active: Extract<ActivePortfolioProfile, { status: "published" }>, publicPdfApproved: boolean) {
   const profile = { ...active.profile };
   if (portrait) profile.portrait = portrait;
@@ -18,7 +106,6 @@ async function savePublishedProfile(ingestionId: string, portrait: string | unde
       action: "publish",
       ingestionId,
       profile,
-      contactApproved: Boolean(active.profile.contact),
       publicPdfApproved,
     }),
   });
@@ -176,16 +263,18 @@ function ProfilePhotoSettings({ active, download, profileError, downloadError }:
   );
 }
 
-export default function PublicProfileSettings({ active, download, profileError, downloadError }: {
+export default function PublicProfileSettings({ active, download, profileError, downloadError, piiRedactionEnabled = false }: {
   active: ActivePortfolioProfile | null;
   download: ResumeDownloadState | null | undefined;
   profileError?: string;
   downloadError?: string;
+  piiRedactionEnabled?: boolean;
 }) {
   return <section aria-labelledby="public-profile-settings-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
     <h2 id="public-profile-settings-title" className="text-xl font-semibold text-amber-200">Public profile settings</h2>
     <div className="space-y-4">
       <ResumeDownload key={`${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
+      <PublicContactSettings key={active?.activeResumeId ?? "none"} active={active} piiRedactionEnabled={piiRedactionEnabled} profileError={profileError} />
       <ProfilePhotoSettings key={active?.activeResumeId ?? "none"} active={active} download={download} profileError={profileError} downloadError={downloadError} />
     </div>
   </section>;

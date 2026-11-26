@@ -71,7 +71,6 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
   const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], projects: [], skills: [] });
   const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
   const [contact, setContact] = useState<NonNullable<PortfolioProfile["contact"]>>(initial?.contact ?? {});
-  const [contactApproved, setContactApproved] = useState(true);
   const portrait = initial?.portrait;
   const pdfApproved = preparedReview ? false : publicPdfApproved ?? false;
   const [pending, setPending] = useState<"draft" | "publish" | null>(null);
@@ -113,7 +112,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
       setFeedback({ action: "publish", error: "Generate a draft from the approved chunks before publishing." });
       return;
     }
-    const approvedContact = !piiRedactionEnabled && contactApproved ? clean(contact) : {};
+    const approvedContact = !piiRedactionEnabled ? clean(contact) : {};
     void run("publish", {
       profile: {
         ...clean({ name: draft.name, title: draft.title, summary: draft.summary }),
@@ -126,7 +125,6 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
         skills: skills.split("\n").map((skill) => skill.trim()).filter(Boolean),
         ...(Object.keys(approvedContact).length > 0 && { contact: approvedContact }),
       },
-      contactApproved,
       publicPdfApproved: pdfApproved,
     });
   }
@@ -242,26 +240,6 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                 <textarea className={inputStyle} rows={4} maxLength={6480} value={skills}
                   onChange={(event) => setSkills(event.target.value)} />
               </label>
-              <fieldset className="space-y-3">
-                <legend className="font-semibold">Public contact</legend>
-                <label className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={!piiRedactionEnabled && contactApproved} disabled={piiRedactionEnabled}
-                    onChange={(event) => setContactApproved(event.target.checked)} />
-                  Include these contact details in the public profile
-                </label>
-                {piiRedactionEnabled
-                  ? <p className="text-sm text-amber-200">PII redaction is enabled in System Settings. Contact extraction and public contact details are disabled for this résumé.</p>
-                  : contactApproved && <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Public email" type="email" maxLength={254} value={contact.email}
-                    onChange={(email) => setContact({ ...contact, email })} />
-                  <Field label="Public phone" maxLength={32} value={contact.phone}
-                    onChange={(phone) => setContact({ ...contact, phone })} />
-                  <Field label="Public contact URL (HTTPS)" type="url" maxLength={2048} value={contact.url}
-                    onChange={(url) => setContact({ ...contact, url })} />
-                </div>}
-              </fieldset>
-
-
           {preparedReview && !saved && <p className="text-sm text-amber-200">Review the draft here. The live résumé and profile stay unchanged until you save.</p>}
             </fieldset>
         </>
