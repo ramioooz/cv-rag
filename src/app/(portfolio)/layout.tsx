@@ -7,7 +7,8 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
   const [state, download] = await Promise.all([
     readPortfolio(), readActiveResumeDownload().catch(() => null),
   ]);
-  const downloadId = download?.approved && download.storagePath && download.activeResumeId === state?.activeResumeId
+  const downloadId = state?.status === "published" && download?.approved && download.storagePath
+    && download.activeResumeId === state.activeResumeId
     ? download.activeResumeId : null;
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
