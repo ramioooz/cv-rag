@@ -10,6 +10,8 @@ import { hasInstructionOverride } from "../security/untrusted-text";
 import { supabaseRequest } from "../supabase/server";
 import { isPortfolioDraft } from "./profile";
 import { adminResponseError } from "../admin/error-detail";
+import { extractResumeContact } from "./contact-extraction";
+import { getPiiRedactionSettings } from "../resume/pii-settings";
 
 const text = { type: "string" } as const;
 const draftSchema = jsonSchema<unknown>({
@@ -114,7 +116,12 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
   const response = await supabaseRequest("/rest/v1/resume_chunks?" + query, { signal });
   if (!response.ok) throw new Error(await adminResponseError(response, "Could not read published résumé text."));
   const rows: { content: string }[] = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
-  return generatePortfolioDraftFromChunks(rows.map(({ content }) => content), signal);
+  const draft = await generatePortfolioDraftFromChunks(rows.map(({ content }) => content), signal);
+  if (!draft) return null;
+  const pii = await getPiiRedactionSettings();
+  if (pii.active) return draft;
+  const contact = extractResumeContact(rows.map(({ content }) => content));
+  return Object.keys(contact).length ? { ...draft, contact } : draft;
 }
 
 export async function generatePreparedPortfolioDraft(ingestionId: string, signal: AbortSignal) {
@@ -129,5 +136,10 @@ export async function generatePreparedPortfolioDraft(ingestionId: string, signal
   const body: unknown = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
   if (!body || typeof body !== "object" || !("contents" in body) || !Array.isArray(body.contents)
       || body.contents.some((content) => typeof content !== "string")) throw new Error("Invalid prepared resume text.");
-  return generatePortfolioDraftFromChunks(body.contents, signal);
+  const draft = await generatePortfolioDraftFromChunks(body.contents, signal);
+  if (!draft) return null;
+  const settings = body as { piiRedactionEnabled?: unknown };
+  if (settings.piiRedactionEnabled === true) return draft;
+  const contact = extractResumeContact(body.contents);
+  return Object.keys(contact).length ? { ...draft, contact } : draft;
 }

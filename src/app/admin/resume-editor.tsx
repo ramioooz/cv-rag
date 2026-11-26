@@ -10,6 +10,7 @@ import type { ActivePortfolioProfile, ActiveResumeChunk } from "../../lib/portfo
 type Preview = {
   ingestionId: string;
   redactions: string[];
+  piiRedactionEnabled: boolean;
   chunks: { content: string; metadata: { section?: string; page: number; slug: string } }[];
 };
 type StagedResume = { ingestionId: string; filename: string };
@@ -59,9 +60,10 @@ function WizardProgress({ current }: { current: WizardStep }) {
   );
 }
 
-export default function ResumeEditor({ firstUpload = false, active, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
+export default function ResumeEditor({ firstUpload = false, active, activePiiRedactionEnabled = true, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
   firstUpload?: boolean;
   active: ActivePortfolioProfile;
+  activePiiRedactionEnabled?: boolean;
   activeChunks: ActiveResumeChunk[];
   activeChunksAvailable?: boolean;
   activeChunksError?: string;
@@ -313,6 +315,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
         <h2 id="profile-step-title" className="sr-only">Review profile</h2>
         {preview && firstUploadFlow && profileVisited ? (
           <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} publicPdfApproved={false}
+            preparedPiiRedactionEnabled={preview.piiRedactionEnabled}
             transitionPending={pending === "review"} onBackToTesting={() => void review("back_to_testing")}
             onComplete={() => {
               setPublishedMessage(true);
@@ -322,7 +325,7 @@ export default function ResumeEditor({ firstUpload = false, active, activeChunks
               router.refresh();
             }} />
         ) : hasActiveResume && !firstUploadFlow ? (
-          <ProfileEditor key={`${active.activeResumeId}:${publicPdfApproved ?? "unknown"}`} active={active} publicPdfApproved={publicPdfApproved}
+          <ProfileEditor key={`${active.activeResumeId}:${publicPdfApproved ?? "unknown"}`} active={active} activePiiRedactionEnabled={activePiiRedactionEnabled} publicPdfApproved={publicPdfApproved}
             onBackToTesting={() => setWizardStep("tester")} onComplete={() => router.refresh()} />
         ) : <p>Complete chunk review and testing before editing the profile.</p>}
         {publishedMessage && <p role="status" className="mt-3 text-emerald-300">The résumé and portfolio profile are published.</p>}

@@ -94,7 +94,7 @@ async function extractPageText(page: Page) {
   return output.join("\n").trim();
 }
 
-export async function extractResumeChunks(bytes: Uint8Array) {
+export async function extractResumeChunks(bytes: Uint8Array, options: { redactPii?: boolean } = {}) {
   const document = await getDocumentProxy(bytes, {
     isEvalSupported: false,
     maxImageSize: 16_777_216,
@@ -108,6 +108,7 @@ export async function extractResumeChunks(bytes: Uint8Array) {
     if (hasInstructionOverride(text.join("\n"))) throw new UnsafeInstructionError();
     const categories = new Set<string>();
     function sanitize(value: string) {
+      if (options.redactPii === false) return value;
       const result = redactResumeText(value);
       result.categories.forEach((category) => categories.add(category));
       return result.text;

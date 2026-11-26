@@ -10,6 +10,7 @@ import SystemControls from "./system-controls";
 import ProviderSettings from "./provider-settings";
 import PublicProfileSettings from "./public-profile-settings";
 import { adminErrorDetail } from "../../lib/admin/error-detail";
+import { getPiiRedactionSettings } from "../../lib/resume/pii-settings";
 
 export default async function AdminPage() {
   const token = (await cookies()).get(sessionCookie)?.value;
@@ -32,6 +33,9 @@ export default async function AdminPage() {
     else chunksError = adminErrorDetail(chunksResult.reason, "Could not load the published résumé chunks.");
   }
   const confirmedFirstUpload = active?.status === "no_resume" && !active.activeResumeId;
+  let activePiiRedactionEnabled = true;
+  try { activePiiRedactionEnabled = (await getPiiRedactionSettings()).active; }
+  catch { /* Fail closed in the editor if the privacy setting cannot be loaded. */ }
 
   return (
     <div className="min-h-dvh bg-stone-950 text-stone-100">
@@ -55,12 +59,14 @@ export default async function AdminPage() {
             ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-red-300">{activeError ?? "Could not load the active profile."}</p>
             : <ResumeEditor key={active?.activeResumeId ?? active?.status}
               active={active} firstUpload={confirmedFirstUpload}
+              activePiiRedactionEnabled={activePiiRedactionEnabled}
               activeChunks={chunks} activeChunksAvailable={chunksError === undefined} activeChunksError={chunksError}
               activeResumeFilename={download?.filename} activeResumeStoragePath={download?.storagePath ?? undefined}
               publicPdfApproved={download?.approved} />}
           systemSettings={<SystemControls />}
           providerSettings={<ProviderSettings />}
-          publicProfileSettings={<PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError} />}
+          publicProfileSettings={<PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError}
+            piiRedactionEnabled={activePiiRedactionEnabled} />}
         />
       </main>
     </div>
