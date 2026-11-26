@@ -9,9 +9,6 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
   ]);
   const downloadId = download?.approved && download.storagePath && download.activeResumeId === state?.activeResumeId
     ? download.activeResumeId : null;
-  const setupMessage = state?.status === "profile_pending"
-    ? "The portfolio profile is awaiting approval." : null;
-
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
       <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-30 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
@@ -35,11 +32,6 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
             </ul>
           </nav>
         </div>
-        {setupMessage && (
-          <p className="mx-auto max-w-5xl px-5 pb-4 text-sm text-stone-300 sm:px-8">
-            {setupMessage} <Link href="/admin" className="text-amber-200 underline underline-offset-4">Open administration</Link>
-          </p>
-        )}
         {!state && <p className="mx-auto max-w-5xl px-5 pb-4 text-sm text-stone-300 sm:px-8">The portfolio profile is temporarily unavailable.</p>}
       </header>
       <main id="portfolio-main" tabIndex={-1} className="mx-auto max-w-5xl scroll-mt-28 px-5 py-12 sm:scroll-mt-20 sm:px-8 sm:py-20">
