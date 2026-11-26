@@ -14,14 +14,12 @@ function PublicContactSettings({ active, piiRedactionEnabled, profileError }: {
 }) {
   const router = useRouter();
   const published = active?.status === "published" ? active : null;
-  const initialContact = published?.profile.contact ?? {};
-  const [contact, setContact] = useState(initialContact);
+  const contact = published?.profile.contact ?? {};
   const [visible, setVisible] = useState(active?.contactVisible !== false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
-  const savedContact = JSON.stringify(initialContact);
-  const dirty = JSON.stringify(contact) !== savedContact || visible !== (active?.contactVisible !== false);
+  const dirty = visible !== (active?.contactVisible !== false);
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -57,27 +55,7 @@ function PublicContactSettings({ active, piiRedactionEnabled, profileError }: {
     {!published && active !== null && <p className="text-orange-300">Publish a profile before managing public contact details.</p>}
     {published && <form onSubmit={save} className="space-y-4">
       {piiRedactionEnabled && <p className="text-sm text-amber-200">PII redaction is enabled. Contact extraction and public contact details are disabled.</p>}
-      {!piiRedactionEnabled && !Object.values(contact).some(Boolean) && <p className="text-sm text-stone-300">
-        No contact details were extracted. If this résumé was prepared with PII redaction enabled, prepare it again with redaction disabled; redacted values cannot be recovered from saved chunks.
-      </p>}
-      <label className="block space-y-1 text-sm">
-        <span>Public email</span>
-        <input className="block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 disabled:opacity-50" type="email" maxLength={254}
-          value={contact.email ?? ""} disabled={piiRedactionEnabled || pending}
-          onChange={(event) => { setContact({ ...contact, email: event.target.value }); setMessage(""); }} />
-      </label>
-      <label className="block space-y-1 text-sm">
-        <span>Public phone</span>
-        <input className="block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 disabled:opacity-50" type="tel" maxLength={32}
-          value={contact.phone ?? ""} disabled={piiRedactionEnabled || pending}
-          onChange={(event) => { setContact({ ...contact, phone: event.target.value }); setMessage(""); }} />
-      </label>
-      <label className="block space-y-1 text-sm">
-        <span>Public contact URL (HTTPS)</span>
-        <input className="block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 disabled:opacity-50" type="url" maxLength={2048}
-          value={contact.url ?? ""} disabled={piiRedactionEnabled || pending}
-          onChange={(event) => { setContact({ ...contact, url: event.target.value }); setMessage(""); }} />
-      </label>
+      <p className="text-sm text-stone-300">Edit contact details in the profile wizard. This setting controls whether visitors can see them.</p>
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-1 shrink-0" checked={!piiRedactionEnabled && visible}
           disabled={piiRedactionEnabled || pending}
@@ -273,9 +251,9 @@ export default function PublicProfileSettings({ active, download, profileError, 
   return <section aria-labelledby="public-profile-settings-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
     <h2 id="public-profile-settings-title" className="text-xl font-semibold text-amber-200">Public profile settings</h2>
     <div className="space-y-4">
-      <ResumeDownload key={`${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
-      <PublicContactSettings key={active?.activeResumeId ?? "none"} active={active} piiRedactionEnabled={piiRedactionEnabled} profileError={profileError} />
-      <ProfilePhotoSettings key={active?.activeResumeId ?? "none"} active={active} download={download} profileError={profileError} downloadError={downloadError} />
+      <ResumeDownload key={`resume:${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
+      <PublicContactSettings key={`contact:${active?.activeResumeId ?? "none"}`} active={active} piiRedactionEnabled={piiRedactionEnabled} profileError={profileError} />
+      <ProfilePhotoSettings key={`photo:${active?.activeResumeId ?? "none"}`} active={active} download={download} profileError={profileError} downloadError={downloadError} />
     </div>
   </section>;
 }
