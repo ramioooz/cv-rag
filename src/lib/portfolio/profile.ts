@@ -16,10 +16,10 @@ export type PortfolioProfile = {
   experience: { role: string; organization?: string; period?: string; summary?: string; details?: ExperienceDetail[] }[];
   projects: { name: string; description?: string; url?: string }[];
   skills: string[];
-  contact?: { email?: string; url?: string };
+  contact?: { email?: string; phone?: string; url?: string };
 };
 
-export type PortfolioDraft = Omit<PortfolioProfile, "name" | "contact" | "portrait"> & { name?: string };
+export type PortfolioDraft = Omit<PortfolioProfile, "name" | "portrait"> & { name?: string };
 
 export type ActivePortfolioProfile =
   | { status: "no_resume"; activeResumeId: null; profile: null; portraitVisible?: boolean }
@@ -80,13 +80,15 @@ function isProject(value: unknown) {
 }
 
 function isContact(value: unknown) {
-  return value === undefined || (hasOnlyFields(value, ["email", "url"])
+  return value === undefined || (hasOnlyFields(value, ["email", "phone", "url"])
     && (value.email === undefined || (typeof value.email === "string" && value.email.length <= 254
       && /^[a-z0-9_+.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value.email)))
+    && (value.phone === undefined || (typeof value.phone === "string" && value.phone.length <= 32
+      && /^\+?[0-9][0-9 ().-]{5,30}[0-9]$/.test(value.phone)))
     && isOptionalUrl(value.url));
 }
 
-const draftFields = ["name", "title", "summary", "experience", "projects", "skills"];
+const draftFields = ["name", "title", "summary", "experience", "projects", "skills", "contact"];
 
 function hasValidProfileFields(value: Record<string, unknown>) {
   return isOptionalText(value.title, 160)
@@ -97,7 +99,7 @@ function hasValidProfileFields(value: Record<string, unknown>) {
 }
 
 export function isPortfolioDraft(value: unknown): value is PortfolioDraft {
-  return hasOnlyFields(value, draftFields) && isOptionalText(value.name, 120) && hasValidProfileFields(value);
+  return hasOnlyFields(value, draftFields) && isOptionalText(value.name, 120) && hasValidProfileFields(value) && isContact(value.contact);
 }
 
 export function isPortfolioProfile(value: unknown): value is PortfolioProfile {
