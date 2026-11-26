@@ -64,6 +64,7 @@ it("prepares a private object and returns its preview without publishing", async
   expect(await result.json()).toEqual({
     ingestionId: attempt.id,
     expectedActiveIngestionId: null,
+    piiRedactionEnabled: false,
     redactions: [],
     chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }],
   });
