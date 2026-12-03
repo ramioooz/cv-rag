@@ -27,7 +27,7 @@ describe("admin sign-in", () => {
     vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "test-server-key");
     vi.stubGlobal("fetch", fetchMock);
     fetchMock.mockReset();
-    fetchMock.mockResolvedValue(Response.json(true));
+    fetchMock.mockImplementation(async () => Response.json(true));
   });
 
   afterEach(() => {
