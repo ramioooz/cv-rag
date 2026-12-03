@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { requireAdmin } from "../../../../lib/admin/access";
+import { requireAdminWizardRequestAccess } from "../../../../lib/admin/wizard-request-access";
 import { generateResumeAnswer } from "../../../../lib/chat/answer";
 import { ChatRequestError, parseChatRequest } from "../../../../lib/chat/request";
 import { diagnoseResumeContext, retrievePreparedResumeContext } from "../../../../lib/chat/retrieval";
@@ -20,7 +20,7 @@ function optionalNumber(params: URLSearchParams, name: string, pattern: RegExp) 
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request);
+  const denied = await requireAdminWizardRequestAccess(request);
   if (denied) return denied;
 
   try {

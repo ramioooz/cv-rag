@@ -15,6 +15,9 @@ import { GET as consentRead, POST as consentUpdate } from "./admin/resume/downlo
 import { POST as maintenance } from "./maintenance/prune-rate-limits/route";
 
 vi.mock("server-only", () => ({}));
+vi.mock("../../lib/admin/provider-readiness", () => ({
+  getProviderSetupReadiness: async () => ({ chat: true, embedding: true, ready: true }),
+}));
 vi.mock("../../lib/resume/prepared-pii-settings", () => ({
   getPreparedPiiRedactionEnabled: async () => false,
 }));

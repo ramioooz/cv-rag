@@ -2,18 +2,6 @@ import "server-only";
 import { supabaseRequest } from "../supabase/server";
 import type { ChatProviderId, EmbeddingProviderId } from "./provider-registry";
 
-function envApiKey(provider: ChatProviderId) {
-  const name = provider === "google" ? "GOOGLE_GENERATIVE_AI_API_KEY"
-    : provider === "openai" ? "OPENAI_API_KEY" : "ANTHROPIC_API_KEY";
-  return process.env[name]?.trim() || null;
-}
-
-function envEmbeddingApiKey(provider: EmbeddingProviderId) {
-  const specificName = provider === "google" ? "GOOGLE_EMBEDDING_API_KEY" : "OPENAI_EMBEDDING_API_KEY";
-  const sharedName = provider === "google" ? "GOOGLE_GENERATIVE_AI_API_KEY" : "OPENAI_API_KEY";
-  return process.env[specificName]?.trim() || process.env[sharedName]?.trim() || null;
-}
-
 export async function readProviderSecret(provider: ChatProviderId) {
   const response = await supabaseRequest("/rest/v1/rpc/read_ai_provider_secret", {
     method: "POST", headers: { "Content-Type": "application/json" },
@@ -25,7 +13,7 @@ export async function readProviderSecret(provider: ChatProviderId) {
 }
 
 export async function getProviderApiKey(provider: ChatProviderId) {
-  return await readProviderSecret(provider) ?? envApiKey(provider);
+  return readProviderSecret(provider);
 }
 
 export async function saveProviderSecret(provider: ChatProviderId, apiKey: string) {
@@ -47,7 +35,7 @@ export async function readEmbeddingProviderSecret(provider: EmbeddingProviderId)
 }
 
 export async function getEmbeddingProviderApiKey(provider: EmbeddingProviderId) {
-  return await readEmbeddingProviderSecret(provider) ?? envEmbeddingApiKey(provider);
+  return readEmbeddingProviderSecret(provider);
 }
 
 export async function saveEmbeddingProviderSecret(provider: EmbeddingProviderId, apiKey: string) {
