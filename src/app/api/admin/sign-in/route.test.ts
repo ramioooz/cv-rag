@@ -3,11 +3,13 @@ import { POST } from "./route";
 
 const url = "https://portfolio.example/api/admin/sign-in";
 
-function request(password: string, origin = "https://portfolio.example") {
+function request(password: string, origin = "https://portfolio.example", next?: string) {
+  const form = new URLSearchParams({ password });
+  if (next !== undefined) form.set("next", next);
   return new Request(url, {
     method: "POST",
     headers: { origin },
-    body: new URLSearchParams({ password }),
+    body: form,
   });
 }
 
@@ -45,6 +47,15 @@ describe("admin sign-in", () => {
     expect(response.headers.get("set-cookie")).toMatch(/HttpOnly/i);
     expect(response.headers.get("set-cookie")).toMatch(/Secure/i);
     expect(response.headers.get("set-cookie")).toMatch(/SameSite=Strict/i);
+    expect(response.headers.get("location")).toBe("https://portfolio.example/admin/provider-settings");
+  });
+
+  it("returns to approved local admin routes and rejects external destinations", async () => {
+    const localResponse = await POST(request("test-password", "https://portfolio.example", "/admin/system-settings"));
+    expect(localResponse.headers.get("location")).toBe("https://portfolio.example/admin/system-settings");
+
+    const externalResponse = await POST(request("test-password", "https://portfolio.example", "https://other.example/path"));
+    expect(externalResponse.headers.get("location")).toBe("https://portfolio.example/admin/provider-settings");
   });
 
   it("rejects incorrect passwords and fails closed when the limiter rejects or fails", async () => {
