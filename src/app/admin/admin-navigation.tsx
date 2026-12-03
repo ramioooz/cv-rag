@@ -10,7 +10,7 @@ export default function AdminNavigation({ setup, systemSettings, providerSetting
   providerSettings: ReactNode;
   publicProfileSettings: ReactNode;
 }) {
-  const [activeSection, setActiveSection] = useState<AdminSection>("setup");
+  const [activeSection, setActiveSection] = useState<AdminSection>("provider-settings");
 
   return (
     <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
