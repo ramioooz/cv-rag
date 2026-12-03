@@ -1,8 +1,27 @@
 import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 import AdminNavigation from "../admin-navigation";
-import AdminRouteCache from "./admin-route-cache";
+import ResumeEditor from "../resume-editor";
+import AdminSettingsContent from "./admin-settings-content";
+import { loadAdminPageData } from "../admin-page-data";
+import { hasAdminSession } from "../../../lib/admin/access";
+import { sessionCookie } from "../../../lib/admin/session";
 
-export default function AdminSettingsLayout({ children }: { children: ReactNode }) {
+export default async function AdminSettingsLayout({ children }: { children: ReactNode }) {
+  const sessionToken = (await cookies()).get(sessionCookie)?.value;
+  const data = hasAdminSession(sessionToken)
+    ? await loadAdminPageData({ includeChunks: true })
+    : null;
+  const confirmedFirstUpload = data?.active?.status === "no_resume" && !data.active.activeResumeId;
+  const ragWizard = data === null ? null : data.active === null
+    ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-red-300">{data.activeError ?? "Could not load the active profile."}</p>
+    : <ResumeEditor key={data.active.activeResumeId ?? data.active.status}
+      active={data.active} firstUpload={confirmedFirstUpload}
+      activePiiRedactionEnabled={data.activePiiRedactionEnabled}
+      activeChunks={data.chunks} activeChunksAvailable={data.chunksError === undefined} activeChunksError={data.chunksError}
+      activeResumeFilename={data.download?.filename} activeResumeStoragePath={data.download?.storagePath ?? undefined}
+      publicPdfApproved={data.download?.approved} />;
+
   return <div className="min-h-dvh bg-stone-950 text-stone-100">
     <header className="border-b border-stone-800">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
@@ -18,7 +37,7 @@ export default function AdminSettingsLayout({ children }: { children: ReactNode 
       <h1 className="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
         <AdminNavigation />
-        <div className="min-w-0"><AdminRouteCache>{children}</AdminRouteCache></div>
+        <div className="min-w-0"><AdminSettingsContent ragWizard={ragWizard}>{children}</AdminSettingsContent></div>
       </div>
     </main>
   </div>;
