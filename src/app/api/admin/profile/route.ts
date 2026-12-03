@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { requireAdmin } from "../../../../lib/admin/access";
+import { getWizardReadinessDenial } from "../../../../lib/admin/wizard-request-access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
 import { generatePortfolioDraft, generatePreparedPortfolioDraft } from "../../../../lib/portfolio/draft";
 import { isPortfolioProfile, publishPortfolioProfile, publishPreparedResumeWithProfile, readActivePortfolioProfile } from "../../../../lib/portfolio/profile";
@@ -31,6 +32,10 @@ export async function POST(request: NextRequest) {
   if ((action !== "draft" && action !== "draft_prepared" && action !== "publish" && action !== "publish_prepared") || typeof ingestionId !== "string"
     || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(ingestionId)) {
     return fail("Select a published resume to continue.", 400);
+  }
+  if (action === "draft_prepared" || action === "publish_prepared") {
+    const notReady = await getWizardReadinessDenial();
+    if (notReady) return notReady;
   }
 
   try {

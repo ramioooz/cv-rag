@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
 
 type Provider = "google" | "openai" | "anthropic";
 type EmbeddingProvider = "google" | "openai";
@@ -18,6 +19,7 @@ const embeddingProviderNames: Record<EmbeddingProvider, string> = { google: "Goo
 const controlClass = "w-full rounded-lg border border-stone-600 bg-stone-900 px-3 py-2 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50";
 
 export default function ProviderSettings() {
+  const router = useRouter();
   const [settings, setSettings] = useState<Settings | null>(null);
   const [provider, setProvider] = useState<Provider>("google");
   const [model, setModel] = useState("");
@@ -71,6 +73,7 @@ export default function ProviderSettings() {
       setApiKey("");
       setSettings(value => value ? { ...value, provider, model: chatModel, configuredProviders: { ...value.configuredProviders, ...(apiKey.trim() ? { [provider]: true } : {}) } } : value);
       setChatNotice("Chat provider settings saved and active.");
+      router.refresh();
     } catch (cause) { setChatError(cause instanceof Error ? cause.message : "Could not save provider settings."); }
     finally { setPending(false); }
   }
@@ -81,9 +84,13 @@ export default function ProviderSettings() {
       await patch({ embeddingProvider: embedding.provider, embeddingModel: embedding.model,
         embeddingDimensions: embedding.dimensions, ...(embeddingApiKey.trim() ? { embeddingApiKey: embeddingApiKey.trim() } : {}) });
       setEmbeddingApiKey("");
-      setSettings(value => value ? { ...value, embedding: { ...value.embedding, pending: embedding.provider === value.embedding.active.provider
-        && embedding.model === value.embedding.active.model && embedding.dimensions === value.embedding.active.dimensions ? null : embedding } } : value);
+      setSettings(value => value ? { ...value,
+        configuredEmbeddingProviders: { ...value.configuredEmbeddingProviders, ...(embeddingApiKey.trim() ? { [embedding.provider]: true } : {}) },
+        embedding: { ...value.embedding, pending: embedding.provider === value.embedding.active.provider
+          && embedding.model === value.embedding.active.model && embedding.dimensions === value.embedding.active.dimensions ? null : embedding },
+      } : value);
       setEmbeddingNotice("Embedding settings saved. They are pending until a résumé is rebuilt and published with this configuration.");
+      router.refresh();
     } catch (cause) { setEmbeddingError(cause instanceof Error ? cause.message : "Could not save embedding settings."); }
     finally { setPending(false); }
   }
@@ -100,6 +107,7 @@ export default function ProviderSettings() {
       const data = await response.json().catch(() => null);
       if (!response.ok) throw new Error(data?.error ?? "Provider connection test failed.");
       setCurrentNotice(`${kind === "chat" ? "Chat" : "Embedding"} connection succeeded. This test used one provider request.`);
+      router.refresh();
     } catch (cause) { setCurrentError(cause instanceof Error ? cause.message : "Provider connection test failed."); }
     finally { setTesting(false); }
   }
@@ -119,7 +127,7 @@ export default function ProviderSettings() {
       </div>
       <label className="block space-y-1 text-sm"><span>API key for {providerNames[provider]}</span><input type="password" autoComplete="new-password" value={apiKey} disabled={loading || pending || testing}
         onChange={event => setApiKey(event.target.value)} placeholder={settings?.configuredProviders[provider] ? "Key configured; enter a new key to replace it" : "Enter provider API key"} className={controlClass} /></label>
-      <p className="text-sm text-stone-400">{settings?.configuredProviders[provider] ? "A key is configured." : "No key is configured. A server environment key may be available."} Saving without a new key keeps the existing key.</p>
+      <p className="text-sm text-stone-400">{settings?.configuredProviders[provider] ? "A key is configured in secure storage." : "No key is configured. Enter and save a key here."} Saving without a new key keeps the existing key.</p>
       <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" disabled={loading || pending || testing || !chatModel} onClick={() => void testConnection("chat")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test chat connection"}</button>
         <button type="submit" disabled={loading || pending || testing || !chatModel} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save chat settings"}</button></div>
     </form>
@@ -136,7 +144,7 @@ export default function ProviderSettings() {
       <form onSubmit={saveEmbedding} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <label className="block space-y-1 text-sm"><span>Embedding provider</span><select value={embedding.provider} disabled={loading || pending || testing}
-            onChange={event => { const next = event.target.value as EmbeddingProvider; const first = settings?.embeddingModels[next][0]; setEmbedding({ provider: next, model: first?.id ?? "", dimensions: first?.dimensions[0] ?? 768 }); setEmbeddingNotice(""); setEmbeddingError(""); }} className={controlClass}>
+            onChange={event => { const next = event.target.value as EmbeddingProvider; const first = settings?.embeddingModels[next][0]; setEmbedding({ provider: next, model: first?.id ?? "", dimensions: first?.dimensions[0] ?? 768 }); setEmbeddingApiKey(""); setEmbeddingNotice(""); setEmbeddingError(""); }} className={controlClass}>
             {(Object.keys(embeddingProviderNames) as EmbeddingProvider[]).map(item => <option key={item} value={item}>{embeddingProviderNames[item]}</option>)}</select></label>
           <label className="block space-y-1 text-sm"><span>Embedding model</span><select value={selectedEmbeddingModel?.id ?? ""} disabled={loading || pending || testing} onChange={event => {
             const next = embeddingModels.find(item => item.id === event.target.value); if (next) setEmbedding(current => ({ ...current, model: next.id, dimensions: next.dimensions[0] }));
@@ -146,7 +154,7 @@ export default function ProviderSettings() {
         </div>
         <label className="block space-y-1 text-sm"><span>Embedding API key for {embeddingProviderNames[embedding.provider]}</span><input type="password" autoComplete="new-password" value={embeddingApiKey} disabled={loading || pending || testing}
           onChange={event => setEmbeddingApiKey(event.target.value)} placeholder={settings?.configuredEmbeddingProviders[embedding.provider] ? "Key configured; enter a new key to replace it" : "Enter embedding provider API key"} className={controlClass} /></label>
-        <p className="text-sm text-stone-400">{settings?.configuredEmbeddingProviders[embedding.provider] ? "An embedding key is configured." : "No embedding key is configured. A provider environment key may be available."} Saving without a new key keeps the existing key.</p>
+        <p className="text-sm text-stone-400">{settings?.configuredEmbeddingProviders[embedding.provider] ? "An embedding key is configured in secure storage." : "No embedding key is configured. Enter and save a key here."} Saving without a new key keeps the existing key.</p>
         <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" disabled={loading || pending || testing || !selectedEmbeddingModel} onClick={() => void testConnection("embedding")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test embedding connection"}</button>
           <button type="submit" disabled={loading || pending || testing || !selectedEmbeddingModel} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save embedding settings"}</button></div>
       </form>

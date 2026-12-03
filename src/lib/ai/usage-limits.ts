@@ -69,10 +69,26 @@ export async function recordProviderUsage(providerOrModel: ProviderId | string, 
   const outputTokens = legacy ? inputOrOutput : output;
   if (![input, outputTokens].every(value => Number.isSafeInteger(value) && value >= 0)) return;
   try {
-    await supabaseRequest("/rest/v1/rpc/record_provider_usage", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...(legacy ? {} : { p_provider: provider }), p_model: model, p_input_tokens: input, p_output_tokens: outputTokens }),
-      signal: AbortSignal.timeout(1000),
-    });
+    await postProviderUsage(provider, model, input, outputTokens, legacy);
   } catch { /* Usage reporting must not discard an already validated response. */ }
+}
+
+async function postProviderUsage(provider: ProviderId, model: string, input: number, output: number, legacy: boolean) {
+  return supabaseRequest("/rest/v1/rpc/record_provider_usage", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...(legacy ? {} : { p_provider: provider }), p_model: model, p_input_tokens: input, p_output_tokens: output }),
+    signal: AbortSignal.timeout(1000),
+  });
+}
+
+export async function recordProviderUsageStrict(provider: ProviderId, model: string, input: number, output = 0): Promise<void> {
+  if (![input, output].every(value => Number.isSafeInteger(value) && value >= 0)) {
+    throw new ProviderUnavailableError("Could not record provider usage.");
+  }
+  try {
+    const response = await postProviderUsage(provider, model, input, output, false);
+    if (!response.ok || await response.json() !== true) throw new Error("Usage record was not confirmed.");
+  } catch {
+    throw new ProviderUnavailableError("Could not record provider usage.");
+  }
 }
