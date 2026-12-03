@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminCookieOptions, sameOriginUrl } from "../../../../lib/admin/access";
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
+import { safeAdminReturnPath } from "../../../../lib/admin/return-path";
 import {
   createSession, passwordMatches, sessionCookie, sessionLifetime,
 } from "../../../../lib/admin/session";
@@ -30,7 +31,8 @@ export async function POST(request: Request) {
     return reject("Invalid credentials", 401);
   }
 
-  const response = NextResponse.redirect(new URL("/admin", url), 303);
+  const returnPath = safeAdminReturnPath(form?.get("next"));
+  const response = NextResponse.redirect(new URL(returnPath, url), 303);
   response.headers.set("Cache-Control", "no-store");
   response.cookies.set(sessionCookie, createSession(ADMIN_SESSION_SECRET), {
     ...adminCookieOptions(url),

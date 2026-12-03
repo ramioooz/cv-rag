@@ -1,4 +1,11 @@
-export default function AdminSignInPage() {
+import { safeAdminReturnPath } from "../../../lib/admin/return-path";
+
+export default async function AdminSignInPage({ searchParams }: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const returnPath = safeAdminReturnPath(params.next);
+
   return (
     <main className="grid min-h-dvh place-items-center bg-stone-950 px-5 py-8 text-stone-100">
       <section
@@ -10,6 +17,7 @@ export default function AdminSignInPage() {
         </h1>
 
         <form method="post" action="/api/admin/sign-in" className="mt-6 grid gap-4">
+          <input type="hidden" name="next" value={returnPath} />
           <div className="grid gap-2">
             <label htmlFor="password" className="text-sm font-medium text-stone-300">
               Admin password
