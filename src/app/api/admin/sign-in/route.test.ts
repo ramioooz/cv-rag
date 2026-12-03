@@ -56,6 +56,9 @@ describe("admin sign-in", () => {
 
     const externalResponse = await POST(request("test-password", "https://portfolio.example", "https://other.example/path"));
     expect(externalResponse.headers.get("location")).toBe("https://portfolio.example/admin/provider-settings");
+
+    const malformedResponse = await POST(request("test-password", "https://portfolio.example", "/outside/../admin/system-settings"));
+    expect(malformedResponse.headers.get("location")).toBe("https://portfolio.example/admin/provider-settings");
   });
 
   it("rejects incorrect passwords and fails closed when the limiter rejects or fails", async () => {
