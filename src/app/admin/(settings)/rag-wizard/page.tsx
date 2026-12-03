@@ -4,7 +4,7 @@ import { requireAdminPageAccess } from "../../../../lib/admin/page-access";
 
 export default async function RagWizardPage() {
   await requireAdminPageAccess("/admin/rag-wizard");
-  const { active, activeError, download, downloadError, chunks, chunksError, activePiiRedactionEnabled } = await loadAdminPageData({ includeChunks: true });
+  const { active, activeError, download, chunks, chunksError, activePiiRedactionEnabled } = await loadAdminPageData({ includeChunks: true });
   const confirmedFirstUpload = active?.status === "no_resume" && !active.activeResumeId;
 
   return active === null

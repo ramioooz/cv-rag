@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import AdminNavigation from "../admin-navigation";
+import AdminRouteCache from "./admin-route-cache";
 
 export default function AdminSettingsLayout({ children }: { children: ReactNode }) {
   return <div className="min-h-dvh bg-stone-950 text-stone-100">
@@ -17,7 +18,7 @@ export default function AdminSettingsLayout({ children }: { children: ReactNode 
       <h1 className="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
         <AdminNavigation />
-        <div className="min-w-0">{children}</div>
+        <div className="min-w-0"><AdminRouteCache>{children}</AdminRouteCache></div>
       </div>
     </main>
   </div>;
