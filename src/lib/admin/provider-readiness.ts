@@ -53,6 +53,22 @@ export async function recordProviderTestSuccess(kind: ProviderTestKind, configur
   if (response !== true) throw new Error("Could not record provider test readiness.");
 }
 
+export function hasProviderTestSuccess(kind: "chat", configuration: ActiveChatConfiguration, apiKey: string | null): Promise<boolean>;
+export function hasProviderTestSuccess(kind: "embedding", configuration: EmbeddingConfiguration, apiKey: string | null): Promise<boolean>;
+export async function hasProviderTestSuccess(kind: ProviderTestKind, configuration: ProviderTestConfiguration, apiKey: string | null): Promise<boolean> {
+  if (!apiKey) return false;
+  try {
+    const recordsValue = await callReadinessRpc("read_admin_provider_test_readiness");
+    if (!recordsValue || typeof recordsValue !== "object" || Array.isArray(recordsValue)) return false;
+    const records = recordsValue as ReadinessRecords;
+    return kind === "chat"
+      ? fingerprintMatches(records, "chat", configuration as ActiveChatConfiguration, apiKey)
+      : fingerprintMatches(records, "embedding", configuration as EmbeddingConfiguration, apiKey);
+  } catch {
+    return false;
+  }
+}
+
 function storedFingerprint(records: ReadinessRecords, kind: ProviderTestKind): string | null {
   const value = records[kind]?.fingerprint;
   return typeof value === "string" ? value : null;
