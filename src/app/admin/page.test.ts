@@ -44,7 +44,7 @@ function givenPortfolio(active: ActivePortfolioProfile | null) {
   }
 }
 
-it("opens the RAG Wizard by default and keeps System Settings separate", async () => {
+it("opens Provider Settings by default and keeps System Settings separate", async () => {
   givenPortfolio({ status: "no_resume", activeResumeId: null, profile: null });
 
   const html = await adminMarkup();
@@ -54,9 +54,10 @@ it("opens the RAG Wizard by default and keeps System Settings separate", async (
   expect(html).toContain("RAG Wizard</span>");
   expect(html).toContain("System Settings</span>");
   expect(html).toContain("Provider Settings</span>");
+  expect(html).toContain('aria-label="Provider Settings"');
+  expect(html).not.toContain('aria-label="Provider Settings" hidden=""');
   expect(html).toContain("Public profile settings</span>");
   expect(html).toContain('aria-label="System Settings" hidden=""');
-  expect(html).toContain('aria-label="Provider Settings" hidden=""');
   expect(html).toContain('aria-label="Public profile settings" hidden=""');
   expect(html).toContain("FIRST_UPLOAD_RESUME");
   expect(html).toContain("SYSTEM_CONTROLS");
