@@ -143,8 +143,9 @@ export default function ProviderSettings() {
         <p className={`text-sm ${settings?.configuredProviders[provider] ? "text-stone-400" : "text-orange-300"}`}>{settings?.configuredProviders[provider] ? "A key is configured in secure storage." : "No key is configured. Enter and save a key here."} Saving without a new key keeps the existing key.</p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" disabled={loading || pending || testing || !chatModel} onClick={() => void testConnection("chat")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test chat connection"}</button>
-        <button type="submit" disabled={loading || pending || testing || !chatModel || !chatTestPassed} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save chat settings"}</button></div>
-      {!chatTestPassed && <p className="text-sm text-amber-200">Test this chat connection successfully to enable saving.</p>}
+        <span title={!chatTestPassed ? "Test this chat connection successfully to enable saving." : undefined} className="inline-flex">
+          <button type="submit" disabled={loading || pending || testing || !chatModel || !chatTestPassed} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save chat settings"}</button>
+        </span></div>
     </form>
     {chatNotice && <p role="status" className="text-sm text-emerald-300">{chatNotice}</p>}{chatError && <p role="alert" className="text-sm text-red-300">{chatError}</p>}
     </section>
@@ -173,8 +174,9 @@ export default function ProviderSettings() {
           <p className={`text-sm ${settings?.configuredEmbeddingProviders[embedding.provider] ? "text-stone-400" : "text-orange-300"}`}>{settings?.configuredEmbeddingProviders[embedding.provider] ? "An embedding key is configured in secure storage." : "No key is configured. Enter and save a key here."} Saving without a new key keeps the existing key.</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" disabled={loading || pending || testing || !selectedEmbeddingModel} onClick={() => void testConnection("embedding")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test embedding connection"}</button>
-          <button type="submit" disabled={loading || pending || testing || !selectedEmbeddingModel || !embeddingTestPassed} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save embedding settings"}</button></div>
-        {!embeddingTestPassed && <p className="text-sm text-amber-200">Test this embedding connection successfully to enable saving.</p>}
+          <span title={!embeddingTestPassed ? "Test this embedding connection successfully to enable saving." : undefined} className="inline-flex">
+            <button type="submit" disabled={loading || pending || testing || !selectedEmbeddingModel || !embeddingTestPassed} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save embedding settings"}</button>
+          </span></div>
       </form>
       {embeddingNotice && <p role="status" className="text-sm text-emerald-300">{embeddingNotice}</p>}{embeddingError && <p role="alert" className="text-sm text-red-300">{embeddingError}</p>}
     </section>
