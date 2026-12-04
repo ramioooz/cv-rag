@@ -56,7 +56,7 @@ export default function AdminNavigation({ ragWizardEnabled }: { ragWizardEnabled
           </button>
           <span id="rag-wizard-requirements" role="tooltip"
             className="pointer-events-none absolute left-0 top-full z-20 mt-2 w-max max-w-64 rounded-lg border border-stone-700 bg-stone-800 px-3 py-2 text-sm font-normal text-stone-100 opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 lg:left-full lg:top-1/2 lg:ml-2 lg:mt-0 lg:-translate-y-1/2">
-            Test both models and save the settings to unlock RAG Wizard.
+            Go to Provider Settings to test and save your API keys before using the RAG Wizard.
           </span>
         </span>;
         return <Link key={href} href={href} aria-current={active ? "page" : undefined}
