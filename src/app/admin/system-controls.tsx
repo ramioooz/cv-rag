@@ -236,7 +236,7 @@ export default function SystemControls() {
 
       {completed && <p role="status" className="text-emerald-300">All résumé and profile data has been reset. You can start again by uploading a résumé.</p>}
       {error && !dialogOpen && <p role="alert" className="text-red-300">{error}</p>}
-      {providerKeysDeleted && <p role="status" className="text-emerald-300">Saved provider API keys were deleted. Enter and test new keys in Provider Settings before using chat or the RAG Wizard.</p>}
+      {providerKeysDeleted && <p role="status" className="text-emerald-300">Saved provider API keys were deleted.</p>}
       {providerKeysError && !providerKeysDialogOpen && <p role="alert" className="text-red-300">{providerKeysError}</p>}
 
       {dialogOpen && (
