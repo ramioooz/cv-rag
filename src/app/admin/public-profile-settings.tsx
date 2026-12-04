@@ -56,7 +56,7 @@ function PublicContactSettings({ active, piiRedactionEnabled, profileError }: {
     {published && <form onSubmit={save} className="space-y-4">
       {piiRedactionEnabled && <p className="text-sm text-amber-200">PII redaction is enabled. Contact extraction and public contact details are disabled.</p>}
       <p className="text-sm text-stone-300">Edit contact details in the profile wizard. This setting controls whether visitors can see them.</p>
-      <label className="inline-flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-4 py-3 text-sm">
+      <label className="flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-2 py-1.5 text-sm">
         <input type="checkbox" className="size-6 shrink-0 accent-amber-200" checked={!piiRedactionEnabled && visible}
           disabled={piiRedactionEnabled || pending}
           onChange={(event) => { setVisible(event.target.checked); setMessage(""); }} />
@@ -220,7 +220,7 @@ function ProfilePhotoSettings({ active, download, profileError, downloadError }:
           onClick={() => void removePhoto()}>Remove photo</button>}
         {hasPortrait && <form onSubmit={saveVisibility} className="space-y-3">
           <p className="text-sm text-stone-300">Choose whether the published profile photo appears on the public portfolio.</p>
-        <label className="inline-flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-4 py-3 text-sm" htmlFor="public-profile-photo">
+        <label className="flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-2 py-1.5 text-sm" htmlFor="public-profile-photo">
           <input id="public-profile-photo" type="checkbox" className="size-6 shrink-0 accent-amber-200" checked={visible}
             disabled={pending !== null || stale} onChange={(event) => { setVisible(event.target.checked); setError(""); setMessage(""); }} />
           Show the profile photo on the public portfolio
