@@ -82,6 +82,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
 
   async function run(action: "draft" | "publish", extra: object = {}) {
     setFeedback(null);
+    if (action === "publish") setSaved(false);
     setPending(action);
     try {
       const requestActionName = preparedReview
@@ -269,7 +270,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
         </div>
         <div role="status">
           {pending === "publish" && "Publishing profile…"}
-          {feedback?.action === "publish" && !feedback.error &&
+          {saved &&
             <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
         </div>
         {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}

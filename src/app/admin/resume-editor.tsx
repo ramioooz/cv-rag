@@ -91,6 +91,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
     const file = new FormData(form).get("resume");
     if (!(file instanceof File) || !file.size) return;
     setPending("upload");
+    setPublishedMessage(false);
     setPrepareError("");
     setReviewError("");
     try {
@@ -117,6 +118,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
     const storagePath = !stagedResume ? activeResumeStoragePath : undefined;
     if (!stagedResume && !storagePath) return;
     setPending("upload"); setPrepareError(""); setReviewError(""); setPreview(null);
+    setPublishedMessage(false);
     setReviewStage("editing"); setTesterVisited(false); setProfileVisited(false);
     try {
       const response = await fetch("/api/admin/resume/prepare", {
@@ -181,6 +183,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
   const buttonStyle = "rounded-lg bg-amber-200 px-4 py-2 text-base font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50";
   const secondaryStyle = "rounded-lg border border-stone-600 px-4 py-2 text-base font-semibold hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50";
   const hasActiveResume = Boolean(active.activeResumeId);
+  const isFirstUploadFlow = firstUploadFlow && !(publishedMessage && preview && active.activeResumeId === preview.ingestionId);
 
   return (
     <section className="flex flex-col gap-4 rounded-xl border border-stone-700 bg-stone-950 p-5 sm:p-6" aria-labelledby="resume-upload-title">
@@ -236,14 +239,14 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
           {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
           <div className="flex justify-end">
             <button type="button" className={buttonStyle} disabled={pending !== null || (!stagedResume && !activeResumeStoragePath)} onClick={() => void prepareChunks()}>
-              {pending === "upload" ? "Preparing…" : "Prepare chunks"}
+              Prepare chunks
             </button>
           </div>
         </div>
       </section>
 
       <section hidden={wizardStep !== "chunks"} aria-labelledby="resume-chunks-title" className="flex flex-col gap-4">
-        {preview && firstUploadFlow ? (
+        {preview && isFirstUploadFlow ? (
           <>
             <div className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5">
               <h2 id="resume-chunks-title" className="text-xl font-semibold text-amber-200">Review chunks</h2>
@@ -271,7 +274,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
             </div>}
             {reviewError && <p role="alert" className="text-red-300">{reviewError}</p>}
           </>
-        ) : hasActiveResume && !firstUploadFlow ? (
+        ) : hasActiveResume && !isFirstUploadFlow ? (
           <>
             <div className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5">
               <h2 id="resume-chunks-title" className="text-xl font-semibold text-amber-200">Review chunks</h2>
@@ -296,11 +299,11 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
 
       <section hidden={wizardStep !== "tester"} aria-labelledby="test-step-title" className="flex flex-col gap-4">
         <h2 id="test-step-title" className="sr-only">Test retrieval</h2>
-        {preview && firstUploadFlow && testerVisited ? (
+        {preview && isFirstUploadFlow && testerVisited ? (
           <TestChat previewId={preview.ingestionId} transitionPending={pending === "review"}
             transitionError={reviewError} onGoBack={() => void review("go_back")}
             onApprove={() => void review("approve_test")} />
-        ) : hasActiveResume && !firstUploadFlow ? (
+        ) : hasActiveResume && !isFirstUploadFlow ? (
           <>
             <TestChat />
             <div className="flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
@@ -313,22 +316,19 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
 
       <section hidden={wizardStep !== "profile"} aria-labelledby="profile-step-title" className="flex flex-col gap-4">
         <h2 id="profile-step-title" className="sr-only">Review profile</h2>
-        {preview && firstUploadFlow && profileVisited ? (
+        {publishedMessage && isFirstUploadFlow && <p role="status" className="text-emerald-300">The résumé and portfolio profile are published.</p>}
+        {preview && isFirstUploadFlow && profileVisited ? (
           <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} publicPdfApproved={false}
             preparedPiiRedactionEnabled={preview.piiRedactionEnabled}
             transitionPending={pending === "review"} onBackToTesting={() => void review("back_to_testing")}
             onComplete={() => {
               setPublishedMessage(true);
-              setPreview(null);
-              setFirstUploadFlow(false);
-              setWizardStep("profile");
               router.refresh();
             }} />
-        ) : hasActiveResume && !firstUploadFlow ? (
-          <ProfileEditor key={`${active.activeResumeId}:${publicPdfApproved ?? "unknown"}`} active={active} activePiiRedactionEnabled={activePiiRedactionEnabled} publicPdfApproved={publicPdfApproved}
+        ) : hasActiveResume && !isFirstUploadFlow ? (
+          <ProfileEditor active={active} activePiiRedactionEnabled={activePiiRedactionEnabled} publicPdfApproved={publicPdfApproved}
             onBackToTesting={() => setWizardStep("tester")} onComplete={() => router.refresh()} />
         ) : <p>Complete chunk review and testing before editing the profile.</p>}
-        {publishedMessage && <p role="status" className="mt-3 text-emerald-300">The résumé and portfolio profile are published.</p>}
         {reviewError && <p role="alert" className="mt-3 text-red-300">{reviewError}</p>}
       </section>
 
