@@ -48,8 +48,8 @@ export default function PiiRedactionSettings() {
       <p className="max-w-3xl text-sm text-stone-300">When enabled, personal contact details are removed from résumé chunks and are not extracted into the public profile. A saved change stays pending until you rebuild and publish a résumé.</p>
     </div>
     <form onSubmit={save} className="space-y-4">
-      <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={enabled} disabled={loading || saving || !settings}
+      <label className="flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-3 py-2 text-sm">
+        <input type="checkbox" className="size-[18px] shrink-0 accent-amber-200" checked={enabled} disabled={loading || saving || !settings}
           onChange={event => { setEnabled(event.target.checked); setSaved(false); }} />
         Redact personal information from résumé chunks
       </label>
