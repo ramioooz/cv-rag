@@ -7,7 +7,8 @@ import {
   type ChatProviderId, type EmbeddingConfiguration,
 } from "../../../../lib/ai/provider-registry";
 import { getPublicProviderSettings, saveEmbeddingSettings, saveProviderSettings } from "../../../../lib/ai/provider-settings";
-import { getEmbeddingProviderApiKey, saveEmbeddingProviderSecret, saveProviderSecret } from "../../../../lib/ai/provider-secrets";
+import { getEmbeddingProviderApiKey, getProviderApiKey, saveEmbeddingProviderSecret, saveProviderSecret } from "../../../../lib/ai/provider-secrets";
+import { hasProviderTestSuccess } from "../../../../lib/admin/provider-readiness";
 
 const headers = { "Cache-Control": "no-store" };
 function fail(message: string, status: number) { return Response.json({ error: message }, { status, headers }); }
@@ -56,6 +57,20 @@ export async function PATCH(request: NextRequest) {
   const embeddingApiKey = typeof input.embeddingApiKey === "string" ? input.embeddingApiKey.trim() : undefined;
   if ([chatApiKey, embeddingApiKey].some(key => key !== undefined && key.length > 0 && key.length < 16)) return fail("The API key is too short.", 400);
   try {
+    if (embeddingRequested) {
+      const selectedEmbeddingConfiguration = embeddingConfiguration as EmbeddingConfiguration;
+      const candidateKey = embeddingApiKey || await getEmbeddingProviderApiKey(selectedEmbeddingConfiguration.provider);
+      if (!await hasProviderTestSuccess("embedding", selectedEmbeddingConfiguration, candidateKey)) {
+        return fail("Test the embedding connection successfully with these settings before saving.", 409);
+      }
+    }
+    if (chatRequested) {
+      const selectedChatConfiguration = { provider: input.provider as ChatProviderId, model: input.model as string };
+      const candidateKey = chatApiKey || await getProviderApiKey(selectedChatConfiguration.provider);
+      if (!await hasProviderTestSuccess("chat", selectedChatConfiguration, candidateKey)) {
+        return fail("Test the chat connection successfully with these settings before saving.", 409);
+      }
+    }
     if (embeddingRequested) {
       const selectedEmbeddingConfiguration = embeddingConfiguration as EmbeddingConfiguration;
       if (embeddingApiKey) await saveEmbeddingProviderSecret(selectedEmbeddingConfiguration.provider, embeddingApiKey);
