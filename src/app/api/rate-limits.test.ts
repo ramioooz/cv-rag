@@ -89,7 +89,14 @@ afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 it.each(cases)("denies $name before costly work", async (spec) => {
   const response = await spec.handler(request(spec));
-  expect(response.status).toBe(429);
+  if (spec.name === "sign-in") {
+    expect(response.status).toBe(303);
+    expect(response.headers.get("location")).toBe(
+      "https://portfolio.test/admin/sign-in?next=%2Fadmin%2Fprovider-settings&error=rate-limited",
+    );
+  } else {
+    expect(response.status).toBe(429);
+  }
   expect(response.headers.get("retry-after")).toBe(String(spec.seconds));
   const admissions = send.mock.calls.filter(([url]) => url.pathname.endsWith("check_rate_limit"));
   expect(admissions).toHaveLength(1);
