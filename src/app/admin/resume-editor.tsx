@@ -236,7 +236,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
           {prepareError && <p role="alert" className="text-red-300">{prepareError}</p>}
           <div className="flex justify-end">
             <button type="button" className={buttonStyle} disabled={pending !== null || (!stagedResume && !activeResumeStoragePath)} onClick={() => void prepareChunks()}>
-              {pending === "upload" ? "Preparing…" : "Prepare chunks"}
+              Prepare chunks
             </button>
           </div>
         </div>
