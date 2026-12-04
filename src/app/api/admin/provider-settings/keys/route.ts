@@ -5,7 +5,7 @@ import { clearProviderSecrets } from "../../../../../lib/ai/provider-secrets";
 import { BodyTooLargeError, readLimitedBody } from "../../../../../lib/http/body";
 
 const headers = { "Cache-Control": "no-store" };
-const confirmationPhrase = "DELETE KEYS";
+const confirmationPhrase = "Confirm";
 
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers });
@@ -24,7 +24,7 @@ export async function DELETE(request: NextRequest) {
   }
   if (!input || typeof input !== "object" || Array.isArray(input)
     || typeof (input as Record<string, unknown>).confirmation !== "string"
-    || ((input as Record<string, unknown>).confirmation as string).trim().toUpperCase() !== confirmationPhrase) {
+    || ((input as Record<string, unknown>).confirmation as string).trim().toLowerCase() !== confirmationPhrase.toLowerCase()) {
     return fail(`Type ${confirmationPhrase} to confirm provider key deletion.`, 400);
   }
 

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import PiiRedactionSettings from "./pii-redaction-settings";
 
 const confirmationPhrase = "Confirm";
-const providerKeysConfirmationPhrase = "DELETE KEYS";
+const providerKeysConfirmationPhrase = "Confirm";
 type BudgetValues = { chatRpm: string; chatRpd: string; embeddingRpm: string; embeddingRpd: string };
 const emptyBudgets: BudgetValues = { chatRpm: "", chatRpd: "", embeddingRpm: "", embeddingRpd: "" };
 
@@ -270,7 +270,7 @@ export default function SystemControls() {
             <p>This permanently removes the saved chat and embedding API keys. Your provider and model selections will remain. You’ll need to enter and test keys again before using chat or the RAG Wizard.</p>
             <p className="font-semibold text-red-300">This cannot be undone.</p>
             <label htmlFor="provider-keys-confirmation" className="block">
-              <span className="mb-1 block">Type <strong>{providerKeysConfirmationPhrase}</strong> to confirm.</span>
+              <span className="mb-1 block">Type <strong>confirm</strong> to confirm.</span>
               <input id="provider-keys-confirmation" autoFocus value={providerKeysConfirmation} disabled={providerKeysPending}
                 onChange={(event) => setProviderKeysConfirmation(event.target.value)}
                 className="w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 font-mono focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
@@ -281,7 +281,7 @@ export default function SystemControls() {
                 className="rounded-lg border border-stone-600 px-4 py-2 font-medium hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
                 Cancel
               </button>
-              <button type="button" disabled={providerKeysPending || providerKeysConfirmation.trim().toUpperCase() !== providerKeysConfirmationPhrase} onClick={() => void deleteProviderKeys()}
+              <button type="button" disabled={providerKeysPending || providerKeysConfirmation.trim().toLowerCase() !== providerKeysConfirmationPhrase.toLowerCase()} onClick={() => void deleteProviderKeys()}
                 className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
                 {providerKeysPending ? "Deleting…" : "Delete provider keys"}
               </button>
