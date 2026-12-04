@@ -51,8 +51,8 @@ export default function ResumeDownload({ active, loadError }: { active: ResumeDo
           Edits and redactions made to the website do not change the file. Enable viewing only if you want to share the entire CV publicly.
         </p>
         <form onSubmit={save} className="space-y-3">
-          <label className="flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-2 py-1.5 text-sm" htmlFor="public-resume-download">
-            <input id="public-resume-download" type="checkbox" className="size-5 shrink-0 accent-amber-200"
+          <label className="flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-3 py-2 text-sm" htmlFor="public-resume-download">
+            <input id="public-resume-download" type="checkbox" className="size-[18px] shrink-0 accent-amber-200"
               checked={approved} disabled={pending || stale} aria-describedby="resume-download-warning"
               onChange={(event) => { setApproved(event.target.checked); setFeedback(null); }} />
             Allow visitors to view the original CV PDF
