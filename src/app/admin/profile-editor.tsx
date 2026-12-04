@@ -19,6 +19,11 @@ const projectFields = [
   { key: "description", label: "Description", maxLength: 2000 },
   { key: "url", label: "Public project URL (HTTPS)", maxLength: 2048 },
 ] as const;
+const educationFields = [
+  { key: "qualification", label: "Qualification or certificate", maxLength: 160, required: true },
+  { key: "institution", label: "Institution or issuer", maxLength: 160 },
+  { key: "period", label: "Date or period", maxLength: 100 },
+] as const;
 
 function Field({ label, value, onChange, maxLength, required, type = "text" }: {
   label: string;
@@ -68,7 +73,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
 }) {
   const preparedReview = Boolean(preparedIngestionId);
   const initial = active?.profile;
-  const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], projects: [], skills: [] });
+  const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], education: [], projects: [], skills: [] });
   const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
   const [contact, setContact] = useState<NonNullable<PortfolioProfile["contact"]>>(initial?.contact ?? {});
   const portrait = initial?.portrait;
@@ -123,6 +128,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
           ...(details && { details: details.map(({ kind, text }) => ({ kind, text: text.trim() })).filter(({ text }) => text) }),
         })),
         projects: draft.projects.map(clean),
+        education: (draft.education ?? []).map(clean),
         skills: skills.split("\n").map((skill) => skill.trim()).filter(Boolean),
         ...(Object.keys(approvedContact).length > 0 && { contact: approvedContact }),
       },
@@ -130,7 +136,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
     });
   }
 
-  function updateList<K extends "experience" | "projects">(key: K, items: PortfolioDraft[K]) {
+  function updateList<K extends "experience" | "education" | "projects">(key: K, items: PortfolioDraft[K]) {
     setDraft((current) => ({ ...current, [key]: items }));
   }
 
@@ -189,7 +195,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                       i === index ? { ...entry, summary: undefined, details: next } : entry));
                   }
                   return (
-                    <fieldset key={index} className="space-y-2 rounded-lg border border-stone-700 p-3">
+                    <fieldset key={index} className="space-y-2 rounded-lg border border-[#665744] bg-[#29231d] p-3">
                       <legend className="px-1 text-sm">Role {index + 1}</legend>
                       {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                         onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
@@ -201,7 +207,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                             updateDetails(details.map((current, i) => i === detailIndex ? next : current));
                           }
                           return (
-                            <div key={detailIndex} className="space-y-2 rounded-lg border border-stone-700 p-3">
+                            <div key={detailIndex} className="space-y-2 rounded-lg border border-[#80694d] bg-[#3e3329] p-3">
                               <label className="block space-y-1 text-sm">
                                 <span>Format</span>
                                 <select className={inputStyle} value={detail.kind} onChange={(event) => {
@@ -233,6 +239,27 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                 })}
                 <button type="button" className={secondary} disabled={draft.experience.length >= 30}
                   onClick={() => updateList("experience", [...draft.experience, { role: "" }])}>Add role</button>
+              </fieldset>
+              <fieldset className="space-y-3">
+                <legend className="font-semibold">Education &amp; credentials</legend>
+                {(draft.education ?? []).map((item, index) => (
+                  <fieldset key={index} className="space-y-2 rounded-lg border border-[#665744] bg-[#29231d] p-3">
+                    <legend className="px-1 text-sm">Education or credential {index + 1}</legend>
+                    {educationFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
+                      onChange={(value) => updateList("education", (draft.education ?? []).map((entry, i) =>
+                        index === i ? { ...entry, [key]: value } : entry))} />)}
+                    <label className="block space-y-1 text-sm">
+                      <span>Additional details</span>
+                      <textarea className={inputStyle} rows={2} maxLength={2000} value={item.details ?? ""}
+                        onChange={(event) => updateList("education", (draft.education ?? []).map((entry, i) =>
+                          index === i ? { ...entry, details: event.target.value } : entry))} />
+                    </label>
+                    <button type="button" className={secondary} onClick={() => updateList("education",
+                      (draft.education ?? []).filter((_, i) => i !== index))}>Remove item</button>
+                  </fieldset>
+                ))}
+                <button type="button" className={secondary} disabled={(draft.education ?? []).length >= 30}
+                  onClick={() => updateList("education", [...(draft.education ?? []), { qualification: "" }])}>Add education or credential</button>
               </fieldset>
               <fieldset className="space-y-3">
                 <legend className="font-semibold">Projects</legend>
