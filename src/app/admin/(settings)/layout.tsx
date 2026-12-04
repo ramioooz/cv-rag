@@ -19,7 +19,7 @@ export default async function AdminSettingsLayout({ children }: { children: Reac
   const confirmedFirstUpload = data?.active?.status === "no_resume" && !data.active.activeResumeId;
   const ragWizard = data === null ? null : data.active === null
     ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-red-300">{data.activeError ?? "Could not load the active profile."}</p>
-    : <ResumeEditor key={data.active.activeResumeId ?? data.active.status}
+    : <ResumeEditor
       active={data.active} firstUpload={confirmedFirstUpload}
       activePiiRedactionEnabled={data.activePiiRedactionEnabled}
       activeChunks={data.chunks} activeChunksAvailable={data.chunksError === undefined} activeChunksError={data.chunksError}
