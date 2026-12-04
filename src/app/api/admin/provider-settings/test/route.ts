@@ -9,7 +9,8 @@ import {
   type ChatProviderId, type EmbeddingConfiguration,
 } from "../../../../../lib/ai/provider-registry";
 import { getEmbeddingProviderApiKey, getProviderApiKey } from "../../../../../lib/ai/provider-secrets";
-import { recordProviderUsage } from "../../../../../lib/ai/usage-limits";
+import { recordProviderUsageStrict } from "../../../../../lib/ai/usage-limits";
+import { recordProviderTestSuccess } from "../../../../../lib/admin/provider-readiness";
 
 const headers = { "Cache-Control": "no-store" };
 function fail(message: string, status: number) { return Response.json({ error: message }, { status, headers }); }
@@ -45,7 +46,12 @@ export async function POST(request: NextRequest) {
       secretToRedact = apiKey ?? "";
       if (!apiKey) return fail(`Add an API key for ${embeddingConfiguration.provider} embeddings before testing.`, 400);
       const tokens = await testEmbeddingConfiguration(embeddingConfiguration, apiKey);
-      await recordProviderUsage(embeddingConfiguration.provider, embeddingConfiguration.model, tokens);
+      await recordProviderUsageStrict(embeddingConfiguration.provider, embeddingConfiguration.model, tokens);
+      try {
+        await recordProviderTestSuccess("embedding", embeddingConfiguration, apiKey);
+      } catch {
+        return fail("Could not save provider test readiness.", 503);
+      }
       return Response.json({ connected: true }, { headers });
     } catch (error) {
       const detail = adminErrorDetail(error, "Embedding provider connection test failed.");
@@ -70,7 +76,12 @@ export async function POST(request: NextRequest) {
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(15_000),
     });
-    await recordProviderUsage(provider, input.model, result.usage.inputTokens ?? 0, result.usage.outputTokens ?? 0);
+    await recordProviderUsageStrict(provider, input.model, result.usage.inputTokens ?? 0, result.usage.outputTokens ?? 0);
+    try {
+      await recordProviderTestSuccess("chat", { provider, model: input.model }, apiKey);
+    } catch {
+      return fail("Could not save provider test readiness.", 503);
+    }
     return Response.json({ connected: true }, { headers });
   } catch (error) {
     const detail = adminErrorDetail(error, "Provider connection test failed.");

@@ -4,6 +4,9 @@ import { NextRequest } from "next/server";
 import { POST as upload } from "../admin/resume/upload/route";
 import { createSession } from "../../../lib/admin/session";
 
+vi.mock("../../../lib/admin/provider-readiness", () => ({
+  getProviderSetupReadiness: async () => ({ chat: true, embedding: true, ready: true }),
+}));
 vi.mock("../../../lib/resume/pdf", () => ({
   extractResumeChunks: async (bytes: Uint8Array) => {
     structuredClone(bytes, { transfer: [bytes.buffer] });

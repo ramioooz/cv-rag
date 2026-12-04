@@ -6,10 +6,14 @@ import AdminSettingsContent from "./admin-settings-content";
 import { loadAdminPageData } from "../admin-page-data";
 import { hasAdminSession } from "../../../lib/admin/access";
 import { sessionCookie } from "../../../lib/admin/session";
+import { getProviderSetupReadiness } from "../../../lib/admin/provider-readiness";
 
 export default async function AdminSettingsLayout({ children }: { children: ReactNode }) {
   const sessionToken = (await cookies()).get(sessionCookie)?.value;
-  const data = hasAdminSession(sessionToken)
+  const isAdmin = hasAdminSession(sessionToken);
+  const readiness = isAdmin ? await getProviderSetupReadiness() : null;
+  const ragWizardEnabled = readiness?.ready === true;
+  const data = ragWizardEnabled
     ? await loadAdminPageData({ includeChunks: true })
     : null;
   const confirmedFirstUpload = data?.active?.status === "no_resume" && !data.active.activeResumeId;
@@ -36,7 +40,7 @@ export default async function AdminSettingsLayout({ children }: { children: Reac
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
       <h1 className="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
       <div className="grid gap-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:items-start">
-        <AdminNavigation />
+        <AdminNavigation ragWizardEnabled={ragWizardEnabled} />
         <div className="min-w-0"><AdminSettingsContent ragWizard={ragWizard}>{children}</AdminSettingsContent></div>
       </div>
     </main>

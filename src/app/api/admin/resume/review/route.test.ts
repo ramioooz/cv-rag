@@ -14,6 +14,9 @@ vi.mock("../../../../../lib/ai/provider-settings", () => ({
 vi.mock("../../../../../lib/resume/prepared-pii-settings", () => ({
   getPreparedPiiRedactionEnabled: piiRedactionEnabled,
 }));
+vi.mock("../../../../../lib/admin/provider-readiness", () => ({
+  getProviderSetupReadiness: async () => ({ chat: true, embedding: true, ready: true }),
+}));
 
 function request(body: unknown, authorized = true) {
   const secret = "test-session-secret-with-over-32-bytes";
