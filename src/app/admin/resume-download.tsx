@@ -52,7 +52,7 @@ export default function ResumeDownload({ active, loadError }: { active: ResumeDo
         </p>
         <form onSubmit={save} className="space-y-3">
           <label className="inline-flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-4 py-3 text-sm" htmlFor="public-resume-download">
-            <input id="public-resume-download" type="checkbox" className="size-6 shrink-0 accent-amber-200"
+            <input id="public-resume-download" type="checkbox" className="size-5 shrink-0 accent-amber-200"
               checked={approved} disabled={pending || stale} aria-describedby="resume-download-warning"
               onChange={(event) => { setApproved(event.target.checked); setFeedback(null); }} />
             Allow visitors to view the original CV PDF
