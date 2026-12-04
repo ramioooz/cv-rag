@@ -5,8 +5,9 @@ const url = "https://portfolio.example/api/admin/sign-in";
 
 function request(password: string, origin = "https://portfolio.example", next?: string) {
   const form = new URLSearchParams({ password });
-  if (next !== undefined) form.set("next", next);
-  return new Request(url, {
+  const requestUrl = new URL(url);
+  if (next !== undefined) requestUrl.searchParams.set("next", next);
+  return new Request(requestUrl, {
     method: "POST",
     headers: { origin },
     body: form,
@@ -61,11 +62,26 @@ describe("admin sign-in", () => {
     expect(malformedResponse.headers.get("location")).toBe("https://portfolio.example/admin/provider-settings");
   });
 
-  it("rejects incorrect passwords and fails closed when the limiter rejects or fails", async () => {
-    expect((await POST(request("wrong"))).status).toBe(401);
+  it("returns failed sign-in attempts to the sign-in page with a safe error code", async () => {
+    const invalidResponse = await POST(request("wrong", "https://portfolio.example", "/admin/system-settings"));
+    expect(invalidResponse.status).toBe(303);
+    expect(invalidResponse.headers.get("location")).toBe(
+      "https://portfolio.example/admin/sign-in?next=%2Fadmin%2Fsystem-settings&error=invalid",
+    );
+
     fetchMock.mockResolvedValueOnce(Response.json(false));
-    expect((await POST(request("test-password"))).status).toBe(429);
+    const limitedResponse = await POST(request("test-password"));
+    expect(limitedResponse.status).toBe(303);
+    expect(limitedResponse.headers.get("location")).toBe(
+      "https://portfolio.example/admin/sign-in?next=%2Fadmin%2Fprovider-settings&error=rate-limited",
+    );
+    expect(limitedResponse.headers.get("retry-after")).toBe("300");
+
     fetchMock.mockRejectedValueOnce(new Error("offline"));
-    expect((await POST(request("test-password"))).status).toBe(503);
+    const unavailableResponse = await POST(request("test-password"));
+    expect(unavailableResponse.status).toBe(303);
+    expect(unavailableResponse.headers.get("location")).toBe(
+      "https://portfolio.example/admin/sign-in?next=%2Fadmin%2Fprovider-settings&error=unavailable",
+    );
   });
 });
