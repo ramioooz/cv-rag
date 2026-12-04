@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import TestChat from "./test-chat";
 import ProfileEditor from "./profile-editor";
@@ -84,6 +84,25 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
   const [prepareError, setPrepareError] = useState("");
   const [reviewError, setReviewError] = useState("");
   const [publishedMessage, setPublishedMessage] = useState(false);
+  const previousActiveResumeId = useRef(active.activeResumeId);
+
+  useLayoutEffect(() => {
+    const previousActiveResumeIdValue = previousActiveResumeId.current;
+    previousActiveResumeId.current = active.activeResumeId;
+    if (!previousActiveResumeIdValue || active.activeResumeId) return;
+
+    setWizardStep("upload");
+    setFirstUploadFlow(true);
+    setPreview(null);
+    setStagedResume(null);
+    setSelectedResumeFile(null);
+    setReviewStage("editing");
+    setTesterVisited(false);
+    setProfileVisited(false);
+    setPrepareError("");
+    setReviewError("");
+    setPublishedMessage(false);
+  }, [active.activeResumeId]);
 
   async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
