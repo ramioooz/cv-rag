@@ -24,16 +24,16 @@ function request(body: unknown, authorized = true) {
 beforeEach(() => clearProviderSecrets.mockReset());
 afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
 
-it("requires administrator authentication and the explicit key deletion phrase", async () => {
-  expect((await DELETE(request({ confirmation: "DELETE KEYS" }, false))).status).toBe(401);
-  expect((await DELETE(request({ confirmation: "Confirm" }))).status).toBe(400);
+it("requires administrator authentication and the confirmation phrase", async () => {
+  expect((await DELETE(request({ confirmation: "Confirm" }, false))).status).toBe(401);
+  expect((await DELETE(request({ confirmation: "DELETE KEYS" }))).status).toBe(400);
   expect(clearProviderSecrets).not.toHaveBeenCalled();
 });
 
 it("deletes saved provider keys after the administrator confirms", async () => {
   clearProviderSecrets.mockResolvedValue(undefined);
 
-  const response = await DELETE(request({ confirmation: "DELETE KEYS" }));
+  const response = await DELETE(request({ confirmation: "confirm" }));
 
   expect(response.status).toBe(200);
   expect(await response.json()).toEqual({ deleted: true });
