@@ -143,8 +143,9 @@ export default function ProviderSettings() {
         <p className={`text-sm ${settings?.configuredProviders[provider] ? "text-stone-400" : "text-orange-300"}`}>{settings?.configuredProviders[provider] ? "A key is configured in secure storage." : "No key is configured. Enter and save a key here."} Saving without a new key keeps the existing key.</p>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" disabled={loading || pending || testing || !chatModel} onClick={() => void testConnection("chat")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test chat connection"}</button>
-        <span title={!chatTestPassed ? "Test this chat connection successfully to enable saving." : undefined} className="inline-flex">
-          <button type="submit" disabled={loading || pending || testing || !chatModel || !chatTestPassed} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save chat settings"}</button>
+        <span className="group relative inline-flex">
+          <button type="submit" aria-describedby={!chatTestPassed ? "chat-save-tooltip" : undefined} disabled={loading || pending || testing || !chatModel || !chatTestPassed} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save chat settings"}</button>
+          {!chatTestPassed && <span id="chat-save-tooltip" role="tooltip" className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-max max-w-xs rounded-lg border border-stone-600 bg-stone-800 px-3 py-2 text-left text-xs font-normal text-stone-100 opacity-0 shadow-lg transition-opacity group-hover:opacity-100">Test this chat connection successfully to enable saving.</span>}
         </span></div>
     </form>
     {chatNotice && <p role="status" className="text-sm text-emerald-300">{chatNotice}</p>}{chatError && <p role="alert" className="text-sm text-red-300">{chatError}</p>}
@@ -174,8 +175,9 @@ export default function ProviderSettings() {
           <p className={`text-sm ${settings?.configuredEmbeddingProviders[embedding.provider] ? "text-stone-400" : "text-orange-300"}`}>{settings?.configuredEmbeddingProviders[embedding.provider] ? "An embedding key is configured in secure storage." : "No key is configured. Enter and save a key here."} Saving without a new key keeps the existing key.</p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3"><button type="button" disabled={loading || pending || testing || !selectedEmbeddingModel} onClick={() => void testConnection("embedding")} className="rounded-lg border border-stone-600 px-4 py-2 font-medium disabled:opacity-50">{testing ? "Testing…" : "Test embedding connection"}</button>
-          <span title={!embeddingTestPassed ? "Test this embedding connection successfully to enable saving." : undefined} className="inline-flex">
-            <button type="submit" disabled={loading || pending || testing || !selectedEmbeddingModel || !embeddingTestPassed} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save embedding settings"}</button>
+          <span className="group relative inline-flex">
+            <button type="submit" aria-describedby={!embeddingTestPassed ? "embedding-save-tooltip" : undefined} disabled={loading || pending || testing || !selectedEmbeddingModel || !embeddingTestPassed} className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">{pending ? "Saving…" : "Save embedding settings"}</button>
+            {!embeddingTestPassed && <span id="embedding-save-tooltip" role="tooltip" className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 w-max max-w-xs rounded-lg border border-stone-600 bg-stone-800 px-3 py-2 text-left text-xs font-normal text-stone-100 opacity-0 shadow-lg transition-opacity group-hover:opacity-100">Test this embedding connection successfully to enable saving.</span>}
           </span></div>
       </form>
       {embeddingNotice && <p role="status" className="text-sm text-emerald-300">{embeddingNotice}</p>}{embeddingError && <p role="alert" className="text-sm text-red-300">{embeddingError}</p>}
