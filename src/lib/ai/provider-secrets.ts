@@ -45,3 +45,11 @@ export async function saveEmbeddingProviderSecret(provider: EmbeddingProviderId,
   });
   if (!response.ok || await response.json() !== true) throw new Error("Could not save the embedding provider API key.");
 }
+
+export async function clearProviderSecrets() {
+  const response = await supabaseRequest("/rest/v1/rpc/delete_saved_ai_provider_keys", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: "{}", signal: AbortSignal.timeout(5000),
+  });
+  if (!response.ok || await response.json() !== true) throw new Error("Could not delete the saved provider API keys.");
+}

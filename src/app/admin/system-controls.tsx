@@ -5,17 +5,24 @@ import { useRouter } from "next/navigation";
 import PiiRedactionSettings from "./pii-redaction-settings";
 
 const confirmationPhrase = "Confirm";
+const providerKeysConfirmationPhrase = "DELETE KEYS";
 type BudgetValues = { chatRpm: string; chatRpd: string; embeddingRpm: string; embeddingRpd: string };
 const emptyBudgets: BudgetValues = { chatRpm: "", chatRpd: "", embeddingRpm: "", embeddingRpd: "" };
 
 export default function SystemControls() {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const providerKeysDialogRef = useRef<HTMLDialogElement>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [providerKeysDialogOpen, setProviderKeysDialogOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
+  const [providerKeysConfirmation, setProviderKeysConfirmation] = useState("");
   const [pending, setPending] = useState(false);
+  const [providerKeysPending, setProviderKeysPending] = useState(false);
   const [error, setError] = useState("");
+  const [providerKeysError, setProviderKeysError] = useState("");
   const [completed, setCompleted] = useState(false);
+  const [providerKeysDeleted, setProviderKeysDeleted] = useState(false);
   const [budgets, setBudgets] = useState<BudgetValues>(emptyBudgets);
   const [budgetSource, setBudgetSource] = useState({ chat: "environment", embedding: "environment" });
   const [budgetsLoading, setBudgetsLoading] = useState(true);
@@ -57,6 +64,13 @@ export default function SystemControls() {
     if (!dialogOpen && dialog.open) dialog.close();
   }, [dialogOpen]);
 
+  useEffect(() => {
+    const dialog = providerKeysDialogRef.current;
+    if (!dialog) return;
+    if (providerKeysDialogOpen && !dialog.open) dialog.showModal();
+    if (!providerKeysDialogOpen && dialog.open) dialog.close();
+  }, [providerKeysDialogOpen]);
+
   async function resetPortfolio() {
     setPending(true);
     setError("");
@@ -87,6 +101,30 @@ export default function SystemControls() {
       setError(cause instanceof Error ? cause.message : "Could not reset the portfolio data. Try again.");
     } finally {
       setPending(false);
+    }
+  }
+
+  async function deleteProviderKeys() {
+    setProviderKeysPending(true);
+    setProviderKeysError("");
+    try {
+      const response = await fetch("/api/admin/provider-settings/keys", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: providerKeysConfirmation }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data || typeof data !== "object" || data.deleted !== true) {
+        throw new Error(typeof data?.error === "string" ? data.error : "Could not delete the saved provider API keys.");
+      }
+      setProviderKeysDialogOpen(false);
+      setProviderKeysConfirmation("");
+      setProviderKeysDeleted(true);
+      router.refresh();
+    } catch (cause) {
+      setProviderKeysError(cause instanceof Error ? cause.message : "Could not delete the saved provider API keys.");
+    } finally {
+      setProviderKeysPending(false);
     }
   }
 
@@ -155,23 +193,40 @@ export default function SystemControls() {
           {budgetsError && <p role="alert" className="text-sm text-red-300">{budgetsError}</p>}
         </form>
       </section>
-      <div className="flex flex-col gap-4 rounded-lg border border-red-900/70 bg-stone-900 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-2">
-          <h3 className="font-semibold text-red-300">Danger zone</h3>
-          <p className="max-w-3xl text-sm text-stone-200">
-            Reset all résumé and profile data to start over. This permanently deletes the uploaded résumé PDF,
-            prepared chunks and embeddings, profile drafts, published profile, and ingestion history.
-          </p>
-          <p className="text-sm font-medium text-red-300">This cannot be undone. Shared rate limits and provider usage protections stay in place.</p>
+      <section aria-labelledby="danger-zone-title" className="space-y-4 rounded-lg border border-red-900/70 bg-stone-900 p-4">
+        <h3 id="danger-zone-title" className="font-semibold text-red-300">Danger zone</h3>
+        <div className="flex flex-col gap-4 border-b border-stone-700 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <p className="max-w-3xl text-sm text-stone-200">
+              Reset all résumé and profile data to start over. This permanently deletes the uploaded résumé PDF,
+              prepared chunks and embeddings, profile drafts, published profile, and ingestion history.
+            </p>
+            <p className="text-sm font-medium text-red-300">This cannot be undone. Shared rate limits and provider usage protections stay in place.</p>
+          </div>
+          <button type="button" disabled={pending || providerKeysPending} onClick={() => { setError(""); setDialogOpen(true); }}
+            className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
+            Reset portfolio data…
+          </button>
         </div>
-        <button type="button" disabled={pending} onClick={() => { setError(""); setDialogOpen(true); }}
-          className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
-          Reset portfolio data…
-        </button>
-      </div>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <h4 className="font-medium text-stone-100">Saved provider API keys</h4>
+            <p className="max-w-3xl text-sm text-stone-200">
+              Remove the saved chat and embedding API keys. You can enter and test new keys in Provider Settings.
+            </p>
+            <p className="text-sm font-medium text-red-300">Chat and the RAG Wizard stay unavailable until new keys are entered and tested.</p>
+          </div>
+          <button type="button" disabled={pending || providerKeysPending} onClick={() => { setProviderKeysError(""); setProviderKeysDialogOpen(true); }}
+            className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
+            Delete provider keys…
+          </button>
+        </div>
+      </section>
 
       {completed && <p role="status" className="text-emerald-300">All résumé and profile data has been reset. You can start again by uploading a résumé.</p>}
       {error && !dialogOpen && <p role="alert" className="text-red-300">{error}</p>}
+      {providerKeysDeleted && <p role="status" className="text-emerald-300">Saved provider API keys were deleted. Enter and test new keys in Provider Settings before using chat or the RAG Wizard.</p>}
+      {providerKeysError && !providerKeysDialogOpen && <p role="alert" className="text-red-300">{providerKeysError}</p>}
 
       {dialogOpen && (
         <dialog ref={dialogRef} aria-labelledby="reset-confirm-title" onCancel={(event) => {
@@ -198,6 +253,37 @@ export default function SystemControls() {
               <button type="button" disabled={pending || confirmation.trim().toLowerCase() !== confirmationPhrase.toLowerCase()} onClick={() => void resetPortfolio()}
                 className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
                 {pending ? "Resetting…" : "Delete all data"}
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
+
+      {providerKeysDialogOpen && (
+        <dialog ref={providerKeysDialogRef} aria-labelledby="provider-keys-confirm-title" onCancel={(event) => {
+          event.preventDefault();
+          if (!providerKeysPending) setProviderKeysDialogOpen(false);
+        }}
+          className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl border border-stone-600 bg-stone-900 p-0 text-stone-100 shadow-2xl backdrop:bg-stone-950/80">
+          <div className="space-y-4 p-5 sm:p-6">
+            <h3 id="provider-keys-confirm-title" className="text-xl font-semibold text-amber-200">Delete saved provider API keys?</h3>
+            <p>This permanently removes the saved chat and embedding API keys. Your provider and model selections will remain. You’ll need to enter and test keys again before using chat or the RAG Wizard.</p>
+            <p className="font-semibold text-red-300">This cannot be undone.</p>
+            <label htmlFor="provider-keys-confirmation" className="block">
+              <span className="mb-1 block">Type <strong>{providerKeysConfirmationPhrase}</strong> to confirm.</span>
+              <input id="provider-keys-confirmation" autoFocus value={providerKeysConfirmation} disabled={providerKeysPending}
+                onChange={(event) => setProviderKeysConfirmation(event.target.value)}
+                className="w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 font-mono focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
+            </label>
+            {providerKeysError && <p role="alert" className="text-sm text-red-300">{providerKeysError}</p>}
+            <div className="flex flex-wrap justify-end gap-3">
+              <button type="button" disabled={providerKeysPending} onClick={() => { setProviderKeysDialogOpen(false); setProviderKeysConfirmation(""); setProviderKeysError(""); }}
+                className="rounded-lg border border-stone-600 px-4 py-2 font-medium hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
+                Cancel
+              </button>
+              <button type="button" disabled={providerKeysPending || providerKeysConfirmation.trim().toUpperCase() !== providerKeysConfirmationPhrase} onClick={() => void deleteProviderKeys()}
+                className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
+                {providerKeysPending ? "Deleting…" : "Delete provider keys"}
               </button>
             </div>
           </div>
