@@ -70,6 +70,15 @@ function SectionContent({ section, profile }: { section: Section; profile: Portf
         </article>
       ));
       break;
+    case "education":
+      content = profile.education && profile.education.length > 0 && profile.education.map(({ qualification, institution, period, details }, index) => (
+        <article key={index} className={card}>
+          <h2 className="text-lg font-semibold">{qualification}</h2>
+          {(institution || period) && <p className="mt-1 text-sm text-amber-200">{[institution, period].filter(Boolean).join(" · ")}</p>}
+          {details && <p className="mt-3 whitespace-pre-line leading-7 text-stone-300">{details}</p>}
+        </article>
+      ));
+      break;
     case "skills":
       content = profile.skills.length > 0 && (
         <ul className="flex flex-wrap gap-2">

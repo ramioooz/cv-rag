@@ -35,6 +35,21 @@ it("renders prepared profile review without publishing controls", () => {
   expect(publishButton?.[0]).toContain("disabled=");
 });
 
+it("renders education records and the nested experience card color hierarchy", () => {
+  const profile: PortfolioProfile = {
+    name: "Maya Reed", experience: [{ role: "Producer", details: [{ kind: "bullet", text: "Led production" }] }],
+    education: [{ qualification: "BA Media Production", institution: "Aster Arts College", period: "2017 - 2020" }],
+    projects: [], skills: [],
+  };
+  const html = renderToStaticMarkup(createElement(ProfileEditor, {
+    active: { status: "published", activeResumeId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf", profile },
+  }));
+  expect(html).toContain("Education &amp; credentials");
+  expect(html).toContain("BA Media Production");
+  expect(html).toContain("bg-[#29231d]");
+  expect(html).toContain("bg-[#3e3329]");
+});
+
 it("keeps the CV access controls outside the profile editor", () => {
   const profile: PortfolioProfile = { name: "Example Person", experience: [], projects: [], skills: [] };
   const html = renderToStaticMarkup(createElement(ProfileEditor, {
