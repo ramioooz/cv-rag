@@ -113,9 +113,20 @@ export default function SystemControls() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ confirmation: providerKeysConfirmation }),
       });
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data || typeof data !== "object" || data.deleted !== true) {
-        throw new Error(typeof data?.error === "string" ? data.error : "Could not delete the saved provider API keys.");
+      const body = await response.text().catch(() => "");
+      let data: unknown = null;
+      try {
+        data = body ? JSON.parse(body) : null;
+      } catch {
+        // Preserve plain-text authorization errors while hiding upstream HTML pages.
+      }
+      const deleted = data && typeof data === "object" && !Array.isArray(data) && "deleted" in data && data.deleted === true;
+      if (!response.ok || !deleted) {
+        const apiError = data && typeof data === "object" && !Array.isArray(data)
+          && "error" in data && typeof data.error === "string" ? data.error : "";
+        const plainTextError = !data && body.trim() && !/^\s*(?:<!doctype\s+html|<html)/i.test(body)
+          ? body.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 500) : "";
+        throw new Error(apiError || plainTextError || "Could not delete the saved provider API keys.");
       }
       setProviderKeysDialogOpen(false);
       setProviderKeysConfirmation("");

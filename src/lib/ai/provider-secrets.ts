@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseRequest } from "../supabase/server";
+import { adminResponseError } from "../admin/error-detail";
 import type { ChatProviderId, EmbeddingProviderId } from "./provider-registry";
 
 export async function readProviderSecret(provider: ChatProviderId) {
@@ -51,5 +52,7 @@ export async function clearProviderSecrets() {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: "{}", signal: AbortSignal.timeout(5000),
   });
-  if (!response.ok || await response.json() !== true) throw new Error("Could not delete the saved provider API keys.");
+  if (!response.ok) throw new Error(await adminResponseError(response, "Could not delete the saved provider API keys."));
+  const result: unknown = await response.json().catch(() => null);
+  if (result !== true) throw new Error("The database did not confirm deleting the saved provider API keys.");
 }
