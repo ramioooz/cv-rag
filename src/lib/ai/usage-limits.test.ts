@@ -3,7 +3,7 @@ import { afterEach, expect, it, vi } from "vitest";
 const { supabaseRequest } = vi.hoisted(() => ({ supabaseRequest: vi.fn() }));
 vi.mock("../supabase/server", () => ({ supabaseRequest }));
 
-import { admitProviderRequest, ProviderUnavailableError } from "./usage-limits";
+import { admitProviderRequest, ProviderUnavailableError, recordProviderUsageStrict } from "./usage-limits";
 
 afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
 
@@ -41,4 +41,18 @@ it("rejects a denied or unavailable admission without retrying the provider", as
   await expect(admitProviderRequest("chat", "gemini-3.1-flash-lite")).rejects.toMatchObject({ retryAfter: 10 });
   supabaseRequest.mockResolvedValue(new Response("database error", { status: 503 }));
   await expect(admitProviderRequest("chat", "gemini-3.1-flash-lite")).rejects.toBeInstanceOf(ProviderUnavailableError);
+});
+
+it("requires the usage RPC to confirm accounting", async () => {
+  supabaseRequest.mockResolvedValueOnce(Response.json(true));
+  await expect(recordProviderUsageStrict("google", "gemini-3.1-flash-lite", 1, 1)).resolves.toBeUndefined();
+
+  supabaseRequest.mockResolvedValue(Response.json(false));
+
+  await expect(recordProviderUsageStrict("google", "gemini-3.1-flash-lite", 1, 1))
+    .rejects.toThrow("Could not record provider usage.");
+
+  supabaseRequest.mockRejectedValueOnce(new Error("database unavailable"));
+  await expect(recordProviderUsageStrict("google", "gemini-3.1-flash-lite", 1, 1))
+    .rejects.toThrow("Could not record provider usage.");
 });

@@ -3,9 +3,10 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../lib/admin/session";
 import { POST } from "./route";
 
-const { retrieve, retrievePrepared, generate } = vi.hoisted(() => ({ retrieve: vi.fn(), retrievePrepared: vi.fn(), generate: vi.fn() }));
+const { retrieve, retrievePrepared, generate, readiness } = vi.hoisted(() => ({ retrieve: vi.fn(), retrievePrepared: vi.fn(), generate: vi.fn(), readiness: vi.fn() }));
 vi.mock("../../../../lib/chat/retrieval", () => ({ diagnoseResumeContext: retrieve, retrievePreparedResumeContext: retrievePrepared }));
 vi.mock("../../../../lib/chat/answer", () => ({ generateResumeAnswer: generate }));
+vi.mock("../../../../lib/admin/provider-readiness", () => ({ getProviderSetupReadiness: readiness }));
 
 function request(query = "", authorized = true, content = "What did you build?") {
   const secret = "test-session-secret-with-over-32-bytes";
@@ -27,6 +28,7 @@ beforeEach(() => {
   vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes");
   vi.stubEnv("SUPABASE_URL", "https://database.example");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_test");
+  readiness.mockReset().mockResolvedValue({ chat: true, embedding: true, ready: true });
   vi.stubGlobal("fetch", async () => Response.json(true));
 });
 
@@ -38,6 +40,17 @@ afterEach(() => {
 
 it("requires an admin session before reading or generating diagnostics", async () => {
   expect((await POST(request("", false))).status).toBe(401);
+  expect(readiness).not.toHaveBeenCalled();
+  expect(retrieve).not.toHaveBeenCalled();
+  expect(generate).not.toHaveBeenCalled();
+});
+
+it("blocks retrieval tests until both provider tests pass", async () => {
+  readiness.mockResolvedValue({ chat: true, embedding: false, ready: false });
+
+  const response = await POST(request());
+
+  expect(response.status).toBe(409);
   expect(retrieve).not.toHaveBeenCalled();
   expect(generate).not.toHaveBeenCalled();
 });

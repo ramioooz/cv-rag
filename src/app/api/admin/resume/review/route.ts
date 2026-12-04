@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { requireAdmin } from "../../../../../lib/admin/access";
+import { requireAdminWizardRequestAccess } from "../../../../../lib/admin/wizard-request-access";
 import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
 import { getPreparedEmbeddingConfiguration } from "../../../../../lib/ai/provider-settings";
 import { PreviewError, readLimitedBody } from "../../../../../lib/resume/prepare";
@@ -22,7 +22,7 @@ async function rpcError(response: Response, fallback: string) {
 }
 
 export async function POST(request: NextRequest) {
-  const denied = requireAdmin(request);
+  const denied = await requireAdminWizardRequestAccess(request);
   if (denied) return denied;
 
   try {

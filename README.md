@@ -31,20 +31,20 @@ server secret key shown there. The migrations create a private `resumes` bucket
 for PDF uploads up to 4 MiB. Use synthetic resumes in this local database.
 [Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started)
 
-Create a Gemini API key in Google AI Studio for `GOOGLE_GENERATIVE_AI_API_KEY`.
-The app uses `gemini-3.1-flash-lite` for answers and `gemini-embedding-001` for
-768-dimensional embeddings. [Gemini API keys](https://ai.google.dev/gemini-api/docs/api-key)
+You do not need model API keys to start the app. After sign-in, enter the
+response and embedding model keys in Provider Settings. The app saves them in
+Supabase Vault. The default models are `gemini-3.1-flash-lite` for answers and
+`gemini-embedding-001` for 768-dimensional embeddings.
 
 Fill in the applicable values in `.env.local`. Generate a different random
 value for each secret and signing or hashing key, for example by running
-`openssl rand -hex 32` separately for each. Keep values out of Git and
-leave the tracked [.env.example](.env.example) empty.
+`openssl rand -hex 32` separately for each. Keep values out of Git; the tracked
+[.env.example](.env.example) contains blank placeholders.
 
 | Variable | Value |
 | --- | --- |
 | `SUPABASE_URL` | Project API URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase secret key |
-| `GOOGLE_GENERATIVE_AI_API_KEY` | Server-only Gemini API key |
 | `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD` | Required positive shared chat request limits per minute/day |
 | `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Required positive shared embedding request limits per minute/day |
 | `ADMIN_SECRET` | Password for admin sign-in and optional direct ingestion |
@@ -238,8 +238,9 @@ npx supabase@3 migration list --remote
    production branch tracking in Project Settings after the project is created.
 4. Expand **Environment Variables** and use the names in the
    [environment variable table](#local-setup). Add `SUPABASE_URL` and the
-   credentials `SUPABASE_SERVICE_ROLE_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY`,
-   `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, and `IP_HASH_SALT`. Add
+   credentials `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`,
+   `ADMIN_SESSION_SECRET`, and `IP_HASH_SALT`. Model API keys are entered later
+   in Provider Settings and stored in Supabase Vault. Add
    `KEEP_ALIVE_SECRET` if you plan to enable maintenance. Use the **Secret**
    type for credentials and scope the hosted values to **Production**. Set
    `PUBLIC_CHAT_ENABLED=false` and `SEMANTIC_CACHE_ENABLED=false` for the
@@ -249,7 +250,9 @@ npx supabase@3 migration list --remote
    Keep Vercel's system environment variables exposed so the app receives
    `VERCEL=1` and uses Vercel's client-IP header. If you added or changed
    environment variables in Project Settings, redeploy to use those values.
-6. Sign in at `/admin`, publish a reviewed resume, and verify retrieval in
+6. Sign in at `/admin`. In Provider Settings, save your response and embedding
+   keys and run both connection tests. The RAG Wizard unlocks after both pass.
+   Use the Wizard to publish a reviewed resume and verify retrieval in
    **Test chat**. When you're ready for visitor traffic, set
    `PUBLIC_CHAT_ENABLED=true`, redeploy, and run the
    [release smoke checks](#release-smoke-checks). Enable cache reuse only

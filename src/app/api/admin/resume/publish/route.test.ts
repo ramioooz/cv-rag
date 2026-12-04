@@ -14,6 +14,9 @@ vi.mock("../../../../../lib/ai/provider-settings", () => ({
 vi.mock("../../../../../lib/resume/prepared-pii-settings", () => ({
   getPreparedPiiRedactionEnabled: piiRedactionEnabled,
 }));
+vi.mock("../../../../../lib/admin/provider-readiness", () => ({
+  getProviderSetupReadiness: async () => ({ chat: true, embedding: true, ready: true }),
+}));
 
 const id = "11111111-1111-4111-8111-111111111111";
 const send = vi.fn();

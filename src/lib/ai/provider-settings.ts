@@ -2,7 +2,7 @@ import "server-only";
 import { adminResponseError } from "../admin/error-detail";
 import { supabaseRequest } from "../supabase/server";
 import {
-  chatModels, embeddingModels, isChatModel, isChatProvider, isEmbeddingConfiguration, isEmbeddingProvider,
+  chatModels, embeddingModels, isChatModel, isChatProvider, isEmbeddingConfiguration,
   type ActiveChatConfiguration, type ChatProviderId, type EmbeddingConfiguration, type EmbeddingProviderId,
 } from "./provider-registry";
 import { getEmbeddingProviderApiKey, getProviderApiKey as readProviderApiKey } from "./provider-secrets";
@@ -82,14 +82,14 @@ export async function getPublicProviderSettings(): Promise<PublicProviderSetting
   for (const provider of Object.keys(chatModels) as ChatProviderId[]) {
     const vaultConfigured = chatStored.configuredProviders !== null && typeof chatStored.configuredProviders === "object"
       && (chatStored.configuredProviders as Record<string, unknown>)[provider] === true;
-    configuredProviders[provider] = vaultConfigured || Boolean(await readProviderApiKey(provider));
+    configuredProviders[provider] = vaultConfigured;
   }
   const embeddingStored = embeddingValue as { configuredProviders?: unknown };
   const configuredEmbeddingProviders = {} as Record<EmbeddingProviderId, boolean>;
   for (const provider of Object.keys(embeddingModels) as EmbeddingProviderId[]) {
     const vaultConfigured = embeddingStored.configuredProviders !== null && typeof embeddingStored.configuredProviders === "object"
       && (embeddingStored.configuredProviders as Record<string, unknown>)[provider] === true;
-    configuredEmbeddingProviders[provider] = vaultConfigured || Boolean(await getEmbeddingProviderApiKey(provider));
+    configuredEmbeddingProviders[provider] = vaultConfigured;
   }
   return { ...configuration, configuredProviders, embedding, configuredEmbeddingProviders };
 }
