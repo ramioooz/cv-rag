@@ -8,10 +8,9 @@ const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:bo
 const footerSecondary = "rounded-lg border border-stone-600 px-4 py-2 text-base font-semibold hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const primary = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const footerAction = "inline-flex min-h-10 items-center justify-center text-base font-semibold";
-const sectionCard = "space-y-4 sm:space-y-5 rounded-lg border border-[#8a7040] bg-[#292116] px-4 pb-4 sm:px-5 sm:pb-5";
+const sectionCard = "space-y-4 sm:space-y-5 rounded-lg border border-[#504737] bg-[#211e19] px-4 pb-4 sm:px-5 sm:pb-5";
 const sectionLegend = "px-0 text-lg font-semibold text-[#ffe6a1]";
-const nestedCard = "space-y-2 rounded-lg border border-[#9a7a43] bg-[#352b1e] p-3";
-const detailCard = "space-y-2 rounded-lg border border-[#b18d50] bg-[#493b28] p-3";
+const nestedCard = "space-y-2 rounded-lg border border-[#625847] bg-[#26231b] p-3";
 
 const experienceFields = [
   { key: "role", label: "Role", maxLength: 160, required: true },
@@ -127,10 +126,11 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
       profile: {
         ...clean({ name: draft.name, title: draft.title, summary: draft.summary }),
         ...(portrait && { portrait }),
-        experience: draft.experience.map(({ details, ...role }) => ({
-          ...clean(role),
-          ...(details && { details: details.map(({ kind, text }) => ({ kind, text: text.trim() })).filter(({ text }) => text) }),
-        })),
+        experience: draft.experience.map(({ details, ...role }) => {
+          const kind = details?.[0]?.kind ?? "bullet";
+          const cleanedDetails = (details ?? []).map(({ text }) => ({ kind, text: text.trim() })).filter(({ text }) => text);
+          return { ...clean(role), ...(cleanedDetails.length > 0 && { details: cleanedDetails }) };
+        }),
         projects: draft.projects.map(clean),
         education: (draft.education ?? []).map(clean),
         skills: skills.split("\n").map((skill) => skill.trim()).filter(Boolean),
@@ -197,6 +197,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
               <legend className={sectionLegend}>Experience</legend>
                 {draft.experience.map((item, index) => {
                   const details: ExperienceDetail[] = item.details ?? (item.summary ? [{ kind: "paragraph", text: item.summary }] : []);
+                  const detailsKind = details[0]?.kind ?? "bullet";
                   function updateDetails(next: ExperienceDetail[]) {
                     updateList("experience", draft.experience.map((entry, i) =>
                       i === index ? { ...entry, summary: undefined, details: next } : entry));
@@ -207,38 +208,36 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                       {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                         onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
                           index === i ? { ...entry, [key]: value } : entry))} />)}
-                      <fieldset className="space-y-3">
-                        <legend className="px-1 text-sm font-semibold text-[#ffe6a1]">Experience details</legend>
-                        {details.map((detail, detailIndex) => {
-                          function updateDetail(next: ExperienceDetail) {
-                            updateDetails(details.map((current, i) => i === detailIndex ? next : current));
-                          }
-                          return (
-                            <div key={detailIndex} className={detailCard}>
-                              <label className="block space-y-1 text-sm">
-                                <span>Format</span>
-                                <select className={inputStyle} value={detail.kind} onChange={(event) => {
-                                  const kind = event.target.value as ExperienceDetail["kind"];
-                                  updateDetail({ ...detail, kind });
-                                }}>
-                                  <option value="paragraph">Paragraph</option>
-                                  <option value="bullet">Bullet</option>
-                                  <option value="numbered">Numbered item</option>
-                                </select>
-                              </label>
-                              <label className="block space-y-1 text-sm">
-                                <span>Detail {detailIndex + 1}</span>
-                                <textarea className={inputStyle} rows={2} maxLength={2000} value={detail.text}
-                                  onChange={(event) => updateDetail({ ...detail, text: event.target.value })} />
-                              </label>
-                              <button type="button" className={secondary} onClick={() => updateDetails(
-                                details.filter((_, i) => i !== detailIndex))}>Remove detail</button>
-                            </div>
-                          );
-                      })}
-                      <button type="button" className={secondary} disabled={details.length >= 24}
-                        onClick={() => updateDetails([...details, { kind: "bullet", text: "" }])}>Add detail</button>
-                    </fieldset>
+                      <fieldset className={nestedCard}>
+                        <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Experience details</legend>
+                        <label className="block space-y-1 text-sm sm:max-w-xs">
+                          <span>Format</span>
+                          <select className={inputStyle} value={detailsKind} onChange={(event) => {
+                            const nextKind = event.target.value as ExperienceDetail["kind"];
+                            updateDetails(details.length > 0
+                              ? details.map((detail) => ({ ...detail, kind: nextKind }))
+                              : [{ kind: nextKind, text: "" }]);
+                          }}>
+                            <option value="paragraph">Paragraph</option>
+                            <option value="bullet">Bullet</option>
+                            <option value="numbered">Numbered item</option>
+                          </select>
+                        </label>
+                        <label className="block space-y-1 text-sm">
+                          <span>Details (one point per line)</span>
+                          <textarea aria-label="Experience details" aria-describedby={`experience-details-hint-${index}`}
+                            className={inputStyle} rows={5} maxLength={48023} value={details.map(({ text }) => text).join("\n")}
+                            onChange={(event) => {
+                              const lines = event.target.value.split(/\r?\n/).filter((line) => line.trim());
+                              updateDetails(lines.length > 0
+                                ? lines.map((text) => ({ kind: detailsKind, text }))
+                                : [{ kind: detailsKind, text: "" }]);
+                            }} />
+                        </label>
+                        <p id={`experience-details-hint-${index}`} className="text-sm text-stone-300">
+                          Enter one point per line.
+                        </p>
+                      </fieldset>
                     <button type="button" className={secondary} onClick={() => updateList("experience",
                       draft.experience.filter((_, i) => i !== index))}>Remove role</button>
                   </fieldset>
@@ -272,7 +271,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
               <legend className={sectionLegend}>Projects</legend>
                 {draft.projects.map((item, index) => (
                   <fieldset key={index} className={nestedCard}>
-                    <legend className="px-2 text-sm font-medium text-[#ffe6a1]">Project {index + 1}</legend>
+                    <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Project {index + 1}</legend>
                     {projectFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                       type={key === "url" ? "url" : "text"}
                       onChange={(value) => updateList("projects", draft.projects.map((entry, i) =>
