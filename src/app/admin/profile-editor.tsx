@@ -8,6 +8,10 @@ const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:bo
 const footerSecondary = "rounded-lg border border-stone-600 px-4 py-2 text-base font-semibold hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const primary = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const footerAction = "inline-flex min-h-10 items-center justify-center text-base font-semibold";
+const sectionCard = "space-y-4 sm:space-y-5 rounded-lg border border-[#8a7040] bg-[#292116] px-4 pb-4 sm:px-5 sm:pb-5";
+const sectionLegend = "px-0 text-lg font-semibold text-[#ffe6a1]";
+const nestedCard = "space-y-2 rounded-lg border border-[#9a7a43] bg-[#352b1e] p-3";
+const detailCard = "space-y-2 rounded-lg border border-[#b18d50] bg-[#493b28] p-3";
 
 const experienceFields = [
   { key: "role", label: "Role", maxLength: 160, required: true },
@@ -161,6 +165,8 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
           </div>
           {feedback?.action === "draft" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
           <fieldset disabled={pending !== null || (preparedReview && saved)} className="space-y-5">
+            <fieldset className={sectionCard}>
+              <legend className={sectionLegend}>Profile details</legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Name" required maxLength={120} value={draft.name}
                   onChange={(name) => setDraft({ ...draft, name })} />
@@ -172,22 +178,23 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                 <textarea className={inputStyle} rows={3} maxLength={2000} value={draft.summary ?? ""}
                   onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
               </label>
-              <fieldset disabled={piiRedactionEnabled} className="space-y-3 rounded-lg border border-stone-700 p-4 disabled:opacity-60">
-                <legend className="px-1 font-semibold">Public contact details</legend>
-                {piiRedactionEnabled && <p className="text-sm text-amber-200">
+            </fieldset>
+            <fieldset disabled={piiRedactionEnabled} className={`${sectionCard} disabled:opacity-60`}>
+              <legend className={sectionLegend}>Public contact details</legend>
+              {piiRedactionEnabled && <p className="text-sm text-amber-200">
                   Contact details are unavailable because PII redaction was enabled when this résumé was prepared.
-                </p>}
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="Public email" maxLength={254} type="email" value={contact.email}
-                    onChange={(email) => setContact({ ...contact, email })} />
-                  <Field label="Public phone" maxLength={32} value={contact.phone}
-                    onChange={(phone) => setContact({ ...contact, phone })} />
-                </div>
-                <Field label="Public contact URL (HTTPS)" maxLength={2048} type="url" value={contact.url}
-                  onChange={(url) => setContact({ ...contact, url })} />
-              </fieldset>
-              <fieldset className="space-y-3">
-                <legend className="font-semibold">Experience</legend>
+              </p>}
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field label="Public email" maxLength={254} type="email" value={contact.email}
+                  onChange={(email) => setContact({ ...contact, email })} />
+                <Field label="Public phone" maxLength={32} value={contact.phone}
+                  onChange={(phone) => setContact({ ...contact, phone })} />
+              </div>
+              <Field label="Public contact URL (HTTPS)" maxLength={2048} type="url" value={contact.url}
+                onChange={(url) => setContact({ ...contact, url })} />
+            </fieldset>
+            <fieldset className={sectionCard}>
+              <legend className={sectionLegend}>Experience</legend>
                 {draft.experience.map((item, index) => {
                   const details: ExperienceDetail[] = item.details ?? (item.summary ? [{ kind: "paragraph", text: item.summary }] : []);
                   function updateDetails(next: ExperienceDetail[]) {
@@ -195,19 +202,19 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                       i === index ? { ...entry, summary: undefined, details: next } : entry));
                   }
                   return (
-                    <fieldset key={index} className="space-y-2 rounded-lg border border-[#665744] bg-[#29231d] p-3">
-                      <legend className="px-1 text-sm">Role {index + 1}</legend>
+                    <fieldset key={index} className={nestedCard}>
+                      <legend className="px-2 text-sm font-medium text-[#ffe6a1]">Role {index + 1}</legend>
                       {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                         onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
                           index === i ? { ...entry, [key]: value } : entry))} />)}
                       <fieldset className="space-y-3">
-                        <legend className="text-sm font-semibold">Experience details</legend>
+                        <legend className="px-1 text-sm font-semibold text-[#ffe6a1]">Experience details</legend>
                         {details.map((detail, detailIndex) => {
                           function updateDetail(next: ExperienceDetail) {
                             updateDetails(details.map((current, i) => i === detailIndex ? next : current));
                           }
                           return (
-                            <div key={detailIndex} className="space-y-2 rounded-lg border border-[#80694d] bg-[#3e3329] p-3">
+                            <div key={detailIndex} className={detailCard}>
                               <label className="block space-y-1 text-sm">
                                 <span>Format</span>
                                 <select className={inputStyle} value={detail.kind} onChange={(event) => {
@@ -240,11 +247,11 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                 <button type="button" className={secondary} disabled={draft.experience.length >= 30}
                   onClick={() => updateList("experience", [...draft.experience, { role: "" }])}>Add role</button>
               </fieldset>
-              <fieldset className="space-y-3">
-                <legend className="font-semibold">Education &amp; credentials</legend>
+            <fieldset className={sectionCard}>
+              <legend className={sectionLegend}>Education &amp; credentials</legend>
                 {(draft.education ?? []).map((item, index) => (
-                  <fieldset key={index} className="space-y-2 rounded-lg border border-[#665744] bg-[#29231d] p-3">
-                    <legend className="px-1 text-sm">Education or credential {index + 1}</legend>
+                  <fieldset key={index} className={nestedCard}>
+                    <legend className="px-2 text-sm font-medium text-[#ffe6a1]">Education or credential {index + 1}</legend>
                     {educationFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                       onChange={(value) => updateList("education", (draft.education ?? []).map((entry, i) =>
                         index === i ? { ...entry, [key]: value } : entry))} />)}
@@ -261,11 +268,11 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                 <button type="button" className={secondary} disabled={(draft.education ?? []).length >= 30}
                   onClick={() => updateList("education", [...(draft.education ?? []), { qualification: "" }])}>Add education or credential</button>
               </fieldset>
-              <fieldset className="space-y-3">
-                <legend className="font-semibold">Projects</legend>
+            <fieldset className={sectionCard}>
+              <legend className={sectionLegend}>Projects</legend>
                 {draft.projects.map((item, index) => (
-                  <fieldset key={index} className="space-y-2 rounded-lg border border-stone-700 p-3">
-                    <legend className="px-1 text-sm">Project {index + 1}</legend>
+                  <fieldset key={index} className={nestedCard}>
+                    <legend className="px-2 text-sm font-medium text-[#ffe6a1]">Project {index + 1}</legend>
                     {projectFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                       type={key === "url" ? "url" : "text"}
                       onChange={(value) => updateList("projects", draft.projects.map((entry, i) =>
@@ -277,11 +284,14 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                 <button type="button" className={secondary} disabled={draft.projects.length >= 30}
                   onClick={() => updateList("projects", [...draft.projects, { name: "" }])}>Add project</button>
               </fieldset>
+            <fieldset className={sectionCard}>
+              <legend className={sectionLegend}>Skills</legend>
               <label className="block space-y-1 text-sm">
                 <span>Skills (one per line)</span>
                 <textarea className={inputStyle} rows={4} maxLength={6480} value={skills}
                   onChange={(event) => setSkills(event.target.value)} />
               </label>
+            </fieldset>
           {preparedReview && !saved && <p className="text-sm text-amber-200">Review the draft here. The live résumé and profile stay unchanged until you save.</p>}
             </fieldset>
         </>
