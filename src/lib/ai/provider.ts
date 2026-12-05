@@ -1,4 +1,5 @@
 import { admitProviderRequest, recordProviderCooldown, type ProviderKind } from "./usage-limits";
+import { recordUsageEvent } from "../analytics/metering";
 
 export type ProviderId = "google" | "openai" | "anthropic";
 export type { ProviderKind };
@@ -42,7 +43,18 @@ export function guardedProviderFetch(providerOrKind: ProviderId | ProviderKind, 
     }
     const signal = init?.signal ?? request?.signal;
     await admitProviderRequest(provider, kind, model, signal ?? undefined);
-    const response = await fetch(input, { ...init, redirect: "error" });
+    let response: Response;
+    try {
+      response = await fetch(input, { ...init, redirect: "error" });
+    } catch (error) {
+      await recordUsageEvent({ eventType: kind === "chat" ? "chat_request" : "embedding_request",
+        provider, model, outcome: "failure" });
+      throw error;
+    }
+    if (!response.ok) {
+      await recordUsageEvent({ eventType: response.status === 429 ? "rate_limit" : kind === "chat" ? "chat_request" : "embedding_request",
+        provider, model, outcome: "failure" });
+    }
     if (response.status === 429) {
       let seconds = Number(response.headers.get("retry-after")) || 60;
       if (provider === "google") {
