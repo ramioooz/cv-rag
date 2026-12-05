@@ -337,7 +337,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
         <h2 id="profile-step-title" className="sr-only">Review profile</h2>
         {publishedMessage && isFirstUploadFlow && <p role="status" className="text-emerald-300">The résumé and portfolio profile are published.</p>}
         {preview && isFirstUploadFlow && profileVisited ? (
-          <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} publicPdfApproved={false}
+          <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} publicPdfApproved={true}
             preparedPiiRedactionEnabled={preview.piiRedactionEnabled}
             transitionPending={pending === "review"} onBackToTesting={() => void review("back_to_testing")}
             onComplete={() => {
