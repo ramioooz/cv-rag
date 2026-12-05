@@ -20,7 +20,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
 it.each<[RateLimitedOperation, number, number]>([
   ["publicChat", 10, 60], ["adminSignIn", 10, 300], ["adminTestChat", 10, 60],
-  ["profileDraft", 3, 600], ["pdfPrepare", 20, 600], ["portraitUpload", 30, 600],
+  ["profileDraft", 10, 600], ["pdfPrepare", 20, 600], ["portraitUpload", 30, 600],
   ["resumePublish", 3, 600], ["profilePublish", 60, 60], ["portraitRead", 300, 60],
   ["portraitPreview", 300, 60], ["resumeDownload", 60, 60], ["consentRead", 60, 60],
   ["consentUpdate", 60, 60], ["maintenance", 10, 60],
