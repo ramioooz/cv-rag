@@ -48,7 +48,7 @@ it("renders education records and the nested experience card color hierarchy", (
   expect(html).toContain("BA Media Production");
   expect(html).toContain("bg-[#211e19]");
   expect(html).toContain("bg-[#352b1e]");
-  expect(html.match(/border-\[#806b47\] bg-\[#2b251d\]/g)).toHaveLength(2);
+  expect(html.match(/border-\[#625847\] bg-\[#26231b\]/g)).toHaveLength(2);
   expect(html).not.toContain("bg-[#493b28]");
 });
 
