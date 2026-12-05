@@ -15,9 +15,23 @@ function isContactSegment(segment: string) {
   return digits.length >= 8 && digits.length <= 15;
 }
 
+function joinWrappedEmailLines(value: string) {
+  const lines = value.split(/\r?\n/u);
+  for (let index = 0; index < lines.length - 1; index += 1) {
+    const current = lines[index].trim();
+    const next = lines[index + 1].trim();
+    if (emailPattern.test(current) && /^[\p{L}\d]$/u.test(next)) {
+      lines[index] = current + next;
+      lines.splice(index + 1, 1);
+    }
+  }
+  return lines.join("\n");
+}
+
 function safeLocation(candidate: string | undefined) {
   const location = candidate?.trim().replace(/^[,;:\s]+|[,;:\s]+$/gu, "");
-  return location && location.length <= 120 && !residentialAddressPattern.test(location) ? location : undefined;
+  return location && location.length >= 2 && location.length <= 120
+    && !residentialAddressPattern.test(location) ? location : undefined;
 }
 
 function normalizeSectionHeading(line: string) {
@@ -49,7 +63,8 @@ function contactSections(content: string, includeHeader: boolean) {
 
 /** Extract contact details from the résumé header and CONTACT section. */
 export function extractResumeContact(contents: readonly string[]): NonNullable<PortfolioProfile["contact"]> {
-  const source = contents.map((content, index) => contactSections(content, index === 0)).filter(Boolean).join("\n");
+  const source = contents.map((content, index) => joinWrappedEmailLines(contactSections(content, index === 0)))
+    .filter(Boolean).join("\n");
   const email = source.match(emailPattern)?.[0];
   const phoneMatch = source.match(phonePattern)?.[0];
   const phoneDigits = phoneMatch?.replace(/\D/g, "") ?? "";
