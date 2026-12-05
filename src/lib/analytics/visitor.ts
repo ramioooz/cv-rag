@@ -37,3 +37,7 @@ export function newVisitIdentity(visitorCookie?: string, sessionCookie?: string,
     sessionCookie: sign("session", sessionId, now),
   };
 }
+
+export function verifiedVisitorId(cookie: string | undefined, now = Date.now()) {
+  return verify("visitor", cookie, now, visitorLifetimeMs);
+}

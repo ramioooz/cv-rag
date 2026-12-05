@@ -184,8 +184,37 @@ The analytics event table stores pseudonymous visitor and session identifiers,
 an event category, an allowlisted page category, and optional provider outcome
 and token counts. It does not store raw IP addresses, full user-agent strings,
 visitor questions, or response content. Only the service role may read or write
-it. This migration creates storage and retention only; later tasks will add
-collection and the administrator dashboard.
+it. The first migration created storage and retention; subsequent changes add
+visit and provider usage collection. The administrator dashboard is a later task.
+
+## Usage estimates
+
+Provider calls now write one event per reported successful request, upstream
+transport failure, or denied budget request. A reused answer writes a separate
+`cache_hit` event. Rejected requests and cache hits have an estimated cost of
+zero because no generation request was sent. Failed dispatched requests, missing
+token counts, and unpriced models keep their cost as `NULL` (unknown). Public
+events without a visitor's analytics permission remain unattributed; include
+that group when reconciling per-visitor and aggregate totals. No prompts,
+answers, or raw IP addresses are written to the analytics table.
+
+Costs use versioned **paid standard** prices effective when the event was
+recorded. They are estimates, not invoices: free allowances, caching discounts,
+regional or batch rates, provider rounding, and billing changes may differ.
+The current `2026-12-05` price version uses these USD rates per million tokens:
+
+| Model | Input | Output | Source |
+| --- | ---: | ---: | --- |
+| Gemini 3.1 Flash Lite | $0.25 | $1.50 | [Google pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+| Gemini Embedding 001 | $0.15 | — | [Google pricing](https://ai.google.dev/gemini-api/docs/pricing) |
+| GPT-6 Luna | $0.10 | $0.50 | [Model pricing](https://developers.openai.com/api/docs/models/gpt-6-luna) |
+| text-embedding-3-small | $0.02 | — | [Model pricing](https://developers.openai.com/api/docs/models/text-embedding-3-small) |
+| text-embedding-3-large | $0.13 | — | [Model pricing](https://developers.openai.com/api/docs/models/text-embedding-3-large) |
+| Claude Haiku 5.5 | $0.10 | $0.50 | [Anthropic pricing](https://www.anthropic.com/claude-haiku-5-5) |
+
+For Claude Haiku 5.5 prompts over 100,000 input tokens, the estimate uses
+$0.50 input and $2.50 output. Add a later price version when rates change;
+stored events retain their original estimate and version.
 
 To enable the workflow in a fork, enable GitHub Actions in the fork and add
 these repository secrets under Settings → Secrets and variables → Actions:

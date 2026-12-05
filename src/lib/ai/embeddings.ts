@@ -13,7 +13,7 @@ export async function embedQuery(value: string, abortSignal?: AbortSignal, selec
     providerOptions: embeddingProviderOptions(configuration, "RETRIEVAL_QUERY"),
     maxRetries: 0,
   });
-  await recordProviderUsage(configuration.provider, configuration.model, usage.tokens);
+  await recordProviderUsage(configuration.provider, configuration.model, usage.tokens ?? null);
   return validateEmbedding(embedding, configuration);
 }
 
@@ -28,7 +28,7 @@ export async function embedResumeChunks(values: string[], abortSignal?: AbortSig
     providerOptions: embeddingProviderOptions(configuration, "RETRIEVAL_DOCUMENT"),
     maxRetries: 0,
   });
-  await recordProviderUsage(configuration.provider, configuration.model, usage.tokens);
+  await recordProviderUsage(configuration.provider, configuration.model, usage.tokens ?? null);
   if (embeddings.length !== values.length) throw new Error("Embedding provider returned an unexpected number of vectors");
   return embeddings.map(vector => validateEmbedding(vector, configuration));
 }
