@@ -11,6 +11,7 @@ const footerAction = "inline-flex min-h-10 items-center justify-center text-base
 const sectionCard = "space-y-4 sm:space-y-5 rounded-lg border border-[#504737] bg-[#211e19] px-4 pb-4 sm:px-5 sm:pb-5";
 const sectionLegend = "px-0 text-lg font-semibold text-[#ffe6a1]";
 const nestedCard = "space-y-2 rounded-lg border border-[#9a7a43] bg-[#352b1e] p-3";
+const experienceCard = "space-y-2 rounded-lg border border-[#806b47] bg-[#2b251d] p-3";
 
 const experienceFields = [
   { key: "role", label: "Role", maxLength: 160, required: true },
@@ -203,12 +204,12 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                       i === index ? { ...entry, summary: undefined, details: next } : entry));
                   }
                   return (
-                    <fieldset key={index} className={nestedCard}>
+                    <fieldset key={index} className={experienceCard}>
                       <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Role {index + 1}</legend>
                       {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                         onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
                           index === i ? { ...entry, [key]: value } : entry))} />)}
-                      <fieldset className={nestedCard}>
+                      <fieldset className={experienceCard}>
                         <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Experience details</legend>
                         <label className="block space-y-1 text-sm sm:max-w-xs">
                           <span>Format</span>
