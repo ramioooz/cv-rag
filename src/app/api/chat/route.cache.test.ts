@@ -50,6 +50,8 @@ function mockServices(initialAnswer: string | null, finishReason = "STOP") {
       case "touch_semantic_answer":
       case "record_provider_usage":
         return Response.json(true);
+      case "portfolio_analytics_events":
+        return new Response(null, { status: 201 });
       case "admit_provider_request":
         return Response.json({allowed:true});
       case "gemini-embedding-001:embedContent":
@@ -101,6 +103,11 @@ it("reuses a completed answer for equivalent first-turn wording with one embeddi
   expect(callsTo("admit_provider_request")).toHaveLength(3);
   expect(callsTo("/store_semantic_answer")).toHaveLength(1);
   expect(callsTo("/touch_semantic_answer")).toHaveLength(1);
+  const events = callsTo("/portfolio_analytics_events").map(([, options]) => JSON.parse(String(options?.body)));
+  expect(events).toEqual(expect.arrayContaining([
+    expect.objectContaining({ source: "public", event_type: "chat_request", outcome: "cache_hit", estimated_cost_usd: 0 }),
+    expect.objectContaining({ source: "public", event_type: "chat_request", outcome: "success", input_tokens: null, estimated_cost_usd: null }),
+  ]));
   const lookups = callsTo("/lookup_semantic_answer");
   expect(lookups).toHaveLength(2);
   const payload = JSON.parse(String(lookups[1][1]?.body));

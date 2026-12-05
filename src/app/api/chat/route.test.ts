@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "./route";
+import { newVisitIdentity } from "../../../lib/analytics/visitor";
+import { recordUsageEvent } from "../../../lib/analytics/metering";
 
 const { retrieve, answer } = vi.hoisted(() => ({ retrieve: vi.fn(), answer: vi.fn() }));
 vi.mock("../../../lib/chat/retrieval", () => ({ retrieveResumeContext: retrieve }));
@@ -94,4 +96,22 @@ it("requires admission when public chat is enabled in production", async () => {
   send.mockResolvedValue(Response.json(false));
   expect((await POST(request())).status).toBe(429);
   expect(retrieve).not.toHaveBeenCalled();
+});
+
+it("attributes public provider work to a valid visitor cookie", async () => {
+  const identity = newVisitIdentity();
+  send.mockImplementation(async (url: URL) => new URL(url).pathname.endsWith("check_rate_limit")
+    ? Response.json(true) : new Response(null, { status: 201 }));
+  retrieve.mockImplementation(async () => {
+    await recordUsageEvent({ eventType: "embedding_request", provider: "google", model: "gemini-embedding-001",
+      outcome: "success", inputTokens: 100, outputTokens: 0 });
+    return { chunks: [], embedding: [], threshold: 0.65, limit: 5 };
+  });
+  const response = await POST(new Request("https://portfolio.test/api/chat", {
+    method: "POST", body: valid,
+    headers: { "x-portfolio-client-ip": ip, cookie: `portfolio_visitor=${identity.visitorCookie}` },
+  }));
+  expect(response.status).toBe(200);
+  const analytics = send.mock.calls.find(([url]) => new URL(url).pathname.endsWith("portfolio_analytics_events"));
+  expect(JSON.parse(String(analytics?.[1]?.body))).toMatchObject({ source: "public", visitor_id: identity.visitorId });
 });

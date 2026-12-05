@@ -1,4 +1,5 @@
 import { supabaseRequest } from "../supabase/server";
+import { recordUsageEvent } from "../analytics/metering";
 import type { ProviderId } from "./provider";
 
 export type ProviderKind = "chat" | "embedding";
@@ -39,6 +40,7 @@ export async function admitProviderRequest(
   if (value.allowed === true) return;
   if (value.allowed === false && "retryAfter" in value && typeof value.retryAfter === "number"
       && Number.isSafeInteger(value.retryAfter) && value.retryAfter > 0 && value.retryAfter <= 90_000) {
+    await recordUsageEvent({ eventType: "rate_limit", provider, model, outcome: "denied" });
     throw new ProviderQuotaError(value.retryAfter);
   }
   throw new ProviderUnavailableError();
@@ -59,18 +61,24 @@ export async function recordProviderCooldown(providerOrModel: ProviderId | strin
   if (!response.ok || await response.json() !== true) throw new ProviderUnavailableError();
 }
 
-export function recordProviderUsage(provider: ProviderId, model: string, input: number, output?: number): Promise<void>;
+export function recordProviderUsage(provider: ProviderId, model: string, input: number | null, output?: number | null): Promise<void>;
 export function recordProviderUsage(model: string, input: number, output?: number): Promise<void>;
-export async function recordProviderUsage(providerOrModel: ProviderId | string, modelOrInput: string | number, inputOrOutput = 0, output = 0) {
+export async function recordProviderUsage(providerOrModel: ProviderId | string, modelOrInput: string | number, inputOrOutput: number | null = 0, output: number | null = 0) {
   const legacy = typeof modelOrInput === "number";
   const provider: ProviderId = legacy ? "google" : providerOrModel as ProviderId;
   const model = legacy ? providerOrModel : modelOrInput as string;
   const input = legacy ? modelOrInput : inputOrOutput;
   const outputTokens = legacy ? inputOrOutput : output;
-  if (![input, outputTokens].every(value => Number.isSafeInteger(value) && value >= 0)) return;
+  if (![input, outputTokens].every(value => value === null || Number.isSafeInteger(value) && value >= 0)) return;
   try {
-    await postProviderUsage(provider, model, input, outputTokens, legacy);
+    await postProviderUsage(provider, model, input ?? 0, outputTokens ?? 0, legacy);
   } catch { /* Usage reporting must not discard an already validated response. */ }
+  await recordUsageEvent({ eventType: usageEventType(model), provider, model, outcome: "success",
+    inputTokens: input, outputTokens });
+}
+
+function usageEventType(model: string): "chat_request" | "embedding_request" {
+  return model.startsWith("gemini-embedding-") || model.startsWith("text-embedding-") ? "embedding_request" : "chat_request";
 }
 
 async function postProviderUsage(provider: ProviderId, model: string, input: number, output: number, legacy: boolean) {
@@ -81,14 +89,17 @@ async function postProviderUsage(provider: ProviderId, model: string, input: num
   });
 }
 
-export async function recordProviderUsageStrict(provider: ProviderId, model: string, input: number, output = 0): Promise<void> {
-  if (![input, output].every(value => Number.isSafeInteger(value) && value >= 0)) {
+export async function recordProviderUsageStrict(provider: ProviderId, model: string, input: number | null, output: number | null = 0): Promise<void> {
+  if (![input, output].every(value => value === null || Number.isSafeInteger(value) && value >= 0)) {
     throw new ProviderUnavailableError("Could not record provider usage.");
   }
   try {
-    const response = await postProviderUsage(provider, model, input, output, false);
+    const response = await postProviderUsage(provider, model, input ?? 0, output ?? 0, false);
     if (!response.ok || await response.json() !== true) throw new Error("Usage record was not confirmed.");
   } catch {
     throw new ProviderUnavailableError("Could not record provider usage.");
+  } finally {
+    await recordUsageEvent({ eventType: usageEventType(model), provider, model, outcome: "success",
+      inputTokens: input, outputTokens: output });
   }
 }

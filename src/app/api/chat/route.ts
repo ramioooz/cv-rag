@@ -3,6 +3,7 @@ import { ChatRequestError, parseChatRequest } from "../../../lib/chat/request";
 import { retrieveResumeContext } from "../../../lib/chat/retrieval";
 import { semanticAnswerCache } from "../../../lib/chat/semantic-cache";
 import { enforceRateLimit } from "../../../lib/security/rate-limit";
+import { recordUsageEvent, withPublicUsageContext } from "../../../lib/analytics/metering";
 
 export const maxDuration = 30;
 
@@ -15,18 +16,23 @@ export async function POST(request: Request) {
     return reject("Public chat is not available yet.", 503);
   }
 
-  const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
-  try {
-    const { messages, question } = await parseChatRequest(request);
-    const limited = await enforceRateLimit(request, "publicChat", signal);
-    if (limited) return limited;
+  return withPublicUsageContext(request.headers.get("cookie"), async () => {
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
+    try {
+      const { messages, question } = await parseChatRequest(request);
+      const limited = await enforceRateLimit(request, "publicChat", signal);
+      if (limited) {
+        if (limited.status === 429) await recordUsageEvent({ eventType: "rate_limit", outcome: "denied" });
+        return limited;
+      }
 
-    const history = messages.slice(0, -1);
-    const context = await retrieveResumeContext(question, { signal, history });
-    const cache = semanticAnswerCache(question, history.length, context, signal);
-    return streamResumeAnswer(question, history, context.chunks, signal, cache);
-  } catch (error) {
-    if (error instanceof ChatRequestError) return reject(error.message, error.status);
-    return reject("Chat is temporarily unavailable. Try again.", 503);
-  }
+      const history = messages.slice(0, -1);
+      const context = await retrieveResumeContext(question, { signal, history });
+      const cache = semanticAnswerCache(question, history.length, context, signal);
+      return streamResumeAnswer(question, history, context.chunks, signal, cache);
+    } catch (error) {
+      if (error instanceof ChatRequestError) return reject(error.message, error.status);
+      return reject("Chat is temporarily unavailable. Try again.", 503);
+    }
+  });
 }

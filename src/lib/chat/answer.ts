@@ -3,6 +3,7 @@ import { createUIMessageStream, createUIMessageStreamResponse, Output, streamTex
 import { getChatModel } from "../ai/provider-registry";
 import { resolveActiveChatModel } from "../ai/provider-settings";
 import { recordProviderUsage } from "../ai/usage-limits";
+import { recordUsageEvent } from "../analytics/metering";
 import { redactResumeText } from "../resume/redaction";
 import { hasInstructionOverride } from "../security/untrusted-text";
 import { boundedHistory, type ChatHistory } from "./query";
@@ -46,7 +47,7 @@ export async function generateResumeResponse(
     if (part.type === "text-delta") { text += part.text; if (text.length > 16_384) throw new Error(answerError); }
   }
   const usage = await generation.totalUsage;
-  if (!signal?.aborted) await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? 0, usage.outputTokens ?? 0);
+  if (!signal?.aborted) await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? null, usage.outputTokens ?? null);
   let value: unknown;
   try { value = JSON.parse(text); } catch { value = undefined; }
   const response = validateResumeResponse(value, resume, [...conversation.filter(item => item.role === "user").map(item => item.content), question]);
@@ -63,7 +64,9 @@ export function streamResumeAnswer(question: string, history: ChatHistory, chunk
     onError: () => answerError,
     async execute({ writer }) {
       writer.write({ type: "start" });
-      const response = await cache?.lookup() ?? await generateResumeResponse(question, history, chunks, signal, cache?.store);
+      const cached = await cache?.lookup();
+      if (cached) await recordUsageEvent({ eventType: "chat_request", outcome: "cache_hit" });
+      const response = cached ?? await generateResumeResponse(question, history, chunks, signal, cache?.store);
       writer.write({ type: "text-start", id: "answer" });
       writer.write({ type: "text-delta", id: "answer", delta: response.answer });
       writer.write({ type: "text-end", id: "answer" });

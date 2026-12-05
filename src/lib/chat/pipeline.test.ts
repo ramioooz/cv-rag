@@ -16,7 +16,8 @@ it("denies exhausted or malformed shared admission before any provider dispatch"
   for (const body of [{ allowed: false, retryAfter: 60 }, { allowed: "yes" }]) {
     send.mockReset().mockResolvedValue(Response.json(body));
     await expect(request("https://generativelanguage.googleapis.com/v1beta/models/test-model:generateContent", { method: "POST" })).rejects.toThrow();
-    expect(send.mock.calls.map(([url]) => new URL(String(url)).hostname)).toEqual(["database.test"]);
+    expect(send.mock.calls.every(([url]) => new URL(String(url)).hostname === "database.test")).toBe(true);
+    expect(send.mock.calls.filter(([url]) => new URL(String(url)).pathname.endsWith("admit_provider_request"))).toHaveLength(1);
   }
 });
 

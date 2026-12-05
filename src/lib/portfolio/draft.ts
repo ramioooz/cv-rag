@@ -89,7 +89,7 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
       providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions },
     } : {}),
   });
-  await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? 0, usage.outputTokens ?? 0);
+  await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? null, usage.outputTokens ?? null);
   if (!isPortfolioDraft(output)) throw new Error("Invalid portfolio draft.");
   return output;
 }
