@@ -1,0 +1,41 @@
+\set ON_ERROR_STOP on
+begin;
+do $$
+declare old_id bigint; fresh_id bigint; removed bigint;
+begin
+    if has_table_privilege('anon', 'public.portfolio_analytics_events', 'SELECT')
+       or has_table_privilege('authenticated', 'public.portfolio_analytics_events', 'SELECT')
+       or not has_table_privilege('service_role', 'public.portfolio_analytics_events', 'SELECT')
+       or has_function_privilege('anon', 'public.prune_portfolio_analytics(integer)', 'EXECUTE') then
+        raise exception 'Analytics access must be service-role-only';
+    end if;
+
+    insert into public.portfolio_analytics_events
+        (occurred_at, visitor_id, session_id, source, event_type, page_key)
+    values (statement_timestamp() - interval '91 days', gen_random_uuid(), gen_random_uuid(), 'public', 'page_view', 'home')
+    returning id into old_id;
+    insert into public.portfolio_analytics_events
+        (visitor_id, session_id, source, event_type, page_key)
+    values (gen_random_uuid(), gen_random_uuid(), 'public', 'page_view', 'contact')
+    returning id into fresh_id;
+
+    removed := public.prune_portfolio_analytics(90);
+    if removed <> 1 or exists (select 1 from public.portfolio_analytics_events where id = old_id)
+       or not exists (select 1 from public.portfolio_analytics_events where id = fresh_id) then
+        raise exception 'Analytics retention deleted the wrong rows';
+    end if;
+
+    begin
+        insert into public.portfolio_analytics_events (source, event_type, page_key)
+        values ('public', 'page_view', 'home');
+        raise exception 'Missing anonymous visitor identity was accepted';
+    exception when check_violation then null;
+    end;
+    begin
+        perform public.prune_portfolio_analytics(0);
+        raise exception 'Invalid retention was accepted';
+    exception when invalid_parameter_value then null;
+    end;
+end;
+$$;
+rollback;

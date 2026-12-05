@@ -22,6 +22,7 @@ beforeEach(() => {
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_test");
   vi.stubEnv("KEEP_ALIVE_SECRET", "maintenance-test-secret");
   vi.stubEnv("RATE_LIMIT_RETENTION_DAYS", "");
+  vi.stubEnv("ANALYTICS_RETENTION_DAYS", "");
   send.mockReset();
   vi.stubGlobal("fetch", (url: URL, options: RequestInit) => url.pathname.endsWith("/check_rate_limit")
     ? Promise.resolve(Response.json(true)) : send(url, options));
@@ -72,14 +73,26 @@ it("protects pruning and preserves the old authenticated maintenance entry point
   expect((await legacyPrune(maintenanceRequest("wrong"))).status).toBe(401);
   expect(send).not.toHaveBeenCalled();
   send.mockImplementation(async (url, options) => {
-    expect(url.pathname).toBe("/rest/v1/rpc/prune_rate_limits");
+    expect(["/rest/v1/rpc/prune_rate_limits", "/rest/v1/rpc/prune_portfolio_analytics"])
+      .toContain(url.pathname);
     expect(options.method).toBe("POST");
-    expect(JSON.parse(options.body)).toEqual({ p_retention_days: 7 });
-    return Response.json(3);
+    expect(JSON.parse(options.body)).toEqual({
+      p_retention_days: url.pathname.endsWith("prune_portfolio_analytics") ? 90 : 7,
+    });
+    return Response.json(url.pathname.endsWith("prune_portfolio_analytics") ? 2 : 3);
   });
   for (const handler of [prune, legacyPrune]) {
     const response = await handler(maintenanceRequest());
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ deleted: 3 });
+    expect(await response.json()).toEqual({ deleted: 3, analyticsDeleted: 2 });
   }
+});
+
+it("reports maintenance unavailable when analytics pruning fails", async () => {
+  send.mockResolvedValueOnce(Response.json(3));
+  send.mockResolvedValueOnce(new Response("database details", { status: 503 }));
+  const response = await prune(maintenanceRequest());
+  expect(response.status).toBe(503);
+  expect(await response.json()).toEqual({ error: "Maintenance is unavailable. Try again." });
+  expect(send).toHaveBeenCalledTimes(2);
 });
