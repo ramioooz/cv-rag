@@ -73,27 +73,43 @@ export function extractResumeContact(contents: readonly string[]): NonNullable<P
   const url = withoutEmail.match(urlPattern)?.[0]?.replace(/[),.;]+$/u, "");
   const normalizedUrl = url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
   const locationLines = source.split(/\r?\n/).map((line) => line.trim());
-  const location = locationLines.flatMap((line, index) => {
+  let location: string | undefined;
+  let contactLineHasLocationCandidate = false;
+  for (const line of locationLines) {
     const match = line.match(locationLinePattern);
     if (match) {
+      contactLineHasLocationCandidate = true;
       const candidate = match[1].split(/[|•]/, 1)[0];
       const safe = safeLocation(candidate);
-      return safe ? [safe] : [];
+      if (safe) {
+        location = safe;
+        break;
+      }
+      continue;
     }
 
     const segments = line.split(/[|•]/).map((segment) => segment.trim());
-    let candidate: string | undefined;
-    if (segments.length >= 2 && segments.some(isContactSegment)) {
-      candidate = segments.find((segment) => !isContactSegment(segment));
-    } else if (segments.length === 1 && !isContactSegment(line)
-      && !sectionHeading.test(normalizeSectionHeading(line))) {
-      const nearbyContact = locationLines.slice(Math.max(0, index - 2), index)
-        .concat(locationLines.slice(index + 1, index + 3)).some(isContactSegment);
-      if (nearbyContact) candidate = line;
+    if (segments.length < 2 || !segments.some(isContactSegment)) continue;
+    const candidate = segments.find((segment) => !isContactSegment(segment));
+    if (candidate) {
+      contactLineHasLocationCandidate = true;
+      const safe = safeLocation(candidate);
+      if (safe) {
+        location = safe;
+        break;
+      }
     }
-    const safe = safeLocation(candidate);
-    return safe ? [safe] : [];
-  })[0];
+  }
+  if (!location && !contactLineHasLocationCandidate) {
+    location = locationLines.flatMap((line, index) => {
+      if (isContactSegment(line) || sectionHeading.test(normalizeSectionHeading(line))) return [];
+      const nearbyContact = locationLines.slice(Math.max(0, index - 1), index)
+        .concat(locationLines.slice(index + 1, index + 2)).some(isContactSegment);
+      if (!nearbyContact) return [];
+      const safe = safeLocation(line);
+      return safe ? [safe] : [];
+    })[0];
+  }
   return {
     ...(email && { email }),
     ...(phone && { phone }),

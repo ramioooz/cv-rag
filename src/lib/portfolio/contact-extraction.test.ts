@@ -17,6 +17,12 @@ it("does not expose a street address as the public location", () => {
   ])).toEqual({ email: "maya.reed@example.com" });
 });
 
+it("extracts a standalone city immediately before the contact line", () => {
+  expect(extractResumeContact([
+    "Rami Mohamed\nSenior Software Engineer\nDubai\nrami@example.com",
+  ])).toEqual({ email: "rami@example.com", location: "Dubai" });
+});
+
 it("still extracts explicit contact details from a labeled section", () => {
   expect(extractResumeContact([
     "CONTACT\nmaya.reed@example.com\nhttps://portfolio.example.com/maya\nEDUCATION\nBA Media Production",
