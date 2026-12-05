@@ -48,7 +48,27 @@ it("renders education records and the nested experience card color hierarchy", (
   expect(html).toContain("BA Media Production");
   expect(html).toContain("bg-[#292116]");
   expect(html).toContain("bg-[#352b1e]");
-  expect(html).toContain("bg-[#493b28]");
+  expect(html).not.toContain("bg-[#493b28]");
+});
+
+it("groups all experience details under one shared format control", () => {
+  const html = renderToStaticMarkup(createElement(ProfileEditor, {
+    active: { status: "published", activeResumeId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf", profile: {
+      name: "Maya Reed", experience: [{ role: "Charge Nurse", details: [
+        { kind: "bullet", text: "Coordinates a nursing team." },
+        { kind: "bullet", text: "Leads daily safety huddles." },
+        { kind: "bullet", text: "Reviews handover records." },
+      ] }], projects: [], skills: [],
+    } },
+  }));
+
+  expect(html.match(/<span>Format<\/span>/g)).toHaveLength(1);
+  expect(html).toContain('aria-label="Experience details"');
+  expect(html).toContain("Coordinates a nursing team.");
+  expect(html).toContain("Leads daily safety huddles.");
+  expect(html).toContain("Reviews handover records.");
+  expect(html).not.toContain("Add detail");
+  expect(html).not.toContain("Remove detail");
 });
 
 it("renders each profile area as a titled parent fieldset", () => {
@@ -66,7 +86,7 @@ it("renders each profile area as a titled parent fieldset", () => {
   expect(html).toContain("Skills and languages (one per line)");
   expect(html).toContain("border-[#8a7040] bg-[#292116]");
   expect(html).toContain("border-[#9a7a43] bg-[#352b1e]");
-  expect(html).toContain("border-[#b18d50] bg-[#493b28]");
+  expect(html).not.toContain("border-[#b18d50] bg-[#493b28]");
   expect(html).toContain('class="px-0 text-lg font-semibold text-[#ffe6a1]">Profile details</legend>');
   expect(html).toContain("space-y-4 sm:space-y-5 rounded-lg border border-[#8a7040] bg-[#292116] px-4 pb-4 sm:px-5 sm:pb-5");
 });
