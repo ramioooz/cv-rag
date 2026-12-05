@@ -68,6 +68,13 @@ function isOptionalUrl(value: unknown) {
   return url?.protocol === "https:" && !url.username && !url.password;
 }
 
+function isValidPhone(value: unknown): value is string {
+  if (typeof value !== "string" || value.length > 32
+    || !/^\+?(?:[0-9]{1,3}[ .-]?)?(?:\([0-9]{1,5}\)|[0-9]+)(?:[ .-]?[0-9]+)*$/.test(value)) return false;
+  const digits = value.replace(/\D/g, "");
+  return digits.length >= 7 && digits.length <= 15;
+}
+
 function isExperience(value: unknown) {
   return hasOnlyFields(value, ["role", "organization", "period", "summary", "details"])
     && isPublicText(value.role, 160)
@@ -99,8 +106,7 @@ export function isPortfolioContact(value: unknown) {
   return value === undefined || (hasOnlyFields(value, ["email", "phone", "url"])
     && (value.email === undefined || (typeof value.email === "string" && value.email.length <= 254
       && /^[a-z0-9_+.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value.email)))
-    && (value.phone === undefined || (typeof value.phone === "string" && value.phone.length <= 32
-      && /^\+?[0-9][0-9 ().-]{5,30}[0-9]$/.test(value.phone)))
+    && (value.phone === undefined || isValidPhone(value.phone))
     && isOptionalUrl(value.url));
 }
 
