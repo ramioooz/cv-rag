@@ -33,7 +33,9 @@ it("extracts header contact details after draft generation when redaction is dis
   const output = { name: "Maya Reed", experience: [], education: [{ qualification: "BA Media Production" }], projects: [], skills: [] };
   generate.mockResolvedValue({ output, usage: { inputTokens: 10, outputTokens: 5 } });
   await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000)))
-    .resolves.toEqual({ ...output, contact: { email: "maya.reed@example.com", url: "https://portfolio.example.com/maya" } });
+    .resolves.toEqual({ ...output, contact: {
+      email: "maya.reed@example.com", url: "https://portfolio.example.com/maya", location: "Bristol",
+    } });
 });
 
 it("does not restore résumé contact details when PII redaction is enabled", async () => {
