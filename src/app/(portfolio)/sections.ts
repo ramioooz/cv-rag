@@ -25,6 +25,11 @@ export const sections = [
     description: "Selected projects and links to explore them.",
   },
   {
+    slug: "education",
+    title: "Education & credentials",
+    description: "Education, training, and certificates.",
+  },
+  {
     slug: "skills",
     title: "Skills",
     description: "Tools, technologies, and areas of expertise.",
@@ -42,6 +47,7 @@ export function visibleSections(profile: PortfolioProfile | null | undefined) {
   const hasContent: Record<(typeof sections)[number]["slug"], boolean> = {
     experience: profile.experience.length > 0,
     projects: profile.projects.length > 0,
+    education: Boolean(profile.education?.length),
     skills: profile.skills.length > 0,
     contact: Boolean(profile.contact?.email || profile.contact?.phone || profile.contact?.url),
   };

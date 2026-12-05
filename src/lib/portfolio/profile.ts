@@ -8,12 +8,20 @@ export type ExperienceDetail = {
   text: string;
 };
 
+export type EducationRecord = {
+  qualification: string;
+  institution?: string;
+  period?: string;
+  details?: string;
+};
+
 export type PortfolioProfile = {
   name: string;
   title?: string;
   summary?: string;
   portrait?: string;
   experience: { role: string; organization?: string; period?: string; summary?: string; details?: ExperienceDetail[] }[];
+  education?: EducationRecord[];
   projects: { name: string; description?: string; url?: string }[];
   skills: string[];
   contact?: { email?: string; phone?: string; url?: string };
@@ -79,6 +87,14 @@ function isProject(value: unknown) {
     && isOptionalUrl(value.url);
 }
 
+function isEducation(value: unknown) {
+  return hasOnlyFields(value, ["qualification", "institution", "period", "details"])
+    && isPublicText(value.qualification, 160)
+    && isOptionalText(value.institution, 160)
+    && isOptionalText(value.period, 100)
+    && isOptionalText(value.details, 2000);
+}
+
 export function isPortfolioContact(value: unknown) {
   return value === undefined || (hasOnlyFields(value, ["email", "phone", "url"])
     && (value.email === undefined || (typeof value.email === "string" && value.email.length <= 254
@@ -88,12 +104,13 @@ export function isPortfolioContact(value: unknown) {
     && isOptionalUrl(value.url));
 }
 
-const draftFields = ["name", "title", "summary", "experience", "projects", "skills", "contact"];
+const draftFields = ["name", "title", "summary", "experience", "education", "projects", "skills", "contact"];
 
 function hasValidProfileFields(value: Record<string, unknown>) {
   return isOptionalText(value.title, 160)
     && isOptionalText(value.summary, 2000)
     && Array.isArray(value.experience) && value.experience.length <= 30 && value.experience.every(isExperience)
+    && (value.education === undefined || (Array.isArray(value.education) && value.education.length <= 30 && value.education.every(isEducation)))
     && Array.isArray(value.projects) && value.projects.length <= 30 && value.projects.every(isProject)
     && Array.isArray(value.skills) && value.skills.length <= 80 && value.skills.every((skill) => isPublicText(skill, 80));
 }
