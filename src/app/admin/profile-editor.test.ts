@@ -47,8 +47,7 @@ it("renders education records and the nested experience card color hierarchy", (
   expect(html).toContain("Education &amp; credentials");
   expect(html).toContain("BA Media Production");
   expect(html).toContain("bg-[#211e19]");
-  expect(html).toContain("bg-[#352b1e]");
-  expect(html.match(/border-\[#625847\] bg-\[#26231b\]/g)).toHaveLength(2);
+  expect(html.match(/border-\[#625847\] bg-\[#26231b\]/g)).toHaveLength(3);
   expect(html).not.toContain("bg-[#493b28]");
 });
 
@@ -86,7 +85,7 @@ it("renders each profile area as a titled parent fieldset", () => {
   }
   expect(html).toContain("Skills and languages (one per line)");
   expect(html).toContain("border-[#504737] bg-[#211e19]");
-  expect(html).toContain("border-[#9a7a43] bg-[#352b1e]");
+  expect(html.match(/border-\[#625847\] bg-\[#26231b\]/g)).toHaveLength(4);
   expect(html).not.toContain("border-[#b18d50] bg-[#493b28]");
   expect(html).toContain('class="px-0 text-lg font-semibold text-[#ffe6a1]">Profile details</legend>');
   expect(html).toContain("space-y-4 sm:space-y-5 rounded-lg border border-[#504737] bg-[#211e19] px-4 pb-4 sm:px-5 sm:pb-5");
