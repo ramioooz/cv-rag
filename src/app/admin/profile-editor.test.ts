@@ -60,10 +60,10 @@ it("renders each profile area as a titled parent fieldset", () => {
     } },
   }));
 
-  for (const title of ["Profile details", "Public contact details", "Experience", "Education &amp; credentials", "Projects", "Skills"]) {
+  for (const title of ["Profile details", "Public contact details", "Experience", "Education &amp; credentials", "Projects", "Skills and Languages"]) {
     expect(html).toContain(`>${title}</legend>`);
   }
-  expect(html).toContain("Skills (one per line)");
+  expect(html).toContain("Skills and languages (one per line)");
   expect(html).toContain("border-[#8a7040] bg-[#292116]");
   expect(html).toContain("border-[#9a7a43] bg-[#352b1e]");
   expect(html).toContain("border-[#b18d50] bg-[#493b28]");
