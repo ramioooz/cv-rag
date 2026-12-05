@@ -31,7 +31,7 @@ const cases = [
   { name: "sign-in", path: "/api/admin/sign-in", handler: signIn, max: 10, seconds: 300, body: "password=wrong" },
   { name: "test chat", path: "/api/admin/test-chat", handler: testChat, max: 10, seconds: 60, protected: true,
     body: JSON.stringify({ messages: [{ role: "user", content: "What did you build?" }] }) },
-  { name: "profile draft", path: "/api/admin/profile", handler: profile, max: 3, seconds: 600, protected: true,
+  { name: "profile draft", path: "/api/admin/profile", handler: profile, max: 10, seconds: 600, protected: true,
     body: JSON.stringify({ action: "draft", ingestionId: id }) },
   { name: "profile publication", path: "/api/admin/profile", handler: profile, max: 60, seconds: 60, protected: true,
     body: JSON.stringify({ action: "publish", ingestionId: id, publicPdfApproved: true,
