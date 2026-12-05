@@ -31,6 +31,16 @@ begin
         raise exception 'Missing anonymous visitor identity was accepted';
     exception when check_violation then null;
     end;
+    insert into public.portfolio_analytics_events
+        (source, event_type, provider, model, outcome, input_tokens, output_tokens, price_version, estimated_cost_usd)
+    values ('public', 'chat_request', 'google', 'gemini-3.1-flash-lite', 'success', 100, 20, '2026-12-05', 0.00005500);
+    begin
+        insert into public.portfolio_analytics_events
+            (source, event_type, outcome, estimated_cost_usd)
+        values ('public', 'chat_request', 'success', 0.01);
+        raise exception 'A cost without a price version was accepted';
+    exception when check_violation then null;
+    end;
     begin
         perform public.prune_portfolio_analytics(0);
         raise exception 'Invalid retention was accepted';

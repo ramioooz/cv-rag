@@ -80,6 +80,7 @@ beforeEach(() => {
   vi.stubEnv("RATE_LIMIT_RETENTION_DAYS", "7");
   vi.stubGlobal("fetch", send.mockReset().mockImplementation(async (url: URL) => {
     if (url.pathname.endsWith("check_rate_limit")) return Response.json(false);
+    if (url.pathname.endsWith("portfolio_analytics_events")) return new Response(null, { status: 201 });
     if (url.pathname.endsWith("read_reviewed_resume")) return Response.json({ status: "prepared", contents: ["Reviewed experience"] });
     throw new Error("Work attempted before admission");
   }));
@@ -101,7 +102,8 @@ it.each(cases)("denies $name before costly work", async (spec) => {
   const admissions = send.mock.calls.filter(([url]) => url.pathname.endsWith("check_rate_limit"));
   expect(admissions).toHaveLength(1);
   expect(JSON.parse(admissions[0][1].body)).toMatchObject({ p_max: spec.max, p_window: `${spec.seconds} seconds` });
-  expect(send.mock.calls.filter(([url]) => !url.pathname.endsWith("check_rate_limit"))
+  expect(send.mock.calls.filter(([url]) => !url.pathname.endsWith("check_rate_limit")
+    && !(spec.name === "public chat" && url.pathname.endsWith("portfolio_analytics_events")))
     .map(([url]) => url.pathname.split("/").at(-1))).toEqual(spec.reads ?? []);
 });
 

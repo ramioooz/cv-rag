@@ -77,7 +77,7 @@ export async function POST(request: NextRequest) {
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(15_000),
     });
-    await recordProviderUsageStrict(provider, input.model, result.usage.inputTokens ?? 0, result.usage.outputTokens ?? 0);
+    await recordProviderUsageStrict(provider, input.model, result.usage.inputTokens ?? null, result.usage.outputTokens ?? null);
     try {
       await recordProviderTestSuccess("chat", { provider, model: input.model }, apiKey);
     } catch {
