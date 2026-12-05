@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ExperienceDetail, PortfolioProfile } from "../../../lib/portfolio/profile";
 import { readPortfolio, sections } from "../sections";
@@ -108,6 +109,9 @@ export default async function SectionPage({ params }: Props) {
   const [section, state] = await Promise.all([findSection(params), readPortfolio()]);
   return (
     <>
+      <Link href="/" className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-amber-200 hover:text-amber-100 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200">
+        <span aria-hidden="true">←</span> Back to home
+      </Link>
       <h1 className="text-4xl font-semibold tracking-tight sm:text-5xl">{section.title}</h1>
       <p className="mt-4 max-w-2xl leading-7 text-stone-300">{section.description}</p>
       <div className="mt-8 grid max-w-3xl gap-4">
