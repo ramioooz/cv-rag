@@ -4,8 +4,21 @@ const sectionHeading = /^(?:about(?: me)?|(?:professional |career |work )?summar
 const emailPattern = /[\p{L}\d_%+.-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)+/u;
 const phonePattern = /(?<![\p{L}\d])(?:\+?\d|\(\d)[\d ().-]{6,24}\d(?![\p{L}\d])/u;
 const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'|]+|(?<![\p{L}\d@])(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z]{2,}(?:\/[^\s<>"'|]*)?/giu;
+const urlContactPattern = /(?:https?:\/\/|www\.)[^\s<>"'|]+|(?<![\p{L}\d@])(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z]{2,}/iu;
 const locationLinePattern = /^(?:location|city|based in|address)\s*[:–-]\s*(.+)$/i;
 const residentialAddressPattern = /[\d\0]|\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|lane|ln\.?|drive|dr\.?|boulevard|blvd\.?|suite|apartment|apt\.?|unit|floor|building|p\.?o\.?\s*box|postcode|postal code|zip code)\b/i;
+
+function isContactSegment(segment: string) {
+  if (emailPattern.test(segment) || urlContactPattern.test(segment)) return true;
+  const phone = segment.match(phonePattern)?.[0];
+  const digits = phone?.replace(/\D/g, "") ?? "";
+  return digits.length >= 8 && digits.length <= 15;
+}
+
+function safeLocation(candidate: string | undefined) {
+  const location = candidate?.trim().replace(/^[,;:\s]+|[,;:\s]+$/gu, "");
+  return location && location.length <= 120 && !residentialAddressPattern.test(location) ? location : undefined;
+}
 
 function contactSections(content: string, includeHeader: boolean) {
   const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -37,9 +50,17 @@ export function extractResumeContact(contents: readonly string[]): NonNullable<P
   const normalizedUrl = url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
   const location = source.split(/\r?\n/).map((line) => line.trim()).flatMap((line) => {
     const match = line.match(locationLinePattern);
-    if (!match) return [];
-    const candidate = match[1].split(/[|•]/, 1)[0].trim().replace(/[.,;]+$/u, "");
-    return candidate && candidate.length <= 120 && !residentialAddressPattern.test(candidate) ? [candidate] : [];
+    if (match) {
+      const candidate = match[1].split(/[|•]/, 1)[0];
+      const safe = safeLocation(candidate);
+      return safe ? [safe] : [];
+    }
+
+    const segments = line.split(/[|•]/).map((segment) => segment.trim());
+    if (segments.length < 2 || !segments.some(isContactSegment)) return [];
+    const candidate = segments.find((segment) => !isContactSegment(segment));
+    const safe = safeLocation(candidate);
+    return safe ? [safe] : [];
   })[0];
   return {
     ...(email && { email }),
