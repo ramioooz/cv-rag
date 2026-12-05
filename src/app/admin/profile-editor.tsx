@@ -192,6 +192,8 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
               </div>
               <Field label="Public contact URL (HTTPS)" maxLength={2048} type="url" value={contact.url}
                 onChange={(url) => setContact({ ...contact, url })} />
+              <Field label="Public location (city/region)" maxLength={120} value={contact.location}
+                onChange={(location) => setContact({ ...contact, location })} />
             </fieldset>
             <fieldset className={sectionCard}>
               <legend className={sectionLegend}>Experience</legend>

@@ -4,6 +4,8 @@ const sectionHeading = /^(?:about(?: me)?|(?:professional |career |work )?summar
 const emailPattern = /[\p{L}\d_%+.-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)+/u;
 const phonePattern = /(?<![\p{L}\d])(?:\+?\d|\(\d)[\d ().-]{6,24}\d(?![\p{L}\d])/u;
 const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'|]+|(?<![\p{L}\d@])(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z]{2,}(?:\/[^\s<>"'|]*)?/giu;
+const locationLinePattern = /^(?:location|city|based in|address)\s*[:–-]\s*(.+)$/i;
+const residentialAddressPattern = /[\d\0]|\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|lane|ln\.?|drive|dr\.?|boulevard|blvd\.?|suite|apartment|apt\.?|unit|floor|building|p\.?o\.?\s*box|postcode|postal code|zip code)\b/i;
 
 function contactSections(content: string, includeHeader: boolean) {
   const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -33,9 +35,16 @@ export function extractResumeContact(contents: readonly string[]): NonNullable<P
   const withoutEmail = source.replace(emailPattern, " ");
   const url = withoutEmail.match(urlPattern)?.[0]?.replace(/[),.;]+$/u, "");
   const normalizedUrl = url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
+  const location = source.split(/\r?\n/).map((line) => line.trim()).flatMap((line) => {
+    const match = line.match(locationLinePattern);
+    if (!match) return [];
+    const candidate = match[1].split(/[|•]/, 1)[0].trim().replace(/[.,;]+$/u, "");
+    return candidate && candidate.length <= 120 && !residentialAddressPattern.test(candidate) ? [candidate] : [];
+  })[0];
   return {
     ...(email && { email }),
     ...(phone && { phone }),
     ...(normalizedUrl && { url: normalizedUrl }),
+    ...(location && { location }),
   };
 }
