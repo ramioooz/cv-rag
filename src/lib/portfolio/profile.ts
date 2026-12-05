@@ -24,7 +24,7 @@ export type PortfolioProfile = {
   education?: EducationRecord[];
   projects: { name: string; description?: string; url?: string }[];
   skills: string[];
-  contact?: { email?: string; phone?: string; url?: string };
+  contact?: { email?: string; phone?: string; url?: string; location?: string };
 };
 
 export type PortfolioDraft = Omit<PortfolioProfile, "name" | "portrait"> & { name?: string };
@@ -103,11 +103,15 @@ function isEducation(value: unknown) {
 }
 
 export function isPortfolioContact(value: unknown) {
-  return value === undefined || (hasOnlyFields(value, ["email", "phone", "url"])
+  return value === undefined || (hasOnlyFields(value, ["email", "phone", "url", "location"])
     && (value.email === undefined || (typeof value.email === "string" && value.email.length <= 254
       && /^[a-z0-9_+.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value.email)))
     && (value.phone === undefined || isValidPhone(value.phone))
-    && isOptionalUrl(value.url));
+    && isOptionalUrl(value.url)
+    && (value.location === undefined || (typeof value.location === "string" && value.location.length <= 120
+      && !/[\d\0]/u.test(value.location)
+      && !/\b(?:address|street|st\.?|road|rd\.?|avenue|ave\.?|lane|ln\.?|drive|dr\.?|boulevard|blvd\.?|suite|apartment|apt\.?|unit|floor|building|p\.?o\.?\s*box|postcode|postal code|zip code)\b/i.test(value.location)
+      && isPublicText(value.location, 120))));
 }
 
 const draftFields = ["name", "title", "summary", "experience", "education", "projects", "skills", "contact"];
@@ -171,7 +175,7 @@ export async function setActivePortfolioContactSettings(
   visible: boolean,
 ): Promise<"saved" | "stale"> {
   if (!isPortfolioContact(contact) || contact === undefined) {
-    throw new PortfolioSettingsError("Enter valid email, phone, and HTTPS contact URL values.", 400);
+    throw new PortfolioSettingsError("Enter valid public contact details, including a city or region rather than a street address.", 400);
   }
   const response = await profileRequest("set_active_portfolio_contact_settings", {
     p_ingestion_id: ingestionId,

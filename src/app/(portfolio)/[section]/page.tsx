@@ -89,12 +89,13 @@ function SectionContent({ section, profile }: { section: Section; profile: Portf
       );
       break;
     case "contact": {
-      const { email, phone, url } = profile.contact ?? {};
-      content = (email || phone || url) && (
+      const { email, phone, url, location } = profile.contact ?? {};
+      content = (email || phone || url || location) && (
         <ul className={card + " space-y-3"}>
           {email && <li><a className={publicLink} href={"mailto:" + email}>{email}</a></li>}
           {phone && <li><a className={publicLink} href={"tel:" + phone.replace(/[^+\d]/g, "")}>{phone}</a></li>}
           {url && <li><a className={publicLink} href={url}>Visit website</a></li>}
+          {location && <li>{location}</li>}
         </ul>
       );
       break;
