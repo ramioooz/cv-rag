@@ -46,8 +46,29 @@ it("renders education records and the nested experience card color hierarchy", (
   }));
   expect(html).toContain("Education &amp; credentials");
   expect(html).toContain("BA Media Production");
-  expect(html).toContain("bg-[#29231d]");
-  expect(html).toContain("bg-[#3e3329]");
+  expect(html).toContain("bg-[#292116]");
+  expect(html).toContain("bg-[#352b1e]");
+  expect(html).toContain("bg-[#493b28]");
+});
+
+it("renders each profile area as a titled parent fieldset", () => {
+  const html = renderToStaticMarkup(createElement(ProfileEditor, {
+    active: { status: "published", activeResumeId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf", profile: {
+      name: "Maya Reed", experience: [{ role: "Producer", details: [{ kind: "bullet", text: "Led production" }] }],
+      education: [{ qualification: "BA Media Production" }], projects: [{ name: "Short film" }], skills: ["Editing"],
+      contact: { email: "maya@example.com" },
+    } },
+  }));
+
+  for (const title of ["Profile details", "Public contact details", "Experience", "Education &amp; credentials", "Projects", "Skills"]) {
+    expect(html).toContain(`>${title}</legend>`);
+  }
+  expect(html).toContain("Skills (one per line)");
+  expect(html).toContain("border-[#8a7040] bg-[#292116]");
+  expect(html).toContain("border-[#9a7a43] bg-[#352b1e]");
+  expect(html).toContain("border-[#b18d50] bg-[#493b28]");
+  expect(html).toContain('class="px-0 text-lg font-semibold text-[#ffe6a1]">Profile details</legend>');
+  expect(html).toContain("space-y-4 sm:space-y-5 rounded-lg border border-[#8a7040] bg-[#292116] px-4 pb-4 sm:px-5 sm:pb-5");
 });
 
 it("keeps the CV access controls outside the profile editor", () => {
