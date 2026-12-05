@@ -20,25 +20,34 @@ function safeLocation(candidate: string | undefined) {
   return location && location.length <= 120 && !residentialAddressPattern.test(location) ? location : undefined;
 }
 
+function normalizeSectionHeading(line: string) {
+  const words = line.trim().split(/\s{2,}/u);
+  if (words.every((word) => /^(?:[A-Z]\s+){1,}[A-Z]$/u.test(word))) {
+    return words.map((word) => word.replace(/\s+/gu, "")).join(" ");
+  }
+  return line.trim();
+}
+
 function contactSections(content: string, includeHeader: boolean) {
   const lines = content.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
   const selected: string[] = [];
   const contactHeading = /^(?:contact(?: details| information)?|personal details)\s*:?$/i;
-  const firstHeading = lines.findIndex(line => sectionHeading.test(line));
+  const normalizedHeadings = lines.map(normalizeSectionHeading);
+  const firstHeading = normalizedHeadings.findIndex(line => sectionHeading.test(line));
   if (firstHeading > 0) selected.push(...lines.slice(0, firstHeading));
   else if (firstHeading < 0 && includeHeader) selected.push(...lines.slice(0, 5));
   for (let index = 0; index < lines.length; index += 1) {
-    if (!contactHeading.test(lines[index])) continue;
+    if (!contactHeading.test(normalizedHeadings[index])) continue;
     selected.push(lines[index]);
-    for (const line of lines.slice(index + 1)) {
-      if (sectionHeading.test(line)) break;
-      selected.push(line);
+    for (let following = index + 1; following < lines.length; following += 1) {
+      if (sectionHeading.test(normalizedHeadings[following])) break;
+      selected.push(lines[following]);
     }
   }
   return selected.join("\n");
 }
 
-/** Extract only explicit contact lines from the résumé's CONTACT section. */
+/** Extract contact details from the résumé header and CONTACT section. */
 export function extractResumeContact(contents: readonly string[]): NonNullable<PortfolioProfile["contact"]> {
   const source = contents.map((content, index) => contactSections(content, index === 0)).filter(Boolean).join("\n");
   const email = source.match(emailPattern)?.[0];
@@ -48,7 +57,8 @@ export function extractResumeContact(contents: readonly string[]): NonNullable<P
   const withoutEmail = source.replace(emailPattern, " ");
   const url = withoutEmail.match(urlPattern)?.[0]?.replace(/[),.;]+$/u, "");
   const normalizedUrl = url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
-  const location = source.split(/\r?\n/).map((line) => line.trim()).flatMap((line) => {
+  const locationLines = source.split(/\r?\n/).map((line) => line.trim());
+  const location = locationLines.flatMap((line, index) => {
     const match = line.match(locationLinePattern);
     if (match) {
       const candidate = match[1].split(/[|•]/, 1)[0];
@@ -57,8 +67,15 @@ export function extractResumeContact(contents: readonly string[]): NonNullable<P
     }
 
     const segments = line.split(/[|•]/).map((segment) => segment.trim());
-    if (segments.length < 2 || !segments.some(isContactSegment)) return [];
-    const candidate = segments.find((segment) => !isContactSegment(segment));
+    let candidate: string | undefined;
+    if (segments.length >= 2 && segments.some(isContactSegment)) {
+      candidate = segments.find((segment) => !isContactSegment(segment));
+    } else if (segments.length === 1 && !isContactSegment(line)
+      && !sectionHeading.test(normalizeSectionHeading(line))) {
+      const nearbyContact = locationLines.slice(Math.max(0, index - 2), index)
+        .concat(locationLines.slice(index + 1, index + 3)).some(isContactSegment);
+      if (nearbyContact) candidate = line;
+    }
     const safe = safeLocation(candidate);
     return safe ? [safe] : [];
   })[0];
