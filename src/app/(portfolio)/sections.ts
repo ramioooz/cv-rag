@@ -49,7 +49,7 @@ export function visibleSections(profile: PortfolioProfile | null | undefined) {
     projects: profile.projects.length > 0,
     education: Boolean(profile.education?.length),
     skills: profile.skills.length > 0,
-    contact: Boolean(profile.contact?.email || profile.contact?.phone || profile.contact?.url),
+    contact: Boolean(profile.contact?.email || profile.contact?.phone || profile.contact?.url || profile.contact?.location),
   };
   return sections.filter(({ slug }) => hasContent[slug]);
 }

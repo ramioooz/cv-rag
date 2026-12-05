@@ -9,6 +9,7 @@ const footerSecondary = "rounded-lg border border-stone-600 px-4 py-2 text-base 
 const primary = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const footerAction = "inline-flex min-h-10 items-center justify-center text-base font-semibold";
 const sectionCard = "space-y-4 sm:space-y-5 rounded-lg border border-[#504737] bg-[#211e19] px-4 pb-4 sm:px-5 sm:pb-5";
+const contactSectionCard = "space-y-3 rounded-lg border border-[#504737] bg-[#211e19] px-4 pb-4 sm:px-5 sm:pb-5";
 const sectionLegend = "px-0 text-lg font-semibold text-[#ffe6a1]";
 const nestedCard = "space-y-2 rounded-lg border border-[#625847] bg-[#26231b] p-3";
 
@@ -179,7 +180,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                   onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
               </label>
             </fieldset>
-            <fieldset disabled={piiRedactionEnabled} className={`${sectionCard} disabled:opacity-60`}>
+            <fieldset disabled={piiRedactionEnabled} className={`${contactSectionCard} disabled:opacity-60`}>
               <legend className={sectionLegend}>Public contact details</legend>
               {piiRedactionEnabled && <p className="text-sm text-amber-200">
                   Contact details are unavailable because PII redaction was enabled when this résumé was prepared.
@@ -192,6 +193,8 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
               </div>
               <Field label="Public contact URL (HTTPS)" maxLength={2048} type="url" value={contact.url}
                 onChange={(url) => setContact({ ...contact, url })} />
+              <Field label="Public location (city/region)" maxLength={120} value={contact.location}
+                onChange={(location) => setContact({ ...contact, location })} />
             </fieldset>
             <fieldset className={sectionCard}>
               <legend className={sectionLegend}>Experience</legend>

@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
   }
   if (!input || typeof input.ingestionId !== "string" || !idPattern.test(input.ingestionId)
     || typeof input.visible !== "boolean" || !isPortfolioContact(input.contact) || input.contact === undefined) {
-    return fail("Enter valid contact details and choose whether they may be shown publicly.", 400);
+    return fail("Enter valid public contact details and choose whether they may be shown publicly.", 400);
   }
 
   try {
