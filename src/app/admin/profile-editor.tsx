@@ -81,7 +81,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
   const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
   const [contact, setContact] = useState<NonNullable<PortfolioProfile["contact"]>>(initial?.contact ?? {});
   const portrait = initial?.portrait;
-  const pdfApproved = preparedReview ? false : publicPdfApproved ?? false;
+  const pdfApproved = preparedReview ? publicPdfApproved ?? true : publicPdfApproved ?? false;
   const [pending, setPending] = useState<"draft" | "publish" | null>(null);
   const [preparedDraftGenerated, setPreparedDraftGenerated] = useState(false);
   const [feedback, setFeedback] = useState<{ action: "draft" | "publish"; error?: string } | null>(null);
