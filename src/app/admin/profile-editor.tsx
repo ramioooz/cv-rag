@@ -285,9 +285,9 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                   onClick={() => updateList("projects", [...draft.projects, { name: "" }])}>Add project</button>
               </fieldset>
             <fieldset className={sectionCard}>
-              <legend className={sectionLegend}>Skills</legend>
+              <legend className={sectionLegend}>Skills and Languages</legend>
               <label className="block space-y-1 text-sm">
-                <span>Skills (one per line)</span>
+                <span>Skills and languages (one per line)</span>
                 <textarea className={inputStyle} rows={4} maxLength={6480} value={skills}
                   onChange={(event) => setSkills(event.target.value)} />
               </label>

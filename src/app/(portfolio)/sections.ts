@@ -31,8 +31,8 @@ export const sections = [
   },
   {
     slug: "skills",
-    title: "Skills",
-    description: "Tools, technologies, and areas of expertise.",
+    title: "Skills and Languages",
+    description: "Tools, technologies, areas of expertise, and languages.",
   },
   {
     slug: "contact",
