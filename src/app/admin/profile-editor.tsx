@@ -203,7 +203,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                   }
                   return (
                     <fieldset key={index} className={nestedCard}>
-                      <legend className="px-2 text-sm font-medium text-[#ffe6a1]">Role {index + 1}</legend>
+                      <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Role {index + 1}</legend>
                       {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                         onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
                           index === i ? { ...entry, [key]: value } : entry))} />)}
@@ -251,7 +251,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
               <legend className={sectionLegend}>Education &amp; credentials</legend>
                 {(draft.education ?? []).map((item, index) => (
                   <fieldset key={index} className={nestedCard}>
-                    <legend className="px-2 text-sm font-medium text-[#ffe6a1]">Education or credential {index + 1}</legend>
+                    <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Education or credential {index + 1}</legend>
                     {educationFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                       onChange={(value) => updateList("education", (draft.education ?? []).map((entry, i) =>
                         index === i ? { ...entry, [key]: value } : entry))} />)}
