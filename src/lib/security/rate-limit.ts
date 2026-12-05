@@ -7,7 +7,7 @@ const policies = {
   publicChat: { max: 10, windowSeconds: 60 },
   adminSignIn: { max: 10, windowSeconds: 300 },
   adminTestChat: { max: 10, windowSeconds: 60 },
-  profileDraft: { max: 3, windowSeconds: 600 },
+  profileDraft: { max: 10, windowSeconds: 600 },
   pdfPrepare: { max: 20, windowSeconds: 600 },
   portraitUpload: { max: 30, windowSeconds: 600 },
   resumePublish: { max: 3, windowSeconds: 600 },
