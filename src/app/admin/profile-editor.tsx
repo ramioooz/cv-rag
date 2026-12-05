@@ -271,7 +271,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
               <legend className={sectionLegend}>Projects</legend>
                 {draft.projects.map((item, index) => (
                   <fieldset key={index} className={nestedCard}>
-                    <legend className="px-2 text-sm font-medium text-[#ffe6a1]">Project {index + 1}</legend>
+                    <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Project {index + 1}</legend>
                     {projectFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                       type={key === "url" ? "url" : "text"}
                       onChange={(value) => updateList("projects", draft.projects.map((entry, i) =>
