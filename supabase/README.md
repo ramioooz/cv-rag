@@ -175,7 +175,17 @@ The deployment exposes `POST /api/maintenance/prune-rate-limits`. Set a separate
 `KEEP_ALIVE_SECRET` in its server environment. An authorized request performs
 database activity and deletes rate-limit records older than
 `RATE_LIMIT_RETENTION_DAYS` (default 7, whole days from 1 to 365). It returns
-the number of deleted records. Keep this secret separate from admin credentials.
+the number of deleted records. The same request deletes portfolio analytics
+events older than `ANALYTICS_RETENTION_DAYS` (default 90, whole days from 1 to
+365) and returns `analyticsDeleted`. Keep this secret separate from admin
+credentials.
+
+The analytics event table stores pseudonymous visitor and session identifiers,
+an event category, an allowlisted page category, and optional provider outcome
+and token counts. It does not store raw IP addresses, full user-agent strings,
+visitor questions, or response content. Only the service role may read or write
+it. This migration creates storage and retention only; later tasks will add
+collection and the administrator dashboard.
 
 To enable the workflow in a fork, enable GitHub Actions in the fork and add
 these repository secrets under Settings → Secrets and variables → Actions:
