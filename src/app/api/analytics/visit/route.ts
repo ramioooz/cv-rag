@@ -12,9 +12,11 @@ const sessionCookie = "portfolio_session";
 
 function skipped(request: NextRequest) {
   const host = request.nextUrl.hostname;
+  const localHost = host === "localhost" || host === "127.0.0.1";
+  const localTrackingEnabled = localHost && process.env.ANALYTICS_ENABLE_LOCAL === "true";
   const ua = request.headers.get("user-agent") ?? "";
-  return process.env.NODE_ENV === "development" || host === "localhost" || host === "127.0.0.1"
-    || request.headers.get("sec-gpc") === "1" || request.headers.get("dnt") === "1"
+  return ((process.env.NODE_ENV === "development" || localHost) && !localTrackingEnabled)
+    || (!localTrackingEnabled && (request.headers.get("sec-gpc") === "1" || request.headers.get("dnt") === "1"))
     || !ua || /bot|crawler|spider|slurp|preview|facebookexternalhit|headless|lighthouse/i.test(ua);
 }
 
