@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const sections = [
   { href: "/admin/provider-settings", label: "Provider Settings", icon: "provider" },
   { href: "/admin/rag-wizard", label: "RAG Wizard", icon: "wizard" },
+  { href: "/admin/analytics", label: "Analytics", icon: "analytics" },
   { href: "/admin/public-profile-settings", label: "Public profile settings", icon: "profile" },
   { href: "/admin/system-settings", label: "System Settings", icon: "settings" },
 ] as const;
@@ -25,6 +26,12 @@ function SectionIcon({ name }: { name: (typeof sections)[number]["icon"] }) {
   if (name === "profile") return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5 shrink-0">
     <circle cx="12" cy="8" r="3.25" />
     <path strokeLinecap="round" strokeLinejoin="round" d="M5 20c.7-3.3 3.1-5 7-5s6.3 1.7 7 5" />
+  </svg>;
+  if (name === "analytics") return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5 shrink-0">
+    <path strokeLinecap="round" strokeLinejoin="round" d="M4 19.5h16M6.5 16V10m5 6V5m5 11v-4" />
+    <circle cx="6.5" cy="8" r="1" fill="currentColor" stroke="none" />
+    <circle cx="11.5" cy="3" r="1" fill="currentColor" stroke="none" />
+    <circle cx="16.5" cy="10" r="1" fill="currentColor" stroke="none" />
   </svg>;
   return <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="size-5 shrink-0">
     <circle cx="12" cy="12" r="3" />

@@ -1,0 +1,362 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Summary = {
+  pageViews: number;
+  uniqueVisitors: number;
+  sessions: number;
+  chatRequests: number;
+  embeddingRequests: number;
+  rateLimitedRequests: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  pricedRequests: number;
+  unknownCostRequests: number;
+  estimatedCostUsd: number | null;
+};
+
+type Trend = {
+  period: string;
+  pageViews: number;
+  chatRequests: number;
+  embeddingRequests: number;
+  rateLimitedRequests: number;
+};
+
+type ProviderUsage = {
+  provider: string;
+  model: string;
+  chatRequests: number;
+  embeddingRequests: number;
+  successfulRequests: number;
+  failedRequests: number;
+  deniedRequests: number;
+  cacheHits: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  pricedRequests: number;
+  unknownCostRequests: number;
+  estimatedCostUsd: number | null;
+};
+
+type VisitorActivity = {
+  label: string;
+  lastSeen: string;
+  events: number;
+  pageViews: number;
+  sessions: number;
+  chatRequests: number;
+  embeddingRequests: number;
+  rateLimitedRequests: number;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  pricedRequests: number;
+  unknownCostRequests: number;
+  estimatedCostUsd: number | null;
+};
+
+type AnalyticsData = {
+  timezone: "UTC";
+  granularity: "day" | "month";
+  summary: Summary;
+  trends: Trend[];
+  providers: ProviderUsage[];
+  visitors: { total: number; limit: number; offset: number; items: VisitorActivity[] };
+};
+
+type Filters = {
+  from: string;
+  to: string;
+  page: string;
+  activity: string;
+  offset: number;
+};
+
+const pageOptions = [
+  ["home", "Home"], ["experience", "Experience"], ["projects", "Projects"],
+  ["education", "Education"], ["skills", "Skills and languages"], ["contact", "Contact"], ["other", "Other"],
+] as const;
+const activityOptions = [
+  ["page_view", "Page views"], ["chat_request", "Chat requests"],
+  ["embedding_request", "Embedding requests"], ["rate_limit", "Rate-limit hits"],
+] as const;
+const pageSize = 25;
+
+function dateString(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
+
+function defaultFilters(): Filters {
+  const today = new Date();
+  const utcToday = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate()));
+  return {
+    from: dateString(new Date(utcToday.getTime() - 29 * 86_400_000)),
+    to: dateString(utcToday),
+    page: "all",
+    activity: "all",
+    offset: 0,
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isAnalyticsData(value: unknown): value is AnalyticsData {
+  if (!isRecord(value) || value.timezone !== "UTC" || !isRecord(value.summary)
+    || !Array.isArray(value.trends) || !Array.isArray(value.providers) || !isRecord(value.visitors)
+    || !Array.isArray(value.visitors.items)) return false;
+  return true;
+}
+
+function number(value: number | null) {
+  return value === null ? "Not recorded" : new Intl.NumberFormat().format(value);
+}
+
+function cost(value: number | null) {
+  if (value === null) return "Unavailable";
+  return new Intl.NumberFormat(undefined, {
+    style: "currency", currency: "USD", minimumFractionDigits: 4, maximumFractionDigits: 6,
+  }).format(value);
+}
+
+function timestamp(value: string) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return "Unknown";
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: "medium", timeStyle: "short", timeZone: "UTC",
+  }).format(date) + " UTC";
+}
+
+function Card({ label, value, detail }: { label: string; value: string; detail?: string }) {
+  return <article className="rounded-xl border border-stone-700 bg-stone-900 p-5">
+    <h3 className="text-sm font-medium text-stone-300">{label}</h3>
+    <p className="mt-3 text-3xl font-semibold tracking-tight text-amber-100">{value}</p>
+    {detail && <p className="mt-2 text-sm text-stone-400">{detail}</p>}
+  </article>;
+}
+
+function TrendChart({ trends, granularity }: { trends: Trend[]; granularity: AnalyticsData["granularity"] }) {
+  const width = 760;
+  const height = 250;
+  const left = 34;
+  const right = width - 16;
+  const top = 18;
+  const bottom = height - 34;
+  const series = [
+    { key: "pageViews" as const, label: "Page views", color: "#fde68a" },
+    { key: "chatRequests" as const, label: "Chat requests", color: "#a7f3d0" },
+    { key: "embeddingRequests" as const, label: "Embedding requests", color: "#c4b5fd" },
+    { key: "rateLimitedRequests" as const, label: "Rate-limit hits", color: "#fca5a5" },
+  ];
+  const maximum = Math.max(1, ...trends.flatMap(item => series.map(line => item[line.key])));
+  const point = (index: number, value: number) => {
+    const x = trends.length <= 1 ? left : left + ((right - left) * index) / (trends.length - 1);
+    const y = bottom - ((bottom - top) * value) / maximum;
+    return `${x},${y}`;
+  };
+  const hasActivity = trends.some(item => series.some(line => item[line.key] > 0));
+  const labelIndices = [...new Set([0, Math.floor((trends.length - 1) / 2), trends.length - 1])];
+
+  return <figure aria-labelledby="analytics-trend-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
+    <div className="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h3 id="analytics-trend-title" className="text-lg font-semibold text-amber-100">Traffic and usage</h3>
+        <p className="mt-1 text-sm text-stone-400">{granularity === "day" ? "Daily" : "Monthly"} totals in UTC</p>
+      </div>
+      <ul aria-label="Chart legend" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-stone-300">
+        {series.map(item => <li key={item.key} className="flex items-center gap-2">
+          <span aria-hidden="true" className="size-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+          {item.label}
+        </li>)}
+      </ul>
+    </div>
+    {hasActivity ? <div className="mt-5 overflow-x-auto">
+      <svg role="img" aria-labelledby="trend-svg-title trend-svg-description" viewBox={`0 0 ${width} ${height}`} className="min-w-[36rem] w-full">
+        <title id="trend-svg-title">Traffic and provider request trends</title>
+        <desc id="trend-svg-description">Four lines compare page views, chat requests, embedding requests, and rate-limit hits over the selected UTC date range.</desc>
+        {[0, 1, 2, 3].map(line => {
+          const y = top + ((bottom - top) * line) / 3;
+          return <line key={line} x1={left} x2={right} y1={y} y2={y} stroke="#57534e" strokeDasharray="3 5" />;
+        })}
+        {series.map(item => <polyline key={item.key} fill="none" stroke={item.color} strokeWidth="3" strokeLinejoin="round" strokeLinecap="round"
+          points={trends.map((trend, index) => point(index, trend[item.key])).join(" ")} />)}
+        {labelIndices.map(index => <text key={trends[index]?.period ?? index} x={trends.length <= 1 ? left : left + ((right - left) * index) / (trends.length - 1)} y={height - 8}
+          fill="#d6d3d1" fontSize="12" textAnchor={index === 0 ? "start" : index === trends.length - 1 ? "end" : "middle"}>{trends[index]?.period}</text>)}
+      </svg>
+      <figcaption className="sr-only">Daily or monthly totals for page views, chat requests, embedding requests, and rate-limit hits. Data is summarized by UTC period.</figcaption>
+      <table className="sr-only">
+        <caption>Traffic and usage totals by period</caption>
+        <thead><tr><th>Period</th><th>Page views</th><th>Chat requests</th><th>Embedding requests</th><th>Rate-limit hits</th></tr></thead>
+        <tbody>{trends.map(item => <tr key={item.period}><th>{item.period}</th><td>{item.pageViews}</td><td>{item.chatRequests}</td><td>{item.embeddingRequests}</td><td>{item.rateLimitedRequests}</td></tr>)}</tbody>
+      </table>
+    </div> : <p className="mt-6 rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No matching activity was recorded in this period.</p>}
+  </figure>;
+}
+
+export default function AnalyticsDashboard() {
+  const [filters, setFilters] = useState<Filters>(defaultFilters);
+  const [retry, setRetry] = useState(0);
+  const [responseState, setResponseState] = useState<{ key: string; data?: AnalyticsData; error?: string } | null>(null);
+
+  const query = new URLSearchParams({ from: filters.from, to: filters.to, limit: String(pageSize), offset: String(filters.offset) });
+  if (filters.page !== "all") query.set("page", filters.page);
+  if (filters.activity !== "all") query.set("activity", filters.activity);
+  const queryString = query.toString();
+  const requestKey = `${queryString}:${retry}`;
+  const isCurrentResponse = responseState?.key === requestKey;
+  const data = isCurrentResponse ? responseState.data ?? null : null;
+  const error = isCurrentResponse ? responseState.error ?? null : null;
+  const loading = !isCurrentResponse;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    void fetch(`/api/admin/analytics?${queryString}`, { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        const payload: unknown = await response.json();
+        if (!response.ok) {
+          const message = isRecord(payload) && typeof payload.error === "string" ? payload.error : "Could not load analytics.";
+          throw new Error(message);
+        }
+        if (!isAnalyticsData(payload)) throw new Error("The analytics response was incomplete.");
+        setResponseState({ key: requestKey, data: payload });
+      })
+      .catch(reason => {
+        if (!controller.signal.aborted) setResponseState({ key: requestKey, error: reason instanceof Error ? reason.message : "Could not load analytics." });
+      });
+    return () => controller.abort();
+  }, [queryString, requestKey]);
+
+  const updateFilter = (name: "from" | "to" | "page" | "activity", value: string) => {
+    setFilters(current => {
+      const next = { ...current, [name]: value, offset: 0 };
+      if (name === "page" && value !== "all" && next.activity !== "all" && next.activity !== "page_view") next.activity = "page_view";
+      if (name === "activity" && value !== "all" && value !== "page_view") next.page = "all";
+      return next;
+    });
+  };
+
+  const resetFilters = () => setFilters(defaultFilters());
+  const tokenDetail = data?.summary.inputTokens === null || data?.summary.outputTokens === null
+    ? "Token usage is unavailable for some recorded requests."
+    : `${number(data?.summary.inputTokens ?? null)} input · ${number(data?.summary.outputTokens ?? null)} output`;
+  const costDetail = data?.summary.unknownCostRequests
+    ? `${number(data.summary.unknownCostRequests)} requests have unknown pricing.`
+    : "Estimate from recorded usage; provider invoices may differ.";
+  const pageCount = data ? Math.ceil(data.visitors.total / pageSize) : 0;
+  const currentPage = Math.floor(filters.offset / pageSize) + 1;
+
+  return <section aria-labelledby="analytics-page-title" className="space-y-6">
+    <div>
+      <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-200">Usage overview</p>
+      <h2 id="analytics-page-title" className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Analytics</h2>
+      <p className="mt-3 max-w-3xl text-stone-300">Understand portfolio visits and provider usage. Visitor rows use pseudonymous labels and do not identify a person. Dates use UTC, and both selected dates are included.</p>
+    </div>
+
+    <div aria-label="Analytics filters" className="grid gap-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:grid-cols-2 xl:grid-cols-5">
+      <label className="grid gap-2 text-sm font-medium text-stone-200">From (UTC)
+        <input type="date" value={filters.from} max={filters.to} onChange={event => updateFilter("from", event.target.value)}
+          className="min-h-11 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
+      </label>
+      <label className="grid gap-2 text-sm font-medium text-stone-200">To (UTC)
+        <input type="date" value={filters.to} min={filters.from} max={dateString(new Date())} onChange={event => updateFilter("to", event.target.value)}
+          className="min-h-11 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
+      </label>
+      <label className="grid gap-2 text-sm font-medium text-stone-200">Portfolio page
+        <select value={filters.page} onChange={event => updateFilter("page", event.target.value)}
+          className="min-h-11 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+          <option value="all">All pages</option>{pageOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <label className="grid gap-2 text-sm font-medium text-stone-200">Activity
+        <select value={filters.activity} onChange={event => updateFilter("activity", event.target.value)}
+          className="min-h-11 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+          <option value="all">All activity</option>{activityOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+        </select>
+      </label>
+      <div className="flex items-end">
+        <button type="button" onClick={resetFilters} className="min-h-11 w-full rounded-lg border border-stone-600 px-4 font-medium text-stone-100 hover:border-amber-200 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Reset filters</button>
+      </div>
+      <p className="text-sm text-stone-400 sm:col-span-2 xl:col-span-5">Choose up to 90 UTC days. A page filter applies to page views; selecting another activity clears the page filter.</p>
+    </div>
+
+    {error && <div role="alert" className="flex flex-col gap-4 rounded-xl border border-red-900 bg-red-950/30 p-5 text-red-200 sm:flex-row sm:items-center sm:justify-between">
+      <p>{error}</p>
+      <button type="button" onClick={() => setRetry(value => value + 1)} className="min-h-10 rounded-lg border border-red-800 px-4 font-medium hover:border-red-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Try again</button>
+    </div>}
+
+    {loading && <p role="status" className="rounded-lg border border-stone-800 bg-stone-900 px-4 py-3 text-stone-300">Loading analytics…</p>}
+
+    {data && <>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card label="Unique visitors" value={number(data.summary.uniqueVisitors)} detail="Anonymous public visitors" />
+        <Card label="Page views" value={number(data.summary.pageViews)} detail="Portfolio page visits" />
+        <Card label="Chat requests" value={number(data.summary.chatRequests)} detail={`${number(data.summary.embeddingRequests)} embedding requests`} />
+        <Card label="Estimated cost" value={cost(data.summary.estimatedCostUsd)} detail={costDetail} />
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Card label="Sessions" value={number(data.summary.sessions)} detail="Based on recorded page-view sessions" />
+        <Card label="Rate-limit hits" value={number(data.summary.rateLimitedRequests)} detail="Requests stopped by a rate limit" />
+        <Card label="Input tokens" value={number(data.summary.inputTokens)} />
+        <Card label="Output tokens" value={number(data.summary.outputTokens)} detail={data.summary.unknownCostRequests ? `${number(data.summary.unknownCostRequests)} requests lack complete pricing data.` : undefined} />
+      </div>
+
+      {data.summary.unknownCostRequests > 0 && <p className="-mt-3 text-sm text-stone-400">{tokenDetail} Cost estimates exclude requests with unknown prices or incomplete token counts.</p>}
+
+      <TrendChart trends={data.trends} granularity={data.granularity} />
+
+      <section aria-labelledby="provider-breakdown-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
+        <div className="mb-4">
+          <h3 id="provider-breakdown-title" className="text-lg font-semibold text-amber-100">Provider and model usage</h3>
+          <p className="mt-1 text-sm text-stone-400">Chat and embedding requests are counted separately. Cache hits and denied requests are shown from recorded outcomes.</p>
+        </div>
+        {data.providers.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No provider activity matched these filters.</p> : <div className="overflow-x-auto">
+          <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
+            <thead><tr className="border-b border-stone-700 text-stone-300">
+              <th scope="col" className="px-3 py-3 font-medium">Provider / model</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th><th scope="col" className="px-3 py-3 font-medium">Success</th><th scope="col" className="px-3 py-3 font-medium">Failed</th><th scope="col" className="px-3 py-3 font-medium">Rate-limit hits</th><th scope="col" className="px-3 py-3 font-medium">Cache hits</th><th scope="col" className="px-3 py-3 font-medium">Cost estimate</th>
+            </tr></thead>
+            <tbody>{data.providers.map((item, index) => <tr key={`${item.provider}:${item.model}:${index}`} className="border-b border-stone-800 last:border-0">
+              <th scope="row" className="px-3 py-3 font-medium text-stone-100"><span className="block">{item.provider}</span><span className="mt-1 block text-xs font-normal text-stone-400">{item.model}</span></th>
+              <td className="px-3 py-3">{number(item.chatRequests)}</td><td className="px-3 py-3">{number(item.embeddingRequests)}</td>
+              <td className="px-3 py-3">{number(item.successfulRequests)}</td><td className="px-3 py-3">{number(item.failedRequests)}</td><td className="px-3 py-3">{number(item.deniedRequests)}</td>
+              <td className="px-3 py-3">{number(item.cacheHits)}</td><td className="px-3 py-3">{cost(item.estimatedCostUsd)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+      </section>
+
+      <section aria-labelledby="visitor-activity-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div><h3 id="visitor-activity-title" className="text-lg font-semibold text-amber-100">Visitor activity</h3>
+            <p className="mt-1 text-sm text-stone-400">Pseudonymous labels for anonymous visitor records; they do not identify a person.</p></div>
+          <p className="text-sm text-stone-400">{number(data.visitors.total)} visitors</p>
+        </div>
+        {data.visitors.items.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No public visitor activity matched these filters.</p> : <div className="overflow-x-auto">
+          <table className="w-full min-w-[58rem] border-collapse text-left text-sm">
+            <thead><tr className="border-b border-stone-700 text-stone-300">
+              <th scope="col" className="px-3 py-3 font-medium">Anonymous visitor</th><th scope="col" className="px-3 py-3 font-medium">Last seen (UTC)</th><th scope="col" className="px-3 py-3 font-medium">Sessions</th><th scope="col" className="px-3 py-3 font-medium">Pages</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th><th scope="col" className="px-3 py-3 font-medium">Tokens in / out</th><th scope="col" className="px-3 py-3 font-medium">Estimated cost</th>
+            </tr></thead>
+            <tbody>{data.visitors.items.map(visitor => <tr key={`${visitor.label}:${visitor.lastSeen}`} className="border-b border-stone-800 last:border-0">
+              <th scope="row" className="px-3 py-3 font-medium text-amber-100">{visitor.label}</th><td className="whitespace-nowrap px-3 py-3">{timestamp(visitor.lastSeen)}</td>
+              <td className="px-3 py-3">{number(visitor.sessions)}</td><td className="px-3 py-3">{number(visitor.pageViews)}</td><td className="px-3 py-3">{number(visitor.chatRequests)}</td><td className="px-3 py-3">{number(visitor.embeddingRequests)}</td>
+              <td className="whitespace-nowrap px-3 py-3">{number(visitor.inputTokens)} / {number(visitor.outputTokens)}</td><td className="px-3 py-3">{cost(visitor.estimatedCostUsd)}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>}
+        {pageCount > 1 && <div className="mt-4 flex items-center justify-between gap-4 border-t border-stone-800 pt-4">
+          <p aria-live="polite" className="text-sm text-stone-400">Page {currentPage} of {pageCount}</p>
+          <div className="flex gap-2">
+            <button type="button" disabled={filters.offset === 0} onClick={() => setFilters(current => ({ ...current, offset: Math.max(0, current.offset - pageSize) }))}
+              className="min-h-10 rounded-lg border border-stone-600 px-3 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Previous</button>
+            <button type="button" disabled={filters.offset + pageSize >= data.visitors.total} onClick={() => setFilters(current => ({ ...current, offset: current.offset + pageSize }))}
+              className="min-h-10 rounded-lg border border-stone-600 px-3 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Next</button>
+          </div>
+        </div>}
+      </section>
+
+      <p className="text-sm text-stone-400">Cost figures are estimates based on available token counts and the recorded price schedule. Missing usage or unknown model prices remain unavailable; provider billing is authoritative.</p>
+    </>}
+  </section>;
+}
