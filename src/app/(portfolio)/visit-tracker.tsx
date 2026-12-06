@@ -15,6 +15,10 @@ export function pageKeyForPath(path: string) {
 
 export default function VisitTracker() {
   const pathname = usePathname();
+  const localTesting = process.env.NODE_ENV === "development"
+    && process.env.NEXT_PUBLIC_ANALYTICS_ENABLE_LOCAL === "true"
+    && typeof window !== "undefined"
+    && (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
   const [choice, setChoice] = useState<"accepted" | "declined" | null>(null);
   const [ready, setReady] = useState(false);
   const [showChoices, setShowChoices] = useState(false);
@@ -23,6 +27,11 @@ export default function VisitTracker() {
     let cancelled = false;
     queueMicrotask(() => {
       if (cancelled) return;
+      if (localTesting) {
+        setChoice("accepted");
+        setReady(true);
+        return;
+      }
       const privacy = navigator.doNotTrack === "1"
         || (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true;
       let stored: string | null = null;
@@ -31,10 +40,10 @@ export default function VisitTracker() {
       setReady(true);
     });
     return () => { cancelled = true; };
-  }, []);
+  }, [localTesting]);
 
   useEffect(() => {
-    if (!ready || choice !== "accepted" || process.env.NODE_ENV === "development") return;
+    if (!ready || choice !== "accepted") return;
     const pageKey = pageKeyForPath(pathname);
     if (!pageKey) return;
     const now = Date.now();
@@ -50,6 +59,7 @@ export default function VisitTracker() {
   }, [choice, pathname, ready]);
 
   if (!ready) return null;
+  if (localTesting) return null;
 
   function choose(value: "accepted" | "declined") {
     try { localStorage.setItem(choiceKey, value); } catch { return; }
