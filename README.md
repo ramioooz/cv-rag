@@ -25,6 +25,10 @@ npx supabase@3 start
 npx supabase@3 status
 ```
 
+Keep the local Supabase stack running while developing. `npm run dev`
+automatically applies any migrations added since the stack was last updated,
+so the local database stays in sync after pulling changes.
+
 In `.env.local`, set `SUPABASE_URL` to the local API URL shown in the CLI output
 (normally `http://127.0.0.1:54321`). Set `SUPABASE_SERVICE_ROLE_KEY` to the local
 server secret key shown there. The migrations create a private `resumes` bucket
