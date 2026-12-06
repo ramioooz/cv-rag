@@ -16,7 +16,7 @@ function skipped(request: NextRequest) {
   const localTrackingEnabled = localHost && process.env.ANALYTICS_ENABLE_LOCAL === "true";
   const ua = request.headers.get("user-agent") ?? "";
   return ((process.env.NODE_ENV === "development" || localHost) && !localTrackingEnabled)
-    || request.headers.get("sec-gpc") === "1" || request.headers.get("dnt") === "1"
+    || (!localTrackingEnabled && (request.headers.get("sec-gpc") === "1" || request.headers.get("dnt") === "1"))
     || !ua || /bot|crawler|spider|slurp|preview|facebookexternalhit|headless|lighthouse/i.test(ua);
 }
 

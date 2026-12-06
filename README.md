@@ -30,10 +30,11 @@ automatically applies any migrations added since the stack was last updated,
 so the local database stays in sync after pulling changes.
 
 Local page-view analytics are disabled by default. To test them locally, set
-`ANALYTICS_ENABLE_LOCAL=true` in `.env.local`, restart the development server,
-and choose **Allow** in the visit privacy prompt. This opt-in only enables
-tracking on `localhost` and `127.0.0.1`; it does not enable tracking on hosted
-development or production sites.
+both `ANALYTICS_ENABLE_LOCAL=true` and `NEXT_PUBLIC_ANALYTICS_ENABLE_LOCAL=true`
+in `.env.local`, then restart the development server. In this explicit local
+test mode, visits to `localhost` and `127.0.0.1` are recorded automatically
+without showing the consent prompt. Hosted development and production sites
+continue to use the visitor's consent choice.
 
 In `.env.local`, set `SUPABASE_URL` to the local API URL shown in the CLI output
 (normally `http://127.0.0.1:54321`). Set `SUPABASE_SERVICE_ROLE_KEY` to the local
