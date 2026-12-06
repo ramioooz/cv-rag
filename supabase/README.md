@@ -187,6 +187,15 @@ visitor questions, or response content. Only the service role may read or write
 it. The first migration created storage and retention; subsequent changes add
 visit and provider usage collection. The administrator dashboard is a later task.
 
+The service-role-only `read_portfolio_analytics` database function returns
+summary totals, zero-filled trends, provider/model totals, and paginated visitor
+activity without returning visitor IDs. The admin read endpoint accepts
+`from` and `to` as inclusive UTC dates, optional `page` and `activity` filters,
+and `limit`/`offset` pagination. A 31-day or shorter range uses daily buckets;
+longer ranges use monthly buckets. The maximum query range is 90 UTC days,
+matching event retention. Estimates with missing token counts or unknown prices
+remain null, with a separate count showing how many costs are unknown.
+
 ## Usage estimates
 
 Provider calls now write one event per reported successful request, upstream
