@@ -29,6 +29,12 @@ Keep the local Supabase stack running while developing. `npm run dev`
 automatically applies any migrations added since the stack was last updated,
 so the local database stays in sync after pulling changes.
 
+Local page-view analytics are disabled by default. To test them locally, set
+`ANALYTICS_ENABLE_LOCAL=true` in `.env.local`, restart the development server,
+and choose **Allow** in the visit privacy prompt. This opt-in only enables
+tracking on `localhost` and `127.0.0.1`; it does not enable tracking on hosted
+development or production sites.
+
 In `.env.local`, set `SUPABASE_URL` to the local API URL shown in the CLI output
 (normally `http://127.0.0.1:54321`). Set `SUPABASE_SERVICE_ROLE_KEY` to the local
 server secret key shown there. The migrations create a private `resumes` bucket
@@ -55,6 +61,7 @@ value for each secret and signing or hashing key, for example by running
 | `ADMIN_SESSION_SECRET` | Separate session-signing secret of at least 32 bytes |
 | `APP_ORIGIN` | Public origin when running behind a reverse proxy |
 | `IP_HASH_SALT` | Separate client IP hashing key of at least 32 bytes |
+| `ANALYTICS_ENABLE_LOCAL` | Set to `true` to opt in to consented page-view tracking on localhost during development |
 | `CHAT_TRUSTED_IP_HEADER` | Verified client IP header supplied by the proxy on non-Vercel production hosts |
 | `KEEP_ALIVE_SECRET` | Separate bearer secret for maintenance |
 | `RATE_LIMIT_RETENTION_DAYS` | Optional whole days from 1 to 365, default 7 |

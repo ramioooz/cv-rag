@@ -34,7 +34,7 @@ export default function VisitTracker() {
   }, []);
 
   useEffect(() => {
-    if (!ready || choice !== "accepted" || process.env.NODE_ENV === "development") return;
+    if (!ready || choice !== "accepted") return;
     const pageKey = pageKeyForPath(pathname);
     if (!pageKey) return;
     const now = Date.now();
