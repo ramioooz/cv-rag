@@ -1,9 +1,9 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import { verifiedVisitorId } from "./visitor";
 import { estimateProviderCost } from "./pricing";
 import { supabaseRequest } from "../supabase/server";
+import { publicRequestIdentity } from "./request-identity";
 
-type Context = { source: "public"; visitorId: string | null };
+type Context = { source: "public"; sourceKey: string | null; countryCode: string; environment: "development" | "production" };
 type UsageEvent = {
   eventType: "chat_request" | "embedding_request" | "rate_limit";
   outcome: "success" | "failure" | "denied" | "cache_hit";
@@ -13,11 +13,9 @@ type UsageEvent = {
 
 const usageContext = new AsyncLocalStorage<Context>();
 
-export function withPublicUsageContext<T>(cookieHeader: string | null, callback: () => T): T {
-  const cookie = /(?:^|;\s*)portfolio_visitor=([^;]+)/.exec(cookieHeader ?? "")?.[1];
-  let visitorId: string | null = null;
-  try { visitorId = verifiedVisitorId(cookie); } catch { /* Invalid identity remains anonymous. */ }
-  return usageContext.run({ source: "public", visitorId }, callback);
+export function withPublicUsageContext<T>(headers: Headers, hostname: string, callback: () => T): T {
+  const identity = publicRequestIdentity(headers, hostname);
+  return usageContext.run({ source: "public", ...identity }, callback);
 }
 
 export async function recordUsageEvent(event: UsageEvent): Promise<void> {
@@ -36,7 +34,8 @@ export async function recordUsageEvent(event: UsageEvent): Promise<void> {
       headers: { "Content-Type": "application/json", Prefer: "return=minimal" },
       body: JSON.stringify({
         occurred_at: occurredAt.toISOString(), source: context?.source ?? "admin",
-        visitor_id: context?.visitorId ?? null, event_type: event.eventType,
+        source_key: context?.sourceKey ?? null, country_code: context?.countryCode ?? null,
+        environment: context?.environment ?? null, event_type: event.eventType,
         provider: event.provider ?? null, model: event.model ?? null, outcome: event.outcome,
         input_tokens: input, output_tokens: output,
         price_version: priceVersion, estimated_cost_usd: estimatedCostUsd,

@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     return reject("Public chat is not available yet.", 503);
   }
 
-  return withPublicUsageContext(request.headers.get("cookie"), async () => {
+  return withPublicUsageContext(request.headers, new URL(request.url).hostname, async () => {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
     try {
       const { messages, question } = await parseChatRequest(request);
