@@ -5,7 +5,7 @@ import { BodyTooLargeError, readLimitedBody } from "../../../../../lib/http/body
 import { supabaseRequest } from "../../../../../lib/supabase/server";
 
 const headers = { "Cache-Control": "no-store" };
-const confirmationPhrase = "RESET ANALYTICS";
+const confirmationPhrase = "confirm";
 
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers });
@@ -23,7 +23,8 @@ export async function POST(request: NextRequest) {
       error instanceof BodyTooLargeError ? 413 : 400);
   }
   if (!input || typeof input !== "object" || Array.isArray(input)
-    || !("confirmation" in input) || input.confirmation !== confirmationPhrase) {
+    || !("confirmation" in input) || typeof input.confirmation !== "string"
+    || input.confirmation.trim().toLowerCase() !== confirmationPhrase) {
     return fail(`Type ${confirmationPhrase} to confirm the analytics reset.`, 400);
   }
 

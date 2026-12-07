@@ -6,7 +6,7 @@ import PiiRedactionSettings from "./pii-redaction-settings";
 
 const confirmationPhrase = "Confirm";
 const providerKeysConfirmationPhrase = "Confirm";
-const analyticsConfirmationPhrase = "RESET ANALYTICS";
+const analyticsConfirmationPhrase = "confirm";
 type BudgetValues = { chatRpm: string; chatRpd: string; embeddingRpm: string; embeddingRpd: string };
 const emptyBudgets: BudgetValues = { chatRpm: "", chatRpd: "", embeddingRpm: "", embeddingRpd: "" };
 
@@ -351,7 +351,7 @@ export default function SystemControls() {
                 className="rounded-lg border border-stone-600 px-4 py-2 font-medium hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
                 Cancel
               </button>
-              <button type="button" disabled={analyticsPending || analyticsConfirmation !== analyticsConfirmationPhrase} onClick={() => void resetAnalytics()}
+              <button type="button" disabled={analyticsPending || analyticsConfirmation.trim().toLowerCase() !== analyticsConfirmationPhrase} onClick={() => void resetAnalytics()}
                 className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
                 {analyticsPending ? "Resetting…" : "Delete analytics history"}
               </button>
