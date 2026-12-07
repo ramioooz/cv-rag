@@ -29,14 +29,19 @@ Keep the local Supabase stack running while developing. `npm run dev`
 automatically applies any migrations added since the stack was last updated,
 so the local database stays in sync after pulling changes.
 
-Local page-view analytics are disabled by default. To test them locally, set
-both `ANALYTICS_ENABLE_LOCAL=true` and `NEXT_PUBLIC_ANALYTICS_ENABLE_LOCAL=true`
-in `.env.local`, then restart the development server. In this explicit local
-test mode, visits to `localhost` and `127.0.0.1` are recorded automatically
-without showing the privacy choices prompt or applying browser privacy signals.
-Hosted sites record anonymous page views by default unless the visitor has Do
-Not Track or Global Privacy Control enabled, or disables analytics through the
-“Visit privacy choices” footer link. No raw IP address or page text is stored.
+Analytics are recorded from server requests, without browser cookies, a tracking
+script, or an allow/decline prompt. The portfolio Proxy records allowlisted page
+requests and ignores framework prefetch requests. Chat and embedding usage is
+attached to the same server-derived source where a trusted client address is
+available. This measures requests, not unique people or verified devices.
+
+Source groups use a keyed IP-derived value that rotates every 30 days. Raw IP
+addresses are not stored in analytics. People sharing an address may share a
+group, and groups change at rotation boundaries. On Vercel, country uses the
+platform's `x-vercel-ip-country` request header. Other production hosts show
+`Unknown` unless the hosting metadata is added in code. Local development is
+labelled `Localhost` and makes no external geolocation lookup. The footer links
+to a privacy information page describing the recorded fields.
 
 In `.env.local`, set `SUPABASE_URL` to the local API URL shown in the CLI output
 (normally `http://127.0.0.1:54321`). Set `SUPABASE_SERVICE_ROLE_KEY` to the local
@@ -63,11 +68,11 @@ value for each secret and signing or hashing key, for example by running
 | `ADMIN_SECRET` | Password for admin sign-in and optional direct ingestion |
 | `ADMIN_SESSION_SECRET` | Separate session-signing secret of at least 32 bytes |
 | `APP_ORIGIN` | Public origin when running behind a reverse proxy |
-| `IP_HASH_SALT` | Separate client IP hashing key of at least 32 bytes |
-| `ANALYTICS_ENABLE_LOCAL` | Set to `true` to opt in to page-view tracking on localhost during development |
+| `IP_HASH_SALT` | Server-only HMAC key of at least 32 bytes for rate limiting and analytics source grouping |
 | `CHAT_TRUSTED_IP_HEADER` | Verified client IP header supplied by the proxy on non-Vercel production hosts |
 | `KEEP_ALIVE_SECRET` | Separate bearer secret for maintenance |
 | `RATE_LIMIT_RETENTION_DAYS` | Optional whole days from 1 to 365, default 7 |
+| `ANALYTICS_RETENTION_DAYS` | Optional whole days from 1 to 365, default 90 |
 | `RESUME_MIN_SIMILARITY` | Optional vector-candidate floor from 0 to 1, default 0; lexical candidates bypass it |
 | `SEMANTIC_CACHE_ENABLED` | Leave empty until cache calibration is verified |
 | `SEMANTIC_CACHE_MIN_SIMILARITY` | Optional cache cosine floor, default 0.95 |

@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { POST } from "./route";
-import { newVisitIdentity } from "../../../lib/analytics/visitor";
 import { recordUsageEvent } from "../../../lib/analytics/metering";
 
 const { retrieve, answer } = vi.hoisted(() => ({ retrieve: vi.fn(), answer: vi.fn() }));
@@ -98,8 +97,7 @@ it("requires admission when public chat is enabled in production", async () => {
   expect(retrieve).not.toHaveBeenCalled();
 });
 
-it("attributes public provider work to a valid visitor cookie", async () => {
-  const identity = newVisitIdentity();
+it("attributes public provider work to server-derived request metadata", async () => {
   send.mockImplementation(async (url: URL) => new URL(url).pathname.endsWith("check_rate_limit")
     ? Response.json(true) : new Response(null, { status: 201 }));
   retrieve.mockImplementation(async () => {
@@ -109,9 +107,11 @@ it("attributes public provider work to a valid visitor cookie", async () => {
   });
   const response = await POST(new Request("https://portfolio.test/api/chat", {
     method: "POST", body: valid,
-    headers: { "x-portfolio-client-ip": ip, cookie: `portfolio_visitor=${identity.visitorCookie}` },
+    headers: { "x-portfolio-client-ip": ip },
   }));
   expect(response.status).toBe(200);
   const analytics = send.mock.calls.find(([url]) => new URL(url).pathname.endsWith("portfolio_analytics_events"));
-  expect(JSON.parse(String(analytics?.[1]?.body))).toMatchObject({ source: "public", visitor_id: identity.visitorId });
+  expect(JSON.parse(String(analytics?.[1]?.body))).toMatchObject({
+    source: "public", source_key: expect.stringMatching(/^[a-f0-9]{64}$/), country_code: "LOCALHOST",
+  });
 });

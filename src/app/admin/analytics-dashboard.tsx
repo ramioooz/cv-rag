@@ -3,9 +3,8 @@
 import { useEffect, useState } from "react";
 
 type Summary = {
-  pageViews: number;
-  uniqueVisitors: number;
-  sessions: number;
+  pageRequests: number;
+  uniqueSources: number;
   chatRequests: number;
   embeddingRequests: number;
   rateLimitedRequests: number;
@@ -18,7 +17,7 @@ type Summary = {
 
 type Trend = {
   period: string;
-  pageViews: number;
+  pageRequests: number;
   chatRequests: number;
   embeddingRequests: number;
   rateLimitedRequests: number;
@@ -40,12 +39,11 @@ type ProviderUsage = {
   estimatedCostUsd: number | null;
 };
 
-type VisitorActivity = {
+type SourceActivity = {
   label: string;
+  countryCode: string;
   lastSeen: string;
-  events: number;
-  pageViews: number;
-  sessions: number;
+  pageRequests: number;
   chatRequests: number;
   embeddingRequests: number;
   rateLimitedRequests: number;
@@ -56,13 +54,23 @@ type VisitorActivity = {
   estimatedCostUsd: number | null;
 };
 
+type CountryActivity = {
+  countryCode: string;
+  sources: number;
+  requests: number;
+  pageRequests: number;
+  chatRequests: number;
+  embeddingRequests: number;
+};
+
 type AnalyticsData = {
   timezone: "UTC";
   granularity: "day" | "month";
   summary: Summary;
   trends: Trend[];
   providers: ProviderUsage[];
-  visitors: { total: number; limit: number; offset: number; items: VisitorActivity[] };
+  sources: { total: number; limit: number; offset: number; items: SourceActivity[] };
+  countries: CountryActivity[];
 };
 
 type Filters = {
@@ -70,15 +78,16 @@ type Filters = {
   to: string;
   page: string;
   activity: string;
+  country: string;
   offset: number;
 };
 
 const pageOptions = [
   ["home", "Home"], ["experience", "Experience"], ["projects", "Projects"],
-  ["education", "Education"], ["skills", "Skills and languages"], ["contact", "Contact"], ["other", "Other"],
+  ["education", "Education"], ["skills", "Skills and languages"], ["contact", "Contact"], ["privacy", "Privacy"], ["other", "Other"],
 ] as const;
 const activityOptions = [
-  ["page_view", "Page views"], ["chat_request", "Chat requests"],
+  ["page_request", "Page requests"], ["chat_request", "Chat requests"],
   ["embedding_request", "Embedding requests"], ["rate_limit", "Rate-limit hits"],
 ] as const;
 const pageSize = 25;
@@ -95,6 +104,7 @@ function defaultFilters(): Filters {
     to: dateString(utcToday),
     page: "all",
     activity: "all",
+    country: "all",
     offset: 0,
   };
 }
@@ -105,8 +115,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function isAnalyticsData(value: unknown): value is AnalyticsData {
   if (!isRecord(value) || value.timezone !== "UTC" || !isRecord(value.summary)
-    || !Array.isArray(value.trends) || !Array.isArray(value.providers) || !isRecord(value.visitors)
-    || !Array.isArray(value.visitors.items)) return false;
+    || !Array.isArray(value.trends) || !Array.isArray(value.providers) || !isRecord(value.sources)
+    || !Array.isArray(value.sources.items) || !Array.isArray(value.countries)) return false;
   return true;
 }
 
@@ -129,6 +139,13 @@ function timestamp(value: string) {
   }).format(date) + " UTC";
 }
 
+function countryName(code: string) {
+  if (code === "LOCALHOST") return "Localhost";
+  if (code === "UNKNOWN") return "Unknown";
+  try { return new Intl.DisplayNames(undefined, { type: "region" }).of(code) ?? code; }
+  catch { return code; }
+}
+
 function Card({ label, value, detail }: { label: string; value: string; detail?: string }) {
   return <article className="rounded-xl border border-stone-700 bg-stone-900 p-5">
     <h3 className="text-sm font-medium text-stone-300">{label}</h3>
@@ -145,7 +162,7 @@ function TrendChart({ trends, granularity }: { trends: Trend[]; granularity: Ana
   const top = 18;
   const bottom = height - 34;
   const series = [
-    { key: "pageViews" as const, label: "Page views", color: "#fde68a" },
+    { key: "pageRequests" as const, label: "Page requests", color: "#fde68a" },
     { key: "chatRequests" as const, label: "Chat requests", color: "#a7f3d0" },
     { key: "embeddingRequests" as const, label: "Embedding requests", color: "#c4b5fd" },
     { key: "rateLimitedRequests" as const, label: "Rate-limit hits", color: "#fca5a5" },
@@ -175,7 +192,7 @@ function TrendChart({ trends, granularity }: { trends: Trend[]; granularity: Ana
     {hasActivity ? <div className="mt-5 overflow-x-auto">
       <svg role="img" aria-labelledby="trend-svg-title trend-svg-description" viewBox={`0 0 ${width} ${height}`} className="min-w-[36rem] w-full">
         <title id="trend-svg-title">Traffic and provider request trends</title>
-        <desc id="trend-svg-description">Four lines compare page views, chat requests, embedding requests, and rate-limit hits over the selected UTC date range.</desc>
+        <desc id="trend-svg-description">Four lines compare page requests, chat requests, embedding requests, and rate-limit hits over the selected UTC date range.</desc>
         {[0, 1, 2, 3].map(line => {
           const y = top + ((bottom - top) * line) / 3;
           return <line key={line} x1={left} x2={right} y1={y} y2={y} stroke="#57534e" strokeDasharray="3 5" />;
@@ -185,11 +202,11 @@ function TrendChart({ trends, granularity }: { trends: Trend[]; granularity: Ana
         {labelIndices.map(index => <text key={trends[index]?.period ?? index} x={trends.length <= 1 ? left : left + ((right - left) * index) / (trends.length - 1)} y={height - 8}
           fill="#d6d3d1" fontSize="12" textAnchor={index === 0 ? "start" : index === trends.length - 1 ? "end" : "middle"}>{trends[index]?.period}</text>)}
       </svg>
-      <figcaption className="sr-only">Daily or monthly totals for page views, chat requests, embedding requests, and rate-limit hits. Data is summarized by UTC period.</figcaption>
+      <figcaption className="sr-only">Daily or monthly totals for page requests, chat requests, embedding requests, and rate-limit hits. Data is summarized by UTC period.</figcaption>
       <table className="sr-only">
         <caption>Traffic and usage totals by period</caption>
-        <thead><tr><th>Period</th><th>Page views</th><th>Chat requests</th><th>Embedding requests</th><th>Rate-limit hits</th></tr></thead>
-        <tbody>{trends.map(item => <tr key={item.period}><th>{item.period}</th><td>{item.pageViews}</td><td>{item.chatRequests}</td><td>{item.embeddingRequests}</td><td>{item.rateLimitedRequests}</td></tr>)}</tbody>
+        <thead><tr><th>Period</th><th>Page requests</th><th>Chat requests</th><th>Embedding requests</th><th>Rate-limit hits</th></tr></thead>
+        <tbody>{trends.map(item => <tr key={item.period}><th>{item.period}</th><td>{item.pageRequests}</td><td>{item.chatRequests}</td><td>{item.embeddingRequests}</td><td>{item.rateLimitedRequests}</td></tr>)}</tbody>
       </table>
     </div> : <p className="mt-6 rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No matching activity was recorded in this period.</p>}
   </figure>;
@@ -203,6 +220,7 @@ export default function AnalyticsDashboard() {
   const query = new URLSearchParams({ from: filters.from, to: filters.to, limit: String(pageSize), offset: String(filters.offset) });
   if (filters.page !== "all") query.set("page", filters.page);
   if (filters.activity !== "all") query.set("activity", filters.activity);
+  if (filters.country !== "all") query.set("country", filters.country);
   const queryString = query.toString();
   const requestKey = `${queryString}:${retry}`;
   const isCurrentResponse = responseState?.key === requestKey;
@@ -228,11 +246,11 @@ export default function AnalyticsDashboard() {
     return () => controller.abort();
   }, [queryString, requestKey]);
 
-  const updateFilter = (name: "from" | "to" | "page" | "activity", value: string) => {
+  const updateFilter = (name: "from" | "to" | "page" | "activity" | "country", value: string) => {
     setFilters(current => {
       const next = { ...current, [name]: value, offset: 0 };
-      if (name === "page" && value !== "all" && next.activity !== "all" && next.activity !== "page_view") next.activity = "page_view";
-      if (name === "activity" && value !== "all" && value !== "page_view") next.page = "all";
+      if (name === "page" && value !== "all" && next.activity !== "all" && next.activity !== "page_request") next.activity = "page_request";
+      if (name === "activity" && value !== "all" && value !== "page_request") next.page = "all";
       return next;
     });
   };
@@ -244,17 +262,17 @@ export default function AnalyticsDashboard() {
   const costDetail = data?.summary.unknownCostRequests
     ? `${number(data.summary.unknownCostRequests)} requests have unknown pricing.`
     : "Estimate from recorded usage; provider invoices may differ.";
-  const pageCount = data ? Math.ceil(data.visitors.total / pageSize) : 0;
+  const pageCount = data ? Math.ceil(data.sources.total / pageSize) : 0;
   const currentPage = Math.floor(filters.offset / pageSize) + 1;
 
   return <section aria-labelledby="analytics-page-title" className="space-y-6">
     <div>
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-200">Usage overview</p>
       <h2 id="analytics-page-title" className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Analytics</h2>
-      <p className="mt-3 max-w-3xl text-stone-300">Understand portfolio visits and provider usage. Visitor rows use pseudonymous labels and do not identify a person. Dates use UTC, and both selected dates are included.</p>
+      <p className="mt-3 max-w-3xl text-stone-300">Server-recorded page requests and provider usage, grouped by a rotating IP-derived source. Raw IP addresses are not stored. Dates use UTC and include both selected dates.</p>
     </div>
 
-    <div aria-label="Analytics filters" className="grid gap-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:grid-cols-2 xl:grid-cols-5">
+    <div aria-label="Analytics filters" className="grid gap-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:grid-cols-2 xl:grid-cols-6">
       <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">From (UTC)
         <input type="date" value={filters.from} max={filters.to} onChange={event => updateFilter("from", event.target.value)}
           className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
@@ -275,10 +293,18 @@ export default function AnalyticsDashboard() {
           <option value="all">All activity</option>{activityOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
+      <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">Country or environment
+        <select value={filters.country} onChange={event => updateFilter("country", event.target.value)}
+          className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+          <option value="all">All countries</option>
+          {filters.country !== "all" && !data?.countries.some(item => item.countryCode === filters.country) && <option value={filters.country}>{countryName(filters.country)}</option>}
+          {data?.countries.map(item => <option key={item.countryCode} value={item.countryCode}>{countryName(item.countryCode)}</option>)}
+        </select>
+      </label>
       <div className="flex min-w-0 items-end">
         <button type="button" onClick={resetFilters} className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 px-4 font-medium text-stone-100 hover:border-amber-200 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Reset filters</button>
       </div>
-      <p className="text-sm text-stone-400 sm:col-span-2 xl:col-span-5">Choose up to 90 UTC days. A page filter applies to page views; selecting another activity clears the page filter.</p>
+      <p className="text-sm text-stone-400 sm:col-span-2 xl:col-span-6">Choose up to 90 UTC days. Page filters apply to page requests; the country filter applies to all event totals.</p>
     </div>
 
     {error && <div role="alert" className="flex flex-col gap-4 rounded-xl border border-red-900 bg-red-950/30 p-5 text-red-200 sm:flex-row sm:items-center sm:justify-between">
@@ -290,14 +316,13 @@ export default function AnalyticsDashboard() {
 
     {data && <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card label="Unique visitors" value={number(data.summary.uniqueVisitors)} detail="Anonymous public visitors" />
-        <Card label="Page views" value={number(data.summary.pageViews)} detail="Portfolio page visits" />
+        <Card label="IP-based sources" value={number(data.summary.uniqueSources)} detail="Pseudonymous groups; rotated every 30 days" />
+        <Card label="Page requests" value={number(data.summary.pageRequests)} detail="Server-recorded portfolio page requests" />
         <Card label="Chat requests" value={number(data.summary.chatRequests)} detail={`${number(data.summary.embeddingRequests)} embedding requests`} />
         <Card label="Estimated cost" value={cost(data.summary.estimatedCostUsd)} detail={costDetail} />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card label="Sessions" value={number(data.summary.sessions)} detail="Based on recorded page-view sessions" />
         <Card label="Rate-limit hits" value={number(data.summary.rateLimitedRequests)} detail="Requests stopped by a rate limit" />
         <Card label="Input tokens" value={number(data.summary.inputTokens)} />
         <Card label="Output tokens" value={number(data.summary.outputTokens)} detail={data.summary.unknownCostRequests ? `${number(data.summary.unknownCostRequests)} requests lack complete pricing data.` : undefined} />
@@ -327,21 +352,34 @@ export default function AnalyticsDashboard() {
         </div>}
       </section>
 
-      <section aria-labelledby="visitor-activity-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
-        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div><h3 id="visitor-activity-title" className="text-lg font-semibold text-amber-100">Visitor activity</h3>
-            <p className="mt-1 text-sm text-stone-400">Pseudonymous labels for anonymous visitor records; they do not identify a person.</p></div>
-          <p className="text-sm text-stone-400">{number(data.visitors.total)} visitors</p>
+      <section aria-labelledby="country-activity-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
+        <div className="mb-4">
+          <h3 id="country-activity-title" className="text-lg font-semibold text-amber-100">Traffic by country and environment</h3>
+          <p className="mt-1 text-sm text-stone-400">Country comes from hosting request metadata. Local development is shown as Localhost.</p>
         </div>
-        {data.visitors.items.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No public visitor activity matched these filters.</p> : <div className="overflow-x-auto">
-          <table className="w-full min-w-[58rem] border-collapse text-left text-sm">
+        {data.countries.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No country activity matched these filters.</p> : <div className="overflow-x-auto">
+          <table className="w-full min-w-[38rem] border-collapse text-left text-sm">
+            <thead><tr className="border-b border-stone-700 text-stone-300"><th scope="col" className="px-3 py-3 font-medium">Country or environment</th><th scope="col" className="px-3 py-3 font-medium">Sources</th><th scope="col" className="px-3 py-3 font-medium">Requests</th><th scope="col" className="px-3 py-3 font-medium">Page requests</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th></tr></thead>
+            <tbody>{data.countries.map(item => <tr key={item.countryCode} className="border-b border-stone-800 last:border-0"><th scope="row" className="px-3 py-3 font-medium text-amber-100">{countryName(item.countryCode)}</th><td className="px-3 py-3">{number(item.sources)}</td><td className="px-3 py-3">{number(item.requests)}</td><td className="px-3 py-3">{number(item.pageRequests)}</td><td className="px-3 py-3">{number(item.chatRequests)}</td><td className="px-3 py-3">{number(item.embeddingRequests)}</td></tr>)}</tbody>
+          </table>
+        </div>}
+      </section>
+
+      <section aria-labelledby="source-activity-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
+        <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+          <div><h3 id="source-activity-title" className="text-lg font-semibold text-amber-100">IP-based source activity</h3>
+            <p className="mt-1 text-sm text-stone-400">Groups use a keyed IP-derived value, never a raw address. People sharing a public IP may appear together.</p></div>
+          <p className="text-sm text-stone-400">{number(data.sources.total)} sources</p>
+        </div>
+        {data.sources.items.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No source activity matched these filters.</p> : <div className="overflow-x-auto">
+          <table className="w-full min-w-[62rem] border-collapse text-left text-sm">
             <thead><tr className="border-b border-stone-700 text-stone-300">
-              <th scope="col" className="px-3 py-3 font-medium">Anonymous visitor</th><th scope="col" className="px-3 py-3 font-medium">Last seen (UTC)</th><th scope="col" className="px-3 py-3 font-medium">Sessions</th><th scope="col" className="px-3 py-3 font-medium">Pages</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th><th scope="col" className="px-3 py-3 font-medium">Tokens in / out</th><th scope="col" className="px-3 py-3 font-medium">Estimated cost</th>
+              <th scope="col" className="px-3 py-3 font-medium">IP-based source</th><th scope="col" className="px-3 py-3 font-medium">Country</th><th scope="col" className="px-3 py-3 font-medium">Last request (UTC)</th><th scope="col" className="px-3 py-3 font-medium">Pages</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th><th scope="col" className="px-3 py-3 font-medium">Tokens in / out</th><th scope="col" className="px-3 py-3 font-medium">Estimated cost</th>
             </tr></thead>
-            <tbody>{data.visitors.items.map(visitor => <tr key={`${visitor.label}:${visitor.lastSeen}`} className="border-b border-stone-800 last:border-0">
-              <th scope="row" className="px-3 py-3 font-medium text-amber-100">{visitor.label}</th><td className="whitespace-nowrap px-3 py-3">{timestamp(visitor.lastSeen)}</td>
-              <td className="px-3 py-3">{number(visitor.sessions)}</td><td className="px-3 py-3">{number(visitor.pageViews)}</td><td className="px-3 py-3">{number(visitor.chatRequests)}</td><td className="px-3 py-3">{number(visitor.embeddingRequests)}</td>
-              <td className="whitespace-nowrap px-3 py-3">{number(visitor.inputTokens)} / {number(visitor.outputTokens)}</td><td className="px-3 py-3">{cost(visitor.estimatedCostUsd)}</td>
+            <tbody>{data.sources.items.map(source => <tr key={`${source.label}:${source.countryCode}:${source.lastSeen}`} className="border-b border-stone-800 last:border-0">
+              <th scope="row" className="whitespace-nowrap px-3 py-3 font-medium text-amber-100">{source.label}</th><td className="px-3 py-3">{countryName(source.countryCode)}</td><td className="whitespace-nowrap px-3 py-3">{timestamp(source.lastSeen)}</td>
+              <td className="px-3 py-3">{number(source.pageRequests)}</td><td className="px-3 py-3">{number(source.chatRequests)}</td><td className="px-3 py-3">{number(source.embeddingRequests)}</td>
+              <td className="whitespace-nowrap px-3 py-3">{number(source.inputTokens)} / {number(source.outputTokens)}</td><td className="px-3 py-3">{cost(source.estimatedCostUsd)}</td>
             </tr>)}</tbody>
           </table>
         </div>}
@@ -350,7 +388,7 @@ export default function AnalyticsDashboard() {
           <div className="flex gap-2">
             <button type="button" disabled={filters.offset === 0} onClick={() => setFilters(current => ({ ...current, offset: Math.max(0, current.offset - pageSize) }))}
               className="min-h-10 rounded-lg border border-stone-600 px-3 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Previous</button>
-            <button type="button" disabled={filters.offset + pageSize >= data.visitors.total} onClick={() => setFilters(current => ({ ...current, offset: current.offset + pageSize }))}
+            <button type="button" disabled={filters.offset + pageSize >= data.sources.total} onClick={() => setFilters(current => ({ ...current, offset: current.offset + pageSize }))}
               className="min-h-10 rounded-lg border border-stone-600 px-3 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Next</button>
           </div>
         </div>}

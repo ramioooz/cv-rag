@@ -5,9 +5,9 @@ import { supabaseRequest } from "../../../../lib/supabase/server";
 
 const headers = { "Cache-Control": "no-store" };
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-const pages = new Set(["home", "experience", "projects", "education", "skills", "contact", "other"]);
-const activities = new Set(["page_view", "chat_request", "embedding_request", "rate_limit"]);
-const parameters = new Set(["from", "to", "page", "activity", "limit", "offset"]);
+const pages = new Set(["home", "experience", "projects", "education", "skills", "contact", "privacy", "other"]);
+const activities = new Set(["page_request", "chat_request", "embedding_request", "rate_limit"]);
+const parameters = new Set(["from", "to", "page", "activity", "country", "limit", "offset"]);
 
 function fail(error: string, status: number) {
   return Response.json({ error }, { status, headers });
@@ -56,11 +56,15 @@ export async function GET(request: NextRequest) {
 
   const page = query.get("page");
   const activity = query.get("activity");
+  const country = query.get("country");
   if ((page !== null && !pages.has(page)) || (activity !== null && !activities.has(activity))) {
     return fail("Choose a supported page and activity filter.", 400);
   }
-  if (page !== null && activity !== null && activity !== "page_view") {
-    return fail("A page filter can only be combined with page views.", 400);
+  if (country !== null && !(/^[A-Z]{2}$/.test(country) || country === "LOCALHOST" || country === "UNKNOWN")) {
+    return fail("Choose a supported country or environment.", 400);
+  }
+  if (page !== null && activity !== null && activity !== "page_request") {
+    return fail("A page filter can only be combined with page requests.", 400);
   }
 
   const limit = integerParameter(query.get("limit"), 25, 100);
@@ -76,14 +80,15 @@ export async function GET(request: NextRequest) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         p_from: from.toISOString(), p_to: toExclusive.toISOString(),
-        p_page: page, p_activity: activity, p_limit: limit, p_offset: offset, p_granularity: granularity,
+        p_page: page, p_activity: activity, p_limit: limit, p_offset: offset,
+        p_granularity: granularity, p_country: country,
       }),
     });
     if (!response.ok) return fail(await adminResponseError(response, "Could not read portfolio analytics."), 503);
     const result: unknown = await response.json();
     if (!isRecord(result) || result.timezone !== "UTC" || !isRecord(result.summary)
-      || !Array.isArray(result.trends) || !Array.isArray(result.providers) || !isRecord(result.visitors)
-      || !Array.isArray(result.visitors.items)) {
+      || !Array.isArray(result.trends) || !Array.isArray(result.providers) || !isRecord(result.sources)
+      || !Array.isArray(result.sources.items) || !Array.isArray(result.countries)) {
       return fail("The analytics response was invalid.", 503);
     }
     return Response.json(result, { headers });

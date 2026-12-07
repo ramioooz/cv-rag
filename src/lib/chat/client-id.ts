@@ -17,11 +17,16 @@ function normalizeAddress(address: string): string {
 }
 
 export function chatClientId(headers: Headers): string {
+  const address = trustedClientAddress(headers);
   const salt = process.env.IP_HASH_SALT;
   if (!salt || Buffer.byteLength(salt) < 32) {
     throw new Error("IP_HASH_SALT must contain at least 32 bytes.");
   }
 
+  return createHmac("sha256", salt).update(`chat-ip:v1:${address}`).digest("hex");
+}
+
+export function trustedClientAddress(headers: Headers): string {
   const trustedHeader = process.env.VERCEL === "1"
     ? "x-vercel-forwarded-for"
     : process.env.CHAT_TRUSTED_IP_HEADER?.trim();
@@ -30,6 +35,5 @@ export function chatClientId(headers: Headers): string {
     throw new Error("Configure a trusted client IP header before enabling chat.");
   }
 
-  const address = trustedHeader ? normalizeAddress(headers.get(trustedHeader) ?? "") : "local-development";
-  return createHmac("sha256", salt).update(`chat-ip:v1:${address}`).digest("hex");
+  return trustedHeader ? normalizeAddress(headers.get(trustedHeader) ?? "") : "local-development";
 }
