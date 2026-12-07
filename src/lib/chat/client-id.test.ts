@@ -48,6 +48,7 @@ it("uses a shared development bucket and ignores untrusted forwarding headers", 
 });
 
 it("rejects a missing or short hashing secret", () => {
+  vi.stubEnv("VERCEL", "1");
   vi.stubEnv("IP_HASH_SALT", "short");
-  expect(() => chatClientId(new Headers())).toThrow("IP_HASH_SALT");
+  expect(() => chatClientId(new Headers({ "x-vercel-forwarded-for": "203.0.113.1" }))).toThrow("IP_HASH_SALT");
 });
