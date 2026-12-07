@@ -180,21 +180,25 @@ events older than `ANALYTICS_RETENTION_DAYS` (default 90, whole days from 1 to
 365) and returns `analyticsDeleted`. Keep this secret separate from admin
 credentials.
 
-The analytics event table stores pseudonymous visitor and session identifiers,
-an event category, an allowlisted page category, and optional provider outcome
-and token counts. It does not store raw IP addresses, full user-agent strings,
-visitor questions, or response content. Only the service role may read or write
-it. The first migration created storage and retention; subsequent changes add
-visit and provider usage collection. The administrator dashboard is a later task.
+The analytics event table stores an event category, an allowlisted page
+category, an optional keyed IP-derived source, country/environment metadata,
+and optional provider outcome and token counts. It does not store raw IP
+addresses, cookies, session IDs, full user-agent strings, visitor questions,
+or response content. Source keys rotate every 30 days. Local development uses
+the `LOCALHOST` country/environment label without a geo lookup. Only the service
+role may read or write the table. The migrations create storage, retention,
+server-side page-request logging, provider metering, and the administrator read
+function.
 
 The service-role-only `read_portfolio_analytics` database function returns
-summary totals, zero-filled trends, provider/model totals, and paginated visitor
-activity without returning visitor IDs. The admin read endpoint accepts
-`from` and `to` as inclusive UTC dates, optional `page` and `activity` filters,
-and `limit`/`offset` pagination. A 31-day or shorter range uses daily buckets;
-longer ranges use monthly buckets. The maximum query range is 90 UTC days,
-matching event retention. Estimates with missing token counts or unknown prices
-remain null, with a separate count showing how many costs are unknown.
+summary totals, zero-filled trends, provider/model totals, country totals, and
+paginated IP-source summaries without returning source keys. The admin read
+endpoint accepts `from` and `to` as inclusive UTC dates, optional `page`,
+`activity`, and `country` filters, and `limit`/`offset` pagination. A 31-day or
+shorter range uses daily buckets; longer ranges use monthly buckets. The maximum
+query range is 90 UTC days, matching event retention. Estimates with missing
+token counts or unknown prices remain null, with a separate count showing how
+many costs are unknown.
 
 ## Usage estimates
 
@@ -203,9 +207,11 @@ transport failure, or denied budget request. A reused answer writes a separate
 `cache_hit` event. Rejected requests and cache hits have an estimated cost of
 zero because no generation request was sent. Failed dispatched requests, missing
 token counts, and unpriced models keep their cost as `NULL` (unknown). Public
-events without a visitor's analytics permission remain unattributed; include
-that group when reconciling per-visitor and aggregate totals. No prompts,
-answers, or raw IP addresses are written to the analytics table.
+provider events are attached to the request-derived IP source when a trusted
+client address is available. Requests with no trusted address remain in
+aggregate provider totals but cannot be included in source groupings. No
+prompts, answers, cookies, or raw IP addresses are written to the analytics
+table.
 
 Costs use versioned **paid standard** prices effective when the event was
 recorded. They are estimates, not invoices: free allowances, caching discounts,

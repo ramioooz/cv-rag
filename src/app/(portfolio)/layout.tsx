@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { readActiveResumeDownload } from "../../lib/resume/download";
 import { readPortfolio, visibleSections } from "./sections";
-import VisitTracker from "./visit-tracker";
 
 export default async function PortfolioLayout({ children }: { children: ReactNode }) {
   const [state, download] = await Promise.all([
@@ -39,7 +38,9 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
       <main id="portfolio-main" tabIndex={-1} className="mx-auto max-w-5xl scroll-mt-28 px-5 py-12 sm:scroll-mt-20 sm:px-8 sm:py-20">
         {children}
       </main>
-      <VisitTracker />
+      <footer className="mx-auto max-w-5xl px-5 pb-8 text-sm text-stone-500 sm:px-8">
+        <Link href="/privacy" className="underline underline-offset-4 hover:text-stone-300">Privacy information</Link>
+      </footer>
     </div>
   );
 }
