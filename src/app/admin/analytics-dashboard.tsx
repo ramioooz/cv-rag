@@ -255,28 +255,28 @@ export default function AnalyticsDashboard() {
     </div>
 
     <div aria-label="Analytics filters" className="grid gap-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:grid-cols-2 xl:grid-cols-5">
-      <label className="grid gap-2 text-sm font-medium text-stone-200">From (UTC)
+      <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">From (UTC)
         <input type="date" value={filters.from} max={filters.to} onChange={event => updateFilter("from", event.target.value)}
-          className="min-h-11 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
+          className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
       </label>
-      <label className="grid gap-2 text-sm font-medium text-stone-200">To (UTC)
+      <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">To (UTC)
         <input type="date" value={filters.to} min={filters.from} max={dateString(new Date())} onChange={event => updateFilter("to", event.target.value)}
-          className="min-h-11 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
+          className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
       </label>
-      <label className="grid gap-2 text-sm font-medium text-stone-200">Portfolio page
+      <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">Portfolio page
         <select value={filters.page} onChange={event => updateFilter("page", event.target.value)}
-          className="min-h-11 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+          className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
           <option value="all">All pages</option>{pageOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <label className="grid gap-2 text-sm font-medium text-stone-200">Activity
+      <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">Activity
         <select value={filters.activity} onChange={event => updateFilter("activity", event.target.value)}
-          className="min-h-11 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+          className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
           <option value="all">All activity</option>{activityOptions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
-      <div className="flex items-end">
-        <button type="button" onClick={resetFilters} className="min-h-11 w-full rounded-lg border border-stone-600 px-4 font-medium text-stone-100 hover:border-amber-200 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Reset filters</button>
+      <div className="flex min-w-0 items-end">
+        <button type="button" onClick={resetFilters} className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 px-4 font-medium text-stone-100 hover:border-amber-200 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Reset filters</button>
       </div>
       <p className="text-sm text-stone-400 sm:col-span-2 xl:col-span-5">Choose up to 90 UTC days. A page filter applies to page views; selecting another activity clears the page filter.</p>
     </div>
