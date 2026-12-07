@@ -11,12 +11,12 @@ begin
     end if;
 
     insert into public.portfolio_analytics_events
-        (occurred_at, visitor_id, session_id, source, event_type, page_key)
-    values (statement_timestamp() - interval '91 days', gen_random_uuid(), gen_random_uuid(), 'public', 'page_view', 'home')
+        (occurred_at, source, event_type, page_key, source_key, country_code, environment)
+    values (statement_timestamp() - interval '91 days', 'public', 'page_request', 'home', repeat('a', 64), 'LOCALHOST', 'development')
     returning id into old_id;
     insert into public.portfolio_analytics_events
-        (visitor_id, session_id, source, event_type, page_key)
-    values (gen_random_uuid(), gen_random_uuid(), 'public', 'page_view', 'contact')
+        (source, event_type, page_key, source_key, country_code, environment)
+    values ('public', 'page_request', 'contact', repeat('b', 64), 'AE', 'production')
     returning id into fresh_id;
 
     removed := public.prune_portfolio_analytics(90);
@@ -26,9 +26,9 @@ begin
     end if;
 
     begin
-        insert into public.portfolio_analytics_events (source, event_type, page_key)
-        values ('public', 'page_view', 'home');
-        raise exception 'Missing anonymous visitor identity was accepted';
+        insert into public.portfolio_analytics_events (source, event_type)
+        values ('public', 'page_request');
+        raise exception 'Page request without a page key was accepted';
     exception when check_violation then null;
     end;
     insert into public.portfolio_analytics_events

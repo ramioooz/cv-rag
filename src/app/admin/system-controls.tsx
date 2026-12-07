@@ -6,6 +6,7 @@ import PiiRedactionSettings from "./pii-redaction-settings";
 
 const confirmationPhrase = "Confirm";
 const providerKeysConfirmationPhrase = "Confirm";
+const analyticsConfirmationPhrase = "RESET ANALYTICS";
 type BudgetValues = { chatRpm: string; chatRpd: string; embeddingRpm: string; embeddingRpd: string };
 const emptyBudgets: BudgetValues = { chatRpm: "", chatRpd: "", embeddingRpm: "", embeddingRpd: "" };
 
@@ -13,16 +14,22 @@ export default function SystemControls() {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const providerKeysDialogRef = useRef<HTMLDialogElement>(null);
+  const analyticsDialogRef = useRef<HTMLDialogElement>(null);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [providerKeysDialogOpen, setProviderKeysDialogOpen] = useState(false);
+  const [analyticsDialogOpen, setAnalyticsDialogOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [providerKeysConfirmation, setProviderKeysConfirmation] = useState("");
+  const [analyticsConfirmation, setAnalyticsConfirmation] = useState("");
   const [pending, setPending] = useState(false);
   const [providerKeysPending, setProviderKeysPending] = useState(false);
+  const [analyticsPending, setAnalyticsPending] = useState(false);
   const [error, setError] = useState("");
   const [providerKeysError, setProviderKeysError] = useState("");
+  const [analyticsError, setAnalyticsError] = useState("");
   const [completed, setCompleted] = useState(false);
   const [providerKeysDeleted, setProviderKeysDeleted] = useState(false);
+  const [analyticsDeletedCount, setAnalyticsDeletedCount] = useState<number | null>(null);
   const [budgets, setBudgets] = useState<BudgetValues>(emptyBudgets);
   const [budgetSource, setBudgetSource] = useState({ chat: "environment", embedding: "environment" });
   const [budgetsLoading, setBudgetsLoading] = useState(true);
@@ -70,6 +77,13 @@ export default function SystemControls() {
     if (providerKeysDialogOpen && !dialog.open) dialog.showModal();
     if (!providerKeysDialogOpen && dialog.open) dialog.close();
   }, [providerKeysDialogOpen]);
+
+  useEffect(() => {
+    const dialog = analyticsDialogRef.current;
+    if (!dialog) return;
+    if (analyticsDialogOpen && !dialog.open) dialog.showModal();
+    if (!analyticsDialogOpen && dialog.open) dialog.close();
+  }, [analyticsDialogOpen]);
 
   async function resetPortfolio() {
     setPending(true);
@@ -136,6 +150,35 @@ export default function SystemControls() {
       setProviderKeysError(cause instanceof Error ? cause.message : "Could not delete the saved provider API keys.");
     } finally {
       setProviderKeysPending(false);
+    }
+  }
+
+  async function resetAnalytics() {
+    setAnalyticsPending(true);
+    setAnalyticsError("");
+    try {
+      const response = await fetch("/api/admin/analytics/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ confirmation: analyticsConfirmation }),
+      });
+      const data: unknown = await response.json().catch(() => null);
+      const deletedCount = data && typeof data === "object" && !Array.isArray(data)
+        && "deletedCount" in data && typeof data.deletedCount === "number" && Number.isSafeInteger(data.deletedCount)
+        ? data.deletedCount : null;
+      if (!response.ok || deletedCount === null) {
+        const message = data && typeof data === "object" && !Array.isArray(data)
+          && "error" in data && typeof data.error === "string" ? data.error : "Could not reset analytics data.";
+        throw new Error(message);
+      }
+      setAnalyticsDialogOpen(false);
+      setAnalyticsConfirmation("");
+      setAnalyticsDeletedCount(deletedCount);
+      router.refresh();
+    } catch (cause) {
+      setAnalyticsError(cause instanceof Error ? cause.message : "Could not reset analytics data.");
+    } finally {
+      setAnalyticsPending(false);
     }
   }
 
@@ -214,9 +257,23 @@ export default function SystemControls() {
             </p>
             <p className="text-sm font-medium text-red-300">This cannot be undone. Shared rate limits and provider usage protections stay in place.</p>
           </div>
-          <button type="button" disabled={pending || providerKeysPending} onClick={() => { setError(""); setDialogOpen(true); }}
+          <button type="button" disabled={pending || providerKeysPending || analyticsPending} onClick={() => { setError(""); setDialogOpen(true); }}
             className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
             Reset portfolio data…
+          </button>
+        </div>
+        <div className="flex flex-col gap-4 border-b border-stone-700 pb-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="space-y-2">
+            <h4 className="font-medium text-stone-100">Analytics history</h4>
+            <p className="max-w-3xl text-sm text-stone-200">
+              Permanently delete recorded page requests, provider usage, and estimated cost history. This does not change portfolio content or settings.
+            </p>
+            <p className="text-sm font-medium text-red-300">This cannot be undone. New analytics records continue after the reset.</p>
+          </div>
+          <button type="button" disabled={pending || providerKeysPending || analyticsPending}
+            onClick={() => { setAnalyticsError(""); setAnalyticsDeletedCount(null); setAnalyticsDialogOpen(true); }}
+            className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
+            Reset analytics…
           </button>
         </div>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -227,7 +284,7 @@ export default function SystemControls() {
             </p>
             <p className="text-sm font-medium text-red-300">Chat and the RAG Wizard stay unavailable until new keys are entered and tested.</p>
           </div>
-          <button type="button" disabled={pending || providerKeysPending} onClick={() => { setProviderKeysError(""); setProviderKeysDialogOpen(true); }}
+          <button type="button" disabled={pending || providerKeysPending || analyticsPending} onClick={() => { setProviderKeysError(""); setProviderKeysDialogOpen(true); }}
             className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
             Delete provider keys…
           </button>
@@ -236,6 +293,8 @@ export default function SystemControls() {
 
       {completed && <p role="status" className="text-emerald-300">All résumé and profile data has been reset. You can start again by uploading a résumé.</p>}
       {error && !dialogOpen && <p role="alert" className="text-red-300">{error}</p>}
+      {analyticsDeletedCount !== null && <p role="status" className="text-emerald-300">Analytics history cleared ({analyticsDeletedCount} records). New requests will be recorded normally.</p>}
+      {analyticsError && !analyticsDialogOpen && <p role="alert" className="text-red-300">{analyticsError}</p>}
       {providerKeysDeleted && <p role="status" className="text-emerald-300">Saved provider API keys were deleted.</p>}
       {providerKeysError && !providerKeysDialogOpen && <p role="alert" className="text-red-300">{providerKeysError}</p>}
 
@@ -264,6 +323,37 @@ export default function SystemControls() {
               <button type="button" disabled={pending || confirmation.trim().toLowerCase() !== confirmationPhrase.toLowerCase()} onClick={() => void resetPortfolio()}
                 className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
                 {pending ? "Resetting…" : "Delete all data"}
+              </button>
+            </div>
+          </div>
+        </dialog>
+      )}
+
+      {analyticsDialogOpen && (
+        <dialog ref={analyticsDialogRef} aria-labelledby="analytics-reset-confirm-title" onCancel={(event) => {
+          event.preventDefault();
+          if (!analyticsPending) setAnalyticsDialogOpen(false);
+        }}
+          className="m-auto w-[calc(100%-2rem)] max-w-xl rounded-xl border border-stone-600 bg-stone-900 p-0 text-stone-100 shadow-2xl backdrop:bg-stone-950/80">
+          <div className="space-y-4 p-5 sm:p-6">
+            <h3 id="analytics-reset-confirm-title" className="text-xl font-semibold text-amber-200">Reset analytics history?</h3>
+            <p>This permanently deletes all recorded page requests, provider usage, and estimated cost history. Portfolio content, provider settings, and rate limits are not changed.</p>
+            <p className="font-semibold text-red-300">This cannot be undone.</p>
+            <label htmlFor="analytics-reset-confirmation" className="block">
+              <span className="mb-1 block">Type <strong>{analyticsConfirmationPhrase}</strong> to confirm.</span>
+              <input id="analytics-reset-confirmation" autoFocus value={analyticsConfirmation} disabled={analyticsPending}
+                onChange={(event) => setAnalyticsConfirmation(event.target.value)}
+                className="w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 font-mono focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
+            </label>
+            {analyticsError && <p role="alert" className="text-sm text-red-300">{analyticsError}</p>}
+            <div className="flex flex-wrap justify-end gap-3">
+              <button type="button" disabled={analyticsPending} onClick={() => { setAnalyticsDialogOpen(false); setAnalyticsConfirmation(""); setAnalyticsError(""); }}
+                className="rounded-lg border border-stone-600 px-4 py-2 font-medium hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
+                Cancel
+              </button>
+              <button type="button" disabled={analyticsPending || analyticsConfirmation !== analyticsConfirmationPhrase} onClick={() => void resetAnalytics()}
+                className="rounded-lg bg-red-700 px-4 py-2 font-semibold text-white hover:bg-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
+                {analyticsPending ? "Resetting…" : "Delete analytics history"}
               </button>
             </div>
           </div>
