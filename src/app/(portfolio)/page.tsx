@@ -34,9 +34,9 @@ export default async function Home() {
           alt={`Portrait of ${profile.name}`} width={256} height={256} unoptimized priority
           className="relative z-10 aspect-square w-56 shrink-0 rounded-xl border border-stone-700 object-cover sm:w-64" />}
         <div className="relative z-10 min-w-0">
-          <h1 className="text-4xl font-semibold tracking-tight sm:text-6xl">{profile?.name ?? "Portfolio"}</h1>
+          <h1 className="text-4xl font-semibold tracking-tight text-stone-200 sm:text-6xl">{profile?.name ?? "Portfolio"}</h1>
           {profile?.title && <p className="mt-3 text-xl text-amber-200 sm:text-2xl">{profile.title}</p>}
-          {profile?.summary && <p className="mt-5 max-w-xl whitespace-pre-line text-base leading-7 text-stone-400">{profile.summary}</p>}
+          {profile?.summary && <p className="mt-5 max-w-xl whitespace-pre-line text-base leading-7 text-stone-300">{profile.summary}</p>}
         </div>
       </section>
       {cards.length > 0 && (
