@@ -46,7 +46,7 @@ function ControlRow({ title, description, icon, children, className = "" }: {
     <div className="flex min-w-0 items-start gap-3.5">
       <SettingIcon name={icon} />
       <div className="min-w-0 pt-0.5">
-        <h3 className="font-semibold text-amber-100">{title}</h3>
+        <h3 className="font-semibold text-amber-200">{title}</h3>
         <p className="mt-1 text-sm leading-6 text-stone-400">{description}</p>
       </div>
     </div>

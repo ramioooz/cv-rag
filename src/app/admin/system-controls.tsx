@@ -227,7 +227,7 @@ export default function SystemControls() {
         <div className="flex items-start gap-3.5">
           <BudgetIcon name="provider" />
           <div className="min-w-0 space-y-1">
-            <h3 id="provider-budgets-title" className="font-semibold text-amber-100">Provider request budgets</h3>
+            <h3 id="provider-budgets-title" className="font-semibold text-amber-200">Provider request budgets</h3>
             <p className="max-w-3xl text-sm leading-6 text-stone-400">
               Shared request ceilings for visitors and app instances. Suggested free-tier starting values are 15 chat requests/minute and 500/day for Gemini 3.1 Flash-Lite, plus 100 embedding requests/minute and 1,000/day for Gemini Embedding.
               Google assigns project-specific quotas that can change, so check the active limits in AI Studio. The app does not check billing or switch to a paid fallback.
@@ -270,7 +270,7 @@ export default function SystemControls() {
             <div className="flex min-w-0 items-start gap-3.5">
               <DangerIcon name="reset" />
               <div className="min-w-0 pt-0.5">
-                <h4 className="font-semibold text-amber-100">Reset portfolio data</h4>
+                <h4 className="font-semibold text-amber-200">Reset portfolio data</h4>
                 <p className="mt-1 text-sm leading-6 text-stone-400">
                   Permanently remove the uploaded résumé PDF, prepared chunks and embeddings, profile drafts, published profile, and ingestion history.
                 </p>
@@ -286,7 +286,7 @@ export default function SystemControls() {
             <div className="flex min-w-0 items-start gap-3.5">
               <DangerIcon name="analytics" />
               <div className="min-w-0 pt-0.5">
-                <h4 className="font-semibold text-amber-100">Analytics history</h4>
+                <h4 className="font-semibold text-amber-200">Analytics history</h4>
                 <p className="mt-1 text-sm leading-6 text-stone-400">
                   Delete recorded page requests, provider usage, and estimated cost history. This does not change portfolio content or settings.
                 </p>
@@ -303,7 +303,7 @@ export default function SystemControls() {
             <div className="flex min-w-0 items-start gap-3.5">
               <DangerIcon name="keys" />
               <div className="min-w-0 pt-0.5">
-                <h4 className="font-semibold text-amber-100">Saved provider API keys</h4>
+                <h4 className="font-semibold text-amber-200">Saved provider API keys</h4>
                 <p className="mt-1 text-sm leading-6 text-stone-400">
                   Remove the saved chat and embedding API keys. You can enter and test new keys in Provider Settings.
                 </p>
@@ -428,7 +428,7 @@ function BudgetGroup({ icon, title, description, children }: {
     <div className="flex items-start gap-3">
       <BudgetIcon name={icon} />
       <div>
-        <h4 className="font-semibold text-amber-100">{title}</h4>
+        <h4 className="font-semibold text-amber-200">{title}</h4>
         <p className="mt-1 text-sm leading-5 text-stone-400">{description}</p>
       </div>
     </div>

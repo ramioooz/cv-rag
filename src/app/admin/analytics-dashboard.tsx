@@ -171,7 +171,7 @@ function Card({ icon, label, value, detail }: { icon: AnalyticsIconName; label: 
   return <article className="rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
     <div className="flex items-center gap-3">
       <AnalyticsIcon name={icon} />
-      <h3 className="text-sm font-medium text-stone-300">{label}</h3>
+      <h3 className="text-sm font-medium text-amber-200">{label}</h3>
     </div>
     <p className="mt-3 text-3xl font-semibold tracking-tight text-amber-100">{value}</p>
     {detail && <p className="mt-2 text-sm leading-6 text-stone-400">{detail}</p>}
@@ -205,7 +205,7 @@ function TrendChart({ trends, granularity }: { trends: Trend[]; granularity: Ana
       <div className="flex items-start gap-3">
         <AnalyticsIcon name="chart" />
         <div>
-          <h3 id="analytics-trend-title" className="text-lg font-semibold text-amber-100">Traffic and usage</h3>
+          <h3 id="analytics-trend-title" className="text-lg font-semibold text-amber-200">Traffic and usage</h3>
           <p className="mt-1 text-sm text-stone-400">{granularity === "day" ? "Daily" : "Monthly"} totals in UTC</p>
         </div>
       </div>
@@ -296,17 +296,17 @@ export default function AnalyticsDashboard() {
   return <section aria-labelledby="analytics-page-title" className="space-y-6">
     <div>
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-200">Usage overview</p>
-      <h2 id="analytics-page-title" className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Analytics</h2>
+      <h2 id="analytics-page-title" className="mt-2 text-3xl font-semibold tracking-tight text-amber-200 sm:text-4xl">Analytics</h2>
       <p className="mt-3 max-w-3xl text-stone-300">Server-recorded page requests and provider usage, grouped by a rotating IP-derived source. Raw IP addresses are not stored. Dates use UTC and include both selected dates.</p>
     </div>
 
     <div aria-label="Analytics filters" className="grid gap-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:grid-cols-2 sm:p-5 xl:grid-cols-6">
       <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">From (UTC)
-        <input type="date" value={filters.from} max={filters.to} onChange={event => updateFilter("from", event.target.value)}
+        <input type="date" value={filters.from} max={filters.to} onChange={event => updateFilter("from", event.target.value)} style={{ colorScheme: "dark" }}
           className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
       </label>
       <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">To (UTC)
-        <input type="date" value={filters.to} min={filters.from} max={dateString(new Date())} onChange={event => updateFilter("to", event.target.value)}
+        <input type="date" value={filters.to} min={filters.from} max={dateString(new Date())} onChange={event => updateFilter("to", event.target.value)} style={{ colorScheme: "dark" }}
           className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
       </label>
       <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">Portfolio page
@@ -364,7 +364,7 @@ export default function AnalyticsDashboard() {
         <div className="mb-4 flex items-start gap-3">
           <AnalyticsIcon name="provider" />
           <div>
-            <h3 id="provider-breakdown-title" className="text-lg font-semibold text-amber-100">Provider and model usage</h3>
+            <h3 id="provider-breakdown-title" className="text-lg font-semibold text-amber-200">Provider and model usage</h3>
             <p className="mt-1 text-sm text-stone-400">Chat and embedding requests are counted separately. Cache hits and denied requests are shown from recorded outcomes.</p>
           </div>
         </div>
@@ -387,7 +387,7 @@ export default function AnalyticsDashboard() {
         <div className="mb-4 flex items-start gap-3">
           <AnalyticsIcon name="country" />
           <div>
-            <h3 id="country-activity-title" className="text-lg font-semibold text-amber-100">Traffic by country and environment</h3>
+            <h3 id="country-activity-title" className="text-lg font-semibold text-amber-200">Traffic by country and environment</h3>
             <p className="mt-1 text-sm text-stone-400">Top 10 countries by request volume. Country comes from hosting request metadata; local development is shown as Localhost.</p>
           </div>
         </div>
@@ -401,7 +401,7 @@ export default function AnalyticsDashboard() {
 
       <section aria-labelledby="source-activity-title" className="rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div className="flex items-start gap-3"><AnalyticsIcon name="activity" /><div><h3 id="source-activity-title" className="text-lg font-semibold text-amber-100">IP-based source activity</h3>
+          <div className="flex items-start gap-3"><AnalyticsIcon name="activity" /><div><h3 id="source-activity-title" className="text-lg font-semibold text-amber-200">IP-based source activity</h3>
             <p className="mt-1 text-sm text-stone-400">Groups use a keyed IP-derived value, never a raw address. People sharing a public IP may appear together.</p></div></div>
           <p className="text-sm text-stone-400">{number(data.sources.total)} sources · 10 per page</p>
         </div>
