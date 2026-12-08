@@ -29,7 +29,7 @@ export default async function AdminSettingsLayout({ children }: { children: Reac
   return <div className="min-h-dvh bg-stone-950 text-stone-100">
     <header className="border-b border-stone-800">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <span className="font-semibold text-amber-200">Portfolio administration</span>
+        <span className="font-semibold text-amber-200">PORTFOLIO ADMINISTRATION</span>
         <form method="post" action="/api/admin/sign-out" className="shrink-0">
           <button type="submit" className="rounded-lg border border-stone-600 px-4 py-2 text-sm font-medium hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
             Sign out
