@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { readActiveResumeDownload } from "../../lib/resume/download";
-import { formatStarCount, readSourceRepositoryStarCount, sourceRepositoryUrl } from "../../lib/portfolio/source-repository";
+import { formatStarCount, readSourceRepositoryStars, sourceRepositoryUrl } from "../../lib/portfolio/source-repository";
 import { PortfolioIcon } from "./icons";
 import { readPortfolio, visibleSections } from "./sections";
 
@@ -13,8 +13,8 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
     && download.activeResumeId === state.activeResumeId
     ? download.activeResumeId : null;
   const repositoryLinkVisible = state?.repositoryLinkVisible !== false;
-  const starCount = repositoryLinkVisible ? await readSourceRepositoryStarCount() : null;
-  const starLabel = starCount === null ? "" : `, ${starCount} ${starCount === 1 ? "star" : "stars"}`;
+  const stars = repositoryLinkVisible ? await readSourceRepositoryStars() : null;
+  const starLabel = stars?.status === "available" ? `, ${stars.count} ${stars.count === 1 ? "star" : "stars"}` : "";
   const name = state?.profile?.name ?? "Portfolio";
   return (
     <div className="flex min-h-screen flex-col bg-stone-950 text-stone-100">
@@ -64,11 +64,17 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                   className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
                   <PortfolioIcon name="github" className="size-4" />
                   <span>GitHub</span>
-                  <span className="inline-flex items-center gap-1" aria-label={starCount === null
-                    ? "Star count unavailable while the repository is private"
-                    : `${starCount} ${starCount === 1 ? "star" : "stars"}`}>
-                    <span aria-hidden="true">★</span>{starCount === null ? "—" : formatStarCount(starCount)}
-                  </span>
+                  {stars?.status === "available" ? (
+                    <span className="inline-flex items-center gap-1" aria-label={`${stars.count} ${stars.count === 1 ? "star" : "stars"}`}>
+                      <span aria-hidden="true">★</span>{formatStarCount(stars.count)}
+                    </span>
+                  ) : stars?.status === "private" ? (
+                    <span className="text-xs" aria-label="Star count available after the repository is public">Private</span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1" aria-label="Star count temporarily unavailable">
+                      <span aria-hidden="true">★</span>—
+                    </span>
+                  )}
                 </a>
               </li>}
               {downloadId && <li>
