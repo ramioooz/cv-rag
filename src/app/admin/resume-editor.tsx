@@ -212,7 +212,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
         <h2 id="resume-upload-title" className="text-xl font-semibold text-amber-200">Résumé</h2>
         <div className="flex flex-col gap-5">
           {hasActiveResume && <section className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5" aria-label="Active résumé">
-            <h3 className="flex items-center gap-3 font-semibold text-stone-100">
+            <h3 className="flex items-center gap-3 font-semibold text-amber-200">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 text-amber-300" fill="none" stroke="currentColor" strokeWidth="1.8"><circle cx="12" cy="12" r="9" /><path d="M12 10.5v6" strokeLinecap="round" /><circle cx="12" cy="7.5" r=".8" fill="currentColor" stroke="none" /></svg>
               An active résumé is already published
             </h3>
@@ -230,7 +230,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
             <p className="text-sm text-stone-300">Your current profile and résumé stay live until you publish a replacement.</p>
           </section>}
           <form onSubmit={upload} className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
-            <h3 className="flex items-center gap-2 font-semibold text-stone-100">
+            <h3 className="flex items-center gap-2 font-semibold text-amber-200">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5" /></svg>
               {hasActiveResume ? "Upload or replace CV" : "Upload CV"}
             </h3>
@@ -246,7 +246,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
             </div>
           </form>
           <section className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
-            <h3 className="flex items-center gap-2 font-semibold text-stone-100">
+            <h3 className="flex items-center gap-2 font-semibold text-amber-200">
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></svg>
               Prepare chunks
             </h3>

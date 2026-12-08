@@ -124,11 +124,14 @@ export default function ProviderSettings() {
     finally { setTesting(null); }
   }
 
-  return <section aria-labelledby="model-provider-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
+  return <section aria-labelledby="model-provider-title" className="space-y-5">
     <h2 id="model-provider-title" className="text-xl font-semibold text-amber-200">Provider Settings</h2>
-    <section aria-labelledby="provider-model-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-900 p-4">
-      <div className="space-y-2"><h3 id="provider-model-title" className="font-semibold text-amber-200">Provider Model</h3>
-        <p className="max-w-3xl text-sm text-stone-300">Choose one provider for visitor answers and profile draft generation. Keys are stored server-side. Provider failures do not switch to another provider.</p></div>
+    <section aria-labelledby="provider-model-title" className="space-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
+      <div className="flex items-start gap-3.5">
+        <ProviderSettingsIcon name="provider" />
+        <div className="min-w-0 space-y-1"><h3 id="provider-model-title" className="font-semibold text-amber-200">Provider Model</h3>
+          <p className="max-w-3xl text-sm leading-6 text-stone-400">Choose one provider for visitor answers and profile draft generation. Keys are stored server-side. Provider failures do not switch to another provider.</p></div>
+      </div>
     <form onSubmit={saveChat} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <label className="block space-y-1 text-sm"><span>Provider</span><select value={provider} disabled={loading || pending !== null || testing !== null}
@@ -151,9 +154,12 @@ export default function ProviderSettings() {
     {chatNotice && <p role="status" className="text-sm text-emerald-300">{chatNotice}</p>}{chatError && <p role="alert" className="text-sm text-red-300">{chatError}</p>}
     </section>
 
-    <section aria-labelledby="embedding-model-title" className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
-      <div><h3 id="embedding-model-title" className="font-semibold text-amber-200">Embedding Model</h3>
-        <p className="mt-1 text-sm text-stone-300">The active model serves the published résumé. A saved change stays pending until you rebuild and publish the résumé with that model.</p></div>
+    <section aria-labelledby="embedding-model-title" className="space-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
+      <div className="flex items-start gap-3.5">
+        <ProviderSettingsIcon name="embedding" />
+        <div className="min-w-0"><h3 id="embedding-model-title" className="font-semibold text-amber-200">Embedding Model</h3>
+          <p className="mt-1 text-sm leading-6 text-stone-400">The active model serves the published résumé. A saved change stays pending until you rebuild and publish the résumé with that model.</p></div>
+      </div>
       {settings && <p role="status" className={settings.embedding.pending ? "text-amber-200" : "text-emerald-300"}>
         Active: {settings.embedding.active.provider} · {settings.embedding.active.model} · {settings.embedding.active.dimensions} dimensions
         {settings.embedding.pending && <> · Pending: {settings.embedding.pending.provider} · {settings.embedding.pending.model} · {settings.embedding.pending.dimensions} dimensions</>}
@@ -183,4 +189,13 @@ export default function ProviderSettings() {
       {embeddingNotice && <p role="status" className="text-sm text-emerald-300">{embeddingNotice}</p>}{embeddingError && <p role="alert" className="text-sm text-red-300">{embeddingError}</p>}
     </section>
   </section>;
+}
+
+function ProviderSettingsIcon({ name }: { name: "provider" | "embedding" }) {
+  return <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      {name === "provider" ? <><path d="M4 6h16M4 12h16M4 18h16" /><circle cx="9" cy="6" r="1.5" fill="currentColor" /><circle cx="15" cy="12" r="1.5" fill="currentColor" /><circle cx="7" cy="18" r="1.5" fill="currentColor" /></>
+        : <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></>}
+    </svg>
+  </span>;
 }
