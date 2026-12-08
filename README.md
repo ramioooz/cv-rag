@@ -54,6 +54,13 @@ response and embedding model keys in Provider Settings. The app saves them in
 Supabase Vault. The default models are `gemini-3.1-flash-lite` for answers and
 `gemini-embedding-001` for 768-dimensional embeddings.
 
+The example environment file starts with suggested Gemini free-tier budgets:
+15 chat requests per minute and 500 per day, plus 100 embedding requests per
+minute and 1,000 per day. Google assigns quotas per project and model, and these
+limits can change; confirm the active values in [Google AI Studio's rate-limit
+page](https://aistudio.google.com/rate-limit). Admin-saved system settings take
+precedence over the environment values.
+
 Fill in the applicable values in `.env.local`. Generate a different random
 value for each secret and signing or hashing key, for example by running
 `openssl rand -hex 32` separately for each. Keep values out of Git; the tracked
@@ -63,8 +70,8 @@ value for each secret and signing or hashing key, for example by running
 | --- | --- |
 | `SUPABASE_URL` | Project API URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase secret key |
-| `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD` | Required positive shared chat request limits per minute/day |
-| `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Required positive shared embedding request limits per minute/day |
+| `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD` | Shared chat requests per minute/day (suggested Gemini free-tier starting values: `15` / `500`) |
+| `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Shared embedding requests per minute/day (suggested Gemini free-tier starting values: `100` / `1000`) |
 | `ADMIN_SECRET` | Password for admin sign-in and optional direct ingestion |
 | `ADMIN_SESSION_SECRET` | Separate session-signing secret of at least 32 bytes |
 | `APP_ORIGIN` | Public origin when running behind a reverse proxy |
