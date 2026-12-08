@@ -112,15 +112,15 @@ function PublicContactSettings({ active, piiRedactionEnabled, profileError }: {
   return <ControlRow icon="contact" title="Public contact details"
     description={piiRedactionEnabled
       ? "Personal contact details are hidden while PII redaction is enabled."
-      : "Choose whether your published email, phone, website, and location appear on your portfolio."}>
+      : "Edit contact details in the profile wizard. Choose whether your email, phone, website, and location appear on your portfolio."}>
     <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
       <div className="text-right">
         <p className="text-sm text-stone-300">{piiRedactionEnabled ? "Unavailable" : visible ? "Visible" : "Hidden"}</p>
         <Status pending={pending} error={error} />
-        {!published && active !== null && <p className="text-sm text-orange-300">Publish a profile first.</p>}
+        {!published && active !== null && <p className="text-sm text-orange-300">Publish a profile before managing public contact details.</p>}
         {active === null && <p role="alert" className="text-sm text-red-300">{profileError ?? "Could not load the active profile."}</p>}
       </div>
-      <SettingSwitch id="public-contact-visible" label="Show public contact details" checked={!piiRedactionEnabled && visible}
+      <SettingSwitch id="public-contact-visible" label="Include contact details in the public profile" checked={!piiRedactionEnabled && visible}
         disabled={!published || piiRedactionEnabled || pending} onChange={(next) => void save(next)} />
     </div>
   </ControlRow>;
@@ -247,7 +247,7 @@ function ProfilePhotoSettings({ active, download, profileError, downloadError }:
     description="Upload a portrait, then choose whether it appears on your public portfolio. New photos start hidden.">
     <div className="space-y-3 sm:w-[26rem]">
       {active === null && <p role="alert" className="text-sm text-red-300">{profileError ?? "Could not load the active profile."}</p>}
-      {!published && active !== null && <p className="text-sm text-orange-300">Publish a profile first.</p>}
+      {!published && active !== null && <p className="text-sm text-orange-300">Publish a profile before managing its photo.</p>}
       {published && <>
         <div className="flex items-center gap-3">
           {portraitPath && <Image src={`/api/admin/profile/image?path=${encodeURIComponent(portraitPath)}`}
@@ -263,8 +263,8 @@ function ProfilePhotoSettings({ active, download, profileError, downloadError }:
         <div className="flex items-center justify-between gap-3">
           <p className="text-xs leading-5 text-stone-500">JPEG, PNG, or WebP · up to 4 MiB</p>
           {hasPortrait && <div className="flex items-center gap-3">
-            <span className="text-sm text-stone-300">{visible ? "Visible" : "Hidden"}</span>
-            <SettingSwitch id="public-profile-photo" label="Show profile photo on the public portfolio" checked={visible}
+            <span className="text-sm text-stone-300">Public photo: {visible ? "Enabled" : "Disabled"}</span>
+            <SettingSwitch id="public-profile-photo" label="Show the profile photo on the public portfolio" checked={visible}
               disabled={pending !== null || stale} onChange={(next) => void saveVisibility(next)} />
           </div>}
         </div>
@@ -324,7 +324,7 @@ function SourceRepositorySettings({ active, profileError }: {
     <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
       <div className="text-right">
         <p className="text-sm text-stone-300">{visible ? "Visible" : "Hidden"}</p>
-        <Status pending={pending} error={error} fallback={!published && active !== null ? "Publish a profile first." : undefined} />
+        <Status pending={pending} error={error} fallback={!published && active !== null ? "Publish a profile before managing this setting." : undefined} />
         {active === null && <p role="alert" className="text-sm text-red-300">{profileError ?? "Could not load the active profile."}</p>}
       </div>
       <SettingSwitch id="starter-repository-visible" label="Show starter repository link" checked={visible}
