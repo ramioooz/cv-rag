@@ -1,37 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 440" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 500" fill="none">
   <defs>
-    <radialGradient id="ambient" cx="0" cy="0" r="1" gradientTransform="matrix(0 250 -1050 0 800 220)" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fbbf24" stop-opacity=".2" />
-      <stop offset=".58" stop-color="#f59e0b" stop-opacity=".09" />
-      <stop offset="1" stop-color="#f59e0b" stop-opacity="0" />
-    </radialGradient>
-    <linearGradient id="wave" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#fbbf24" stop-opacity="0" />
-      <stop offset=".16" stop-color="#fbbf24" stop-opacity=".42" />
-      <stop offset=".4" stop-color="#fde68a" stop-opacity=".92" />
-      <stop offset=".62" stop-color="#facc15" stop-opacity=".72" />
-      <stop offset=".84" stop-color="#fbbf24" stop-opacity=".48" />
-      <stop offset="1" stop-color="#fbbf24" stop-opacity="0" />
+    <linearGradient id="gold-line" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b87927" stop-opacity=".22" />
+      <stop offset=".16" stop-color="#f6c36b" stop-opacity=".72" />
+      <stop offset=".32" stop-color="#f4bd62" stop-opacity=".42" />
+      <stop offset=".52" stop-color="#ffe3a1" stop-opacity=".74" />
+      <stop offset=".72" stop-color="#f1b453" stop-opacity=".48" />
+      <stop offset=".88" stop-color="#ffd889" stop-opacity=".88" />
+      <stop offset="1" stop-color="#b87927" stop-opacity=".2" />
     </linearGradient>
-    <radialGradient id="flare" cx="0" cy="0" r="1" gradientTransform="matrix(0 170 -520 0 1110 220)" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#f59e0b" stop-opacity=".24" />
-      <stop offset="1" stop-color="#f59e0b" stop-opacity="0" />
+    <radialGradient id="left-glint" cx="0" cy="0" r="1" gradientTransform="matrix(0 70 -260 0 180 326)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe7b0" stop-opacity=".55" />
+      <stop offset="1" stop-color="#e5a749" stop-opacity="0" />
     </radialGradient>
-    <filter id="soft-glow" x="-20%" y="-140%" width="140%" height="380%">
-      <feGaussianBlur stdDeviation="25" />
+    <radialGradient id="right-glint" cx="0" cy="0" r="1" gradientTransform="matrix(0 105 -330 0 1410 266)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffd783" stop-opacity=".62" />
+      <stop offset="1" stop-color="#e5a749" stop-opacity="0" />
+    </radialGradient>
+    <filter id="halo" x="-10%" y="-90%" width="120%" height="280%">
+      <feGaussianBlur stdDeviation="13" />
     </filter>
-    <filter id="fine-glow" x="-10%" y="-80%" width="120%" height="260%">
-      <feGaussianBlur stdDeviation="5" />
+    <filter id="soft-line" x="-10%" y="-90%" width="120%" height="280%">
+      <feGaussianBlur stdDeviation="3.5" />
     </filter>
   </defs>
-  <rect width="1600" height="440" fill="url(#ambient)" />
-  <ellipse cx="1110" cy="220" rx="520" ry="170" fill="url(#flare)" />
-  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="#f59e0b" stroke-opacity=".78" stroke-width="64" filter="url(#soft-glow)" />
-  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="#fde68a" stroke-opacity=".42" stroke-width="24" filter="url(#soft-glow)" />
-  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="url(#wave)" stroke-width="3" filter="url(#fine-glow)" />
-  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="url(#wave)" stroke-width="1.8" />
-  <path d="M-110 317C141 190 316 370 555 293s348-125 556-27 315 122 603-62" stroke="url(#wave)" stroke-opacity=".72" stroke-width="1.4" />
-  <path d="M-100 252C151 126 275 300 515 226s375-128 590-23 302 123 592-60" stroke="url(#wave)" stroke-opacity=".8" stroke-width="1.4" />
-  <path d="M-70 342C180 220 334 397 575 325s343-123 551-25 309 118 580-63" stroke="url(#wave)" stroke-opacity=".62" stroke-width="1.1" />
-  <path d="M-70 229C182 104 284 277 510 203s386-132 600-28 299 123 567-53" stroke="url(#wave)" stroke-opacity=".55" stroke-width="1" />
+
+  <ellipse cx="180" cy="326" rx="260" ry="70" fill="url(#left-glint)" />
+  <ellipse cx="1410" cy="266" rx="330" ry="105" fill="url(#right-glint)" />
+
+  <g stroke="url(#gold-line)" stroke-width="1.1">
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -72)" opacity=".22" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -60)" opacity=".3" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -48)" opacity=".42" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -36)" opacity=".52" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -24)" opacity=".62" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -12)" opacity=".72" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" opacity=".9" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 12)" opacity=".72" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 24)" opacity=".58" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 36)" opacity=".46" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 48)" opacity=".34" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 60)" opacity=".24" />
+  </g>
+
+  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#edae50" stroke-opacity=".38" stroke-width="20" filter="url(#halo)" />
+  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe2a0" stroke-opacity=".62" stroke-width="2.4" filter="url(#soft-line)" />
+  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe4a8" stroke-opacity=".82" stroke-width="1.35" />
+
+  <path d="M-70 278C140 328 240 375 398 350s235-80 392-39 229 109 390 39 228-127 490-82" stroke="url(#gold-line)" stroke-opacity=".48" stroke-width="1.1" />
+  <path d="M-60 354C155 293 246 237 398 260s245 115 408 153 258-27 397-54 232-115 468-144" stroke="url(#gold-line)" stroke-opacity=".34" stroke-width="1" />
 </svg>
