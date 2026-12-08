@@ -6,6 +6,13 @@ import { readPortfolio } from "./sections";
 
 vi.mock("server-only", () => ({}));
 vi.mock("./sections", () => ({
+  sections: [
+    { slug: "experience", title: "Experience", description: "Roles and work." },
+    { slug: "projects", title: "Projects", description: "Selected work." },
+    { slug: "education", title: "Education & credentials", description: "Study and training." },
+    { slug: "skills", title: "Skills and Languages", description: "Areas of expertise." },
+    { slug: "contact", title: "Contact", description: "Ways to get in touch." },
+  ],
   readPortfolio: vi.fn(),
   visibleSections: vi.fn(() => []),
 }));

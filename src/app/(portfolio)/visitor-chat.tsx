@@ -160,8 +160,14 @@ export default function VisitorChat({ topics = [], displayName }: {
   }
 
   return (
-    <section aria-labelledby="visitor-chat-title" className="mt-12 max-w-3xl rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
-      <h2 id="visitor-chat-title" className="text-xl font-semibold text-amber-200">Ask about this portfolio</h2>
+    <section aria-labelledby="visitor-chat-title" className="mt-12 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
+      <h2 id="visitor-chat-title" className="flex items-center gap-3 text-xl font-semibold text-amber-200">
+        <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
+          <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6.5a7.5 7.5 0 1 1 17-3Z" />
+          <path d="M8 11h8M8 14h5" />
+        </svg>
+        Ask about my experience
+      </h2>
       <p className="mt-2 text-sm text-stone-300">Ask about professional experience, projects, or skills.</p>
       <div
         ref={conversation}
@@ -201,7 +207,12 @@ export default function VisitorChat({ topics = [], displayName }: {
           <input ref={questionInput} id="visitor-question" type="text" value={input} onChange={(event) => setInput(event.target.value)}
             maxLength={500} required className="min-w-0 flex-1 basis-48 rounded-lg border border-stone-600 bg-stone-950 p-2" />
           <button type="submit" disabled={busy || !input.trim()}
-            className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 disabled:opacity-50">Send</button>
+            className="inline-flex items-center gap-2 rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.8">
+              <path d="m22 2-7 20-4-9-9-4 20-7Z" /><path d="M22 2 11 13" />
+            </svg>
+            Send
+          </button>
         </div>
       </form>
     </section>

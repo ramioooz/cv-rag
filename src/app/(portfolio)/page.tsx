@@ -1,9 +1,26 @@
 import Link from "next/link";
 import Image from "next/image";
+import type { ReactNode } from "react";
 import VisitorChat from "./visitor-chat";
-import { readPortfolio, visibleSections } from "./sections";
+import { readPortfolio, sections, visibleSections } from "./sections";
 
 export const dynamic = "force-dynamic";
+
+const sectionIcons: Record<(typeof sections)[number]["slug"], ReactNode> = {
+  experience: <><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></>,
+  projects: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></>,
+  education: <><path d="m2 9 10-5 10 5-10 5L2 9Z" /><path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" /></>,
+  skills: <><path d="m8 6-5 6 5 6M16 6l5 6-5 6M14 4l-4 16" /></>,
+  contact: <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>,
+};
+
+const sectionLabels: Record<(typeof sections)[number]["slug"], string> = {
+  experience: "Experience",
+  projects: "Projects",
+  education: "Education",
+  skills: "Skills",
+  contact: "Contact",
+};
 
 export async function generateMetadata() {
   const profile = (await readPortfolio())?.profile;
@@ -31,14 +48,21 @@ export default async function Home() {
         </div>
       </section>
       {cards.length > 0 && (
-        <section className="mt-12 grid gap-3 sm:grid-cols-2" aria-label="Explore the portfolio">
-          {cards.map(({ slug, title, description }) => (
-            <Link key={slug} href={`/${slug}`} className="rounded-xl border border-stone-800 bg-stone-900 p-5 hover:border-amber-200 focus-visible:border-amber-200">
-              <h2 className="text-lg font-semibold text-amber-200">{title}</h2>
-              <p className="mt-2 leading-6 text-stone-300">{description}</p>
-            </Link>
-          ))}
-        </section>
+        <nav className="mt-12" aria-label="Explore portfolio sections">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {cards.map(({ slug, title }) => (
+            <li key={slug}>
+              <Link href={`/${slug}`} aria-label={title}
+                className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-stone-800 bg-stone-900/80 px-3 py-4 text-center text-sm font-medium text-stone-200 transition-colors hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+                <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 text-amber-200" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.6">
+                  {sectionIcons[slug]}
+                </svg>
+                <span>{sectionLabels[slug]}</span>
+              </Link>
+            </li>
+            ))}
+          </ul>
+        </nav>
       )}
       {portfolio?.status === "no_resume" ? (
         <p role="status" className="mt-12 text-stone-300">
