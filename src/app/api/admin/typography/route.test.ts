@@ -20,15 +20,15 @@ afterEach(() => vi.unstubAllEnvs());
 
 it("protects reads and writes, including cross-origin writes", async () => {
   expect((await GET(request("GET", undefined, false))).status).toBe(401);
-  expect((await PATCH(request("PATCH", { preset: "modern" }, false))).status).toBe(401);
-  expect((await PATCH(request("PATCH", { preset: "modern" }, true, "https://other.test"))).status).toBe(403);
+  expect((await PATCH(request("PATCH", { preset: "technical" }, false))).status).toBe(401);
+  expect((await PATCH(request("PATCH", { preset: "technical" }, true, "https://other.test"))).status).toBe(403);
   expect(supabaseRequest).not.toHaveBeenCalled();
 });
-it("defaults an unconfigured installation to modern", async () => {
+it("defaults an unconfigured installation to technical", async () => {
   supabaseRequest.mockResolvedValue(Response.json([]));
-  expect(await (await GET(request("GET"))).json()).toEqual({ preset: "modern" });
+  expect(await (await GET(request("GET"))).json()).toEqual({ preset: "technical" });
 });
-it.each(["modern", "technical", "editorial"])("persists and returns the %s preset", async preset => {
+it.each(["technical", "editorial"])("persists and returns the %s preset", async preset => {
   supabaseRequest.mockResolvedValueOnce(new Response(null, { status: 204 }));
   const response = await PATCH(request("PATCH", { preset }));
   expect(response.status).toBe(200);
@@ -38,7 +38,7 @@ it.each(["modern", "technical", "editorial"])("persists and returns the %s prese
   supabaseRequest.mockResolvedValueOnce(Response.json([{ preset }]));
   expect(await (await GET(request("GET"))).json()).toEqual({ preset });
 });
-it.each([null, {}, { preset: "unknown" }, { preset: "modern", extra: 1 }])("rejects invalid settings %j", async body => {
+it.each([null, {}, { preset: "unknown" }, { preset: "technical", extra: 1 }])("rejects invalid settings %j", async body => {
   expect((await PATCH(request("PATCH", body))).status).toBe(400);
   expect(supabaseRequest).not.toHaveBeenCalled();
 });

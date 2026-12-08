@@ -50,12 +50,7 @@ body {
   font-weight: 600;
 }
 
-:root, [data-typography="modern"] {
-  --font-body: var(--font-manrope), Arial, sans-serif;
-  --font-title: var(--font-manrope), Arial, sans-serif;
-}
-
-[data-typography="technical"] {
+:root, [data-typography="technical"] {
   --font-body: var(--font-inter), Arial, sans-serif;
   --font-title: var(--font-space-grotesk), Arial, sans-serif;
 }
