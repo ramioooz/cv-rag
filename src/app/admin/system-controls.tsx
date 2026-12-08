@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import PiiRedactionSettings from "./pii-redaction-settings";
 
@@ -213,25 +213,31 @@ export default function SystemControls() {
     <section aria-labelledby="system-controls-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
       <h2 id="system-controls-title" className="text-xl font-semibold text-amber-200">System-wide controls</h2>
       <PiiRedactionSettings />
-      <section aria-labelledby="provider-budgets-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-900 p-4">
-        <div className="space-y-2">
-          <h3 id="provider-budgets-title" className="text-lg font-semibold text-amber-200">Provider request budgets</h3>
-          <p className="max-w-3xl text-sm text-stone-300">
-            Set shared request limits for chat and résumé embeddings. These limits apply across visitors and app instances.
-            Until saved here, the environment values are used. Keep limits within your provider allowance; the application does not check billing or switch to a paid fallback.
-          </p>
-          <p className="text-sm text-stone-400">Per-minute limits range from 1 to 1,000,000. Daily limits range from 1 to 10,000,000.</p>
+      <section aria-labelledby="provider-budgets-title" className="space-y-5 rounded-xl border border-stone-700/90 bg-stone-900/80 p-4 sm:p-5">
+        <div className="flex items-start gap-3.5">
+          <BudgetIcon name="provider" />
+          <div className="min-w-0 space-y-1">
+            <h3 id="provider-budgets-title" className="font-semibold text-amber-100">Provider request budgets</h3>
+            <p className="max-w-3xl text-sm leading-6 text-stone-400">
+              Shared request ceilings for visitors and app instances. Suggested free-tier starting values are 15 chat requests/minute and 500/day for Gemini 3.1 Flash-Lite, plus 100 embedding requests/minute and 1,000/day for Gemini Embedding.
+              Google assigns project-specific quotas that can change, so check the active limits in AI Studio. The app does not check billing or switch to a paid fallback.
+            </p>
+          </div>
         </div>
         <form onSubmit={saveBudgets} className="space-y-4">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <BudgetInput label="Chat requests per minute" value={budgets.chatRpm} max={1_000_000} disabled={budgetsLoading || budgetsPending}
-              onChange={value => { setBudgets(current => ({ ...current, chatRpm: value })); setBudgetsSaved(false); }} />
-            <BudgetInput label="Chat requests per day" value={budgets.chatRpd} max={10_000_000} disabled={budgetsLoading || budgetsPending}
-              onChange={value => { setBudgets(current => ({ ...current, chatRpd: value })); setBudgetsSaved(false); }} />
-            <BudgetInput label="Embedding requests per minute" value={budgets.embeddingRpm} max={1_000_000} disabled={budgetsLoading || budgetsPending}
-              onChange={value => { setBudgets(current => ({ ...current, embeddingRpm: value })); setBudgetsSaved(false); }} />
-            <BudgetInput label="Embedding requests per day" value={budgets.embeddingRpd} max={10_000_000} disabled={budgetsLoading || budgetsPending}
-              onChange={value => { setBudgets(current => ({ ...current, embeddingRpd: value })); setBudgetsSaved(false); }} />
+          <div className="grid gap-4 xl:grid-cols-2">
+            <BudgetGroup icon="chat" title="Chat requests" description="Limits for answers generated from the portfolio knowledge base.">
+              <BudgetInput id="chat-rpm" icon="minute" label="Per minute" description="Maximum chat calls in one minute." value={budgets.chatRpm} max={1_000_000} disabled={budgetsLoading || budgetsPending}
+                onChange={value => { setBudgets(current => ({ ...current, chatRpm: value })); setBudgetsSaved(false); }} />
+              <BudgetInput id="chat-rpd" icon="day" label="Per day" description="Daily chat ceiling; resets at midnight Pacific." value={budgets.chatRpd} max={10_000_000} disabled={budgetsLoading || budgetsPending}
+                onChange={value => { setBudgets(current => ({ ...current, chatRpd: value })); setBudgetsSaved(false); }} />
+            </BudgetGroup>
+            <BudgetGroup icon="embedding" title="Résumé embeddings" description="Limits for document embedding calls used during résumé processing.">
+              <BudgetInput id="embedding-rpm" icon="minute" label="Per minute" description="Maximum embedding calls in one minute." value={budgets.embeddingRpm} max={1_000_000} disabled={budgetsLoading || budgetsPending}
+                onChange={value => { setBudgets(current => ({ ...current, embeddingRpm: value })); setBudgetsSaved(false); }} />
+              <BudgetInput id="embedding-rpd" icon="day" label="Per day" description="Daily embedding ceiling; resets at midnight Pacific." value={budgets.embeddingRpd} max={10_000_000} disabled={budgetsLoading || budgetsPending}
+                onChange={value => { setBudgets(current => ({ ...current, embeddingRpd: value })); setBudgetsSaved(false); }} />
+            </BudgetGroup>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm text-stone-400">
@@ -394,13 +400,45 @@ export default function SystemControls() {
   );
 }
 
-function BudgetInput({ label, value, max, disabled, onChange }: {
-  label: string; value: string; max: number; disabled: boolean; onChange: (value: string) => void;
+function BudgetGroup({ icon, title, description, children }: {
+  icon: "chat" | "embedding"; title: string; description: string; children: ReactNode;
 }) {
-  const id = `provider-budget-${label.toLowerCase().replaceAll(/[^a-z0-9]+/g, "-")}`;
+  return <section className="space-y-3 rounded-xl border border-stone-700 bg-stone-950/70 p-3.5 sm:p-4">
+    <div className="flex items-start gap-3">
+      <BudgetIcon name={icon} />
+      <div>
+        <h4 className="font-semibold text-amber-100">{title}</h4>
+        <p className="mt-1 text-sm leading-5 text-stone-400">{description}</p>
+      </div>
+    </div>
+    <div className="space-y-2">{children}</div>
+  </section>;
+}
+
+function BudgetIcon({ name }: { name: "provider" | "chat" | "embedding" | "minute" | "day" }) {
+  return <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+    <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+      {name === "provider" && <><path d="M4 7h16M4 12h16M4 17h16" /><circle cx="8" cy="7" r="1.5" fill="currentColor" /><circle cx="15" cy="12" r="1.5" fill="currentColor" /><circle cx="10" cy="17" r="1.5" fill="currentColor" /></>}
+      {name === "chat" && <><path d="M5 5.5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-5 3v-3H5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2Z" /><path d="M7 10h10M7 13h7" /></>}
+      {name === "embedding" && <><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></>}
+      {name === "minute" && <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2" /></>}
+      {name === "day" && <><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M7.5 3.5v3M16.5 3.5v3M3.5 9h17M8 12.5h.01M12 12.5h.01M16 12.5h.01M8 16h.01M12 16h.01" /></>}
+    </svg>
+  </span>;
+}
+
+function BudgetInput({ id, icon, label, description, value, max, disabled, onChange }: {
+  id: string; icon: "minute" | "day"; label: string; description: string; value: string; max: number; disabled: boolean; onChange: (value: string) => void;
+}) {
   return (
-    <label htmlFor={id} className="block space-y-1 text-sm text-stone-200">
-      <span>{label}</span>
+    <label htmlFor={id} className="grid gap-3 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-3.5 sm:grid-cols-[minmax(0,1fr)_8rem] sm:items-center">
+      <span className="flex min-w-0 items-center gap-3">
+        <BudgetIcon name={icon} />
+        <span className="min-w-0">
+          <span className="block font-medium text-amber-100">{label}</span>
+          <span className="mt-0.5 block text-sm leading-5 text-stone-400">{description}</span>
+        </span>
+      </span>
       <input id={id} type="number" min={1} max={max} step={1} required value={value} disabled={disabled}
         onChange={event => onChange(event.target.value)}
         className="w-full rounded-lg border border-stone-600 bg-stone-900 px-3 py-2 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
