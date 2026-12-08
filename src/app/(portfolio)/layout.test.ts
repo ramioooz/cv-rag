@@ -75,6 +75,7 @@ it.each(["no-active", "missing-file", "unavailable"])("keeps navigation usable w
   if (condition === "missing-file") download!.storagePath = null;
   if (condition === "unavailable") unavailable = true;
   const nav = await navigation();
-  expect(nav).toContain(">Home</a>");
+  expect(nav).toContain(">Explore<");
+  expect(nav).toContain('href="/contact"');
   expect(nav).not.toContain("View CV");
 });
