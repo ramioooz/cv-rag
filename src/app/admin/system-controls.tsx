@@ -7,6 +7,16 @@ import PiiRedactionSettings from "./pii-redaction-settings";
 const confirmationPhrase = "Confirm";
 const providerKeysConfirmationPhrase = "Confirm";
 const analyticsConfirmationPhrase = "confirm";
+function DangerIcon({ name }: { name: "reset" | "analytics" | "keys" }) {
+  const common = { fill: "none", stroke: "currentColor", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeWidth: 1.7 };
+  return <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+    <svg viewBox="0 0 24 24" className="size-5" {...common}>
+      {name === "reset" && <><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 10v6M14 10v6" /></>}
+      {name === "analytics" && <><path d="M4 20h16M6.5 16v-4M12 16V7M17.5 16V4" /><circle cx="6.5" cy="10" r="1" /><circle cx="12" cy="5" r="1" /><circle cx="17.5" cy="2.5" r="1" /></>}
+      {name === "keys" && <><circle cx="8" cy="15" r="5" /><path d="m11.5 11.5 8-8 2 2-2 2 1.5 1.5-2.5 2.5L17 10l-2 2" /></>}
+    </svg>
+  </span>;
+}
 type BudgetValues = { chatRpm: string; chatRpd: string; embeddingRpm: string; embeddingRpd: string };
 const emptyBudgets: BudgetValues = { chatRpm: "", chatRpd: "", embeddingRpm: "", embeddingRpd: "" };
 
@@ -253,47 +263,58 @@ export default function SystemControls() {
           {budgetsError && <p role="alert" className="text-sm text-red-300">{budgetsError}</p>}
         </form>
       </section>
-      <section aria-labelledby="danger-zone-title" className="space-y-4 rounded-lg border border-red-900/70 bg-stone-900 p-4">
+      <section aria-labelledby="danger-zone-title" className="space-y-4 rounded-xl border border-stone-700/90 bg-stone-900/70 p-4 sm:p-5">
         <h3 id="danger-zone-title" className="font-semibold text-red-300">Danger zone</h3>
-        <div className="flex flex-col gap-4 border-b border-stone-700 pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <p className="max-w-3xl text-sm text-stone-200">
-              Reset all résumé and profile data to start over. This permanently deletes the uploaded résumé PDF,
-              prepared chunks and embeddings, profile drafts, published profile, and ingestion history.
-            </p>
-            <p className="text-sm font-medium text-red-300">This cannot be undone. Shared rate limits and provider usage protections stay in place.</p>
+        <div className="space-y-3">
+          <div className="grid gap-x-6 gap-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <DangerIcon name="reset" />
+              <div className="min-w-0 pt-0.5">
+                <h4 className="font-semibold text-amber-100">Reset portfolio data</h4>
+                <p className="mt-1 text-sm leading-6 text-stone-400">
+                  Permanently remove the uploaded résumé PDF, prepared chunks and embeddings, profile drafts, published profile, and ingestion history.
+                </p>
+                <p className="mt-1 text-sm font-medium text-red-300">This cannot be undone. Shared rate limits and provider usage protections stay in place.</p>
+              </div>
+            </div>
+            <button type="button" disabled={pending || providerKeysPending || analyticsPending} onClick={() => { setError(""); setDialogOpen(true); }}
+              className="w-full rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50 sm:w-auto">
+              Reset portfolio data…
+            </button>
           </div>
-          <button type="button" disabled={pending || providerKeysPending || analyticsPending} onClick={() => { setError(""); setDialogOpen(true); }}
-            className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
-            Reset portfolio data…
-          </button>
-        </div>
-        <div className="flex flex-col gap-4 border-b border-stone-700 pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <h4 className="font-medium text-stone-100">Analytics history</h4>
-            <p className="max-w-3xl text-sm text-stone-200">
-              Permanently delete recorded page requests, provider usage, and estimated cost history. This does not change portfolio content or settings.
-            </p>
-            <p className="text-sm font-medium text-red-300">This cannot be undone. New analytics records continue after the reset.</p>
+          <div className="grid gap-x-6 gap-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <DangerIcon name="analytics" />
+              <div className="min-w-0 pt-0.5">
+                <h4 className="font-semibold text-amber-100">Analytics history</h4>
+                <p className="mt-1 text-sm leading-6 text-stone-400">
+                  Delete recorded page requests, provider usage, and estimated cost history. This does not change portfolio content or settings.
+                </p>
+                <p className="mt-1 text-sm font-medium text-red-300">This cannot be undone. New analytics records continue after the reset.</p>
+              </div>
+            </div>
+            <button type="button" disabled={pending || providerKeysPending || analyticsPending}
+              onClick={() => { setAnalyticsError(""); setAnalyticsDeletedCount(null); setAnalyticsDialogOpen(true); }}
+              className="w-full rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50 sm:w-auto">
+              Reset analytics…
+            </button>
           </div>
-          <button type="button" disabled={pending || providerKeysPending || analyticsPending}
-            onClick={() => { setAnalyticsError(""); setAnalyticsDeletedCount(null); setAnalyticsDialogOpen(true); }}
-            className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
-            Reset analytics…
-          </button>
-        </div>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-2">
-            <h4 className="font-medium text-stone-100">Saved provider API keys</h4>
-            <p className="max-w-3xl text-sm text-stone-200">
-              Remove the saved chat and embedding API keys. You can enter and test new keys in Provider Settings.
-            </p>
-            <p className="text-sm font-medium text-red-300">Chat and the RAG Wizard stay unavailable until new keys are entered and tested.</p>
+          <div className="grid gap-x-6 gap-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5">
+            <div className="flex min-w-0 items-start gap-3.5">
+              <DangerIcon name="keys" />
+              <div className="min-w-0 pt-0.5">
+                <h4 className="font-semibold text-amber-100">Saved provider API keys</h4>
+                <p className="mt-1 text-sm leading-6 text-stone-400">
+                  Remove the saved chat and embedding API keys. You can enter and test new keys in Provider Settings.
+                </p>
+                <p className="mt-1 text-sm font-medium text-red-300">Chat and the RAG Wizard stay unavailable until new keys are entered and tested.</p>
+              </div>
+            </div>
+            <button type="button" disabled={pending || providerKeysPending || analyticsPending} onClick={() => { setProviderKeysError(""); setProviderKeysDialogOpen(true); }}
+              className="w-full rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50 sm:w-auto">
+              Delete provider keys…
+            </button>
           </div>
-          <button type="button" disabled={pending || providerKeysPending || analyticsPending} onClick={() => { setProviderKeysError(""); setProviderKeysDialogOpen(true); }}
-            className="shrink-0 rounded-lg border border-red-400 px-4 py-2 font-semibold text-red-300 hover:bg-red-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-300 disabled:opacity-50">
-            Delete provider keys…
-          </button>
         </div>
       </section>
 
