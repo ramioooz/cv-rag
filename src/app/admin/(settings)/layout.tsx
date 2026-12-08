@@ -38,7 +38,7 @@ export default async function AdminSettingsLayout({ children }: { children: Reac
       </div>
     </header>
     <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8 sm:py-12">
-      <h1 className="mb-6 text-3xl font-semibold tracking-tight sm:text-4xl">Resume administration</h1>
+      <h1 className="sr-only">Resume administration</h1>
       <div className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:items-start">
         <AdminNavigation ragWizardEnabled={ragWizardEnabled} />
         <div className="min-w-0"><AdminSettingsContent ragWizard={ragWizard}>{children}</AdminSettingsContent></div>
