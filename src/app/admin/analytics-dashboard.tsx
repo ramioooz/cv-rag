@@ -147,11 +147,34 @@ function countryName(code: string) {
   catch { return code; }
 }
 
-function Card({ label, value, detail }: { label: string; value: string; detail?: string }) {
-  return <article className="rounded-xl border border-stone-700 bg-stone-900 p-5">
-    <h3 className="text-sm font-medium text-stone-300">{label}</h3>
+type AnalyticsIconName = "sources" | "pages" | "chat" | "cost" | "limits" | "tokens" | "chart" | "provider" | "country" | "activity";
+
+function AnalyticsIcon({ name }: { name: AnalyticsIconName }) {
+  const common = { fill: "none", stroke: "currentColor", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeWidth: 1.7 };
+  return <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+    <svg viewBox="0 0 24 24" className="size-5" {...common}>
+      {name === "sources" && <><circle cx="9" cy="8" r="3" /><circle cx="17" cy="9" r="2.2" /><path d="M3.5 19c.5-3.1 2.4-4.7 5.5-4.7s5 1.6 5.5 4.7M15 14.7c2.8-.2 4.6 1.2 5.2 3.8" /></>}
+      {name === "pages" && <><path d="m12 3 9 4.5-9 4.5-9-4.5zM3 12l9 4.5 9-4.5M3 16.5 12 21l9-4.5" /></>}
+      {name === "chat" && <><path d="M4 5.5h16v11H11l-5.5 3v-3H4z" /><path d="M8 10h.01M12 10h.01M16 10h.01" strokeWidth="2.6" /></>}
+      {name === "cost" && <><ellipse cx="12" cy="6" rx="7.5" ry="3" /><path d="M4.5 6v4c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3V6M4.5 10v4c0 1.7 3.4 3 7.5 3M4.5 14v4c0 1.7 3.4 3 7.5 3" /><path d="M19 14v7M16.5 16.5h5" /></>}
+      {name === "limits" && <><path d="M12 3 20 6v5.5c0 4.2-3 7.5-8 9.5-5-2-8-5.3-8-9.5V6z" /><path d="M12 8v5M12 16h.01" strokeWidth="2.2" /></>}
+      {name === "tokens" && <><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16" /></>}
+      {name === "chart" && <><path d="M4 20h16M6.5 16v-4M12 16V7M17.5 16V4" /></>}
+      {name === "provider" && <><path d="M4 6h16v12H4zM8 10h8M8 14h5" /><circle cx="6.5" cy="9.5" r=".5" /></>}
+      {name === "country" && <><circle cx="12" cy="12" r="9" /><path d="M3.5 9h17M3.5 15h17M12 3c2.3 2.4 3.5 5.4 3.5 9s-1.2 6.6-3.5 9c-2.3-2.4-3.5-5.4-3.5-9S9.7 5.4 12 3z" /></>}
+      {name === "activity" && <><circle cx="12" cy="12" r="8.5" /><path d="M12 7v5l3.5 2" /></>}
+    </svg>
+  </span>;
+}
+
+function Card({ icon, label, value, detail }: { icon: AnalyticsIconName; label: string; value: string; detail?: string }) {
+  return <article className="rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
+    <div className="flex items-center gap-3">
+      <AnalyticsIcon name={icon} />
+      <h3 className="text-sm font-medium text-stone-300">{label}</h3>
+    </div>
     <p className="mt-3 text-3xl font-semibold tracking-tight text-amber-100">{value}</p>
-    {detail && <p className="mt-2 text-sm text-stone-400">{detail}</p>}
+    {detail && <p className="mt-2 text-sm leading-6 text-stone-400">{detail}</p>}
   </article>;
 }
 
@@ -177,11 +200,14 @@ function TrendChart({ trends, granularity }: { trends: Trend[]; granularity: Ana
   const hasActivity = trends.some(item => series.some(line => item[line.key] > 0));
   const labelIndices = [...new Set([0, Math.floor((trends.length - 1) / 2), trends.length - 1])];
 
-  return <figure aria-labelledby="analytics-trend-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
+  return <figure aria-labelledby="analytics-trend-title" className="rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h3 id="analytics-trend-title" className="text-lg font-semibold text-amber-100">Traffic and usage</h3>
-        <p className="mt-1 text-sm text-stone-400">{granularity === "day" ? "Daily" : "Monthly"} totals in UTC</p>
+      <div className="flex items-start gap-3">
+        <AnalyticsIcon name="chart" />
+        <div>
+          <h3 id="analytics-trend-title" className="text-lg font-semibold text-amber-100">Traffic and usage</h3>
+          <p className="mt-1 text-sm text-stone-400">{granularity === "day" ? "Daily" : "Monthly"} totals in UTC</p>
+        </div>
       </div>
       <ul aria-label="Chart legend" className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-stone-300">
         {series.map(item => <li key={item.key} className="flex items-center gap-2">
@@ -274,7 +300,7 @@ export default function AnalyticsDashboard() {
       <p className="mt-3 max-w-3xl text-stone-300">Server-recorded page requests and provider usage, grouped by a rotating IP-derived source. Raw IP addresses are not stored. Dates use UTC and include both selected dates.</p>
     </div>
 
-    <div aria-label="Analytics filters" className="grid gap-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:grid-cols-2 xl:grid-cols-6">
+    <div aria-label="Analytics filters" className="grid gap-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:grid-cols-2 sm:p-5 xl:grid-cols-6">
       <label className="grid min-w-0 gap-2 text-sm font-medium text-stone-200">From (UTC)
         <input type="date" value={filters.from} max={filters.to} onChange={event => updateFilter("from", event.target.value)}
           className="min-h-11 w-full min-w-0 rounded-lg border border-stone-600 bg-stone-950 px-3 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
@@ -318,26 +344,29 @@ export default function AnalyticsDashboard() {
 
     {data && <>
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card label="IP-based sources" value={number(data.summary.uniqueSources)} detail="Pseudonymous groups; rotated every 30 days" />
-        <Card label="Page requests" value={number(data.summary.pageRequests)} detail="Server-recorded portfolio page requests" />
-        <Card label="Chat requests" value={number(data.summary.chatRequests)} detail={`${number(data.summary.embeddingRequests)} embedding requests`} />
-        <Card label="Estimated cost" value={cost(data.summary.estimatedCostUsd)} detail={costDetail} />
+        <Card icon="sources" label="IP-based sources" value={number(data.summary.uniqueSources)} detail="Pseudonymous groups; rotated every 30 days" />
+        <Card icon="pages" label="Page requests" value={number(data.summary.pageRequests)} detail="Server-recorded portfolio page requests" />
+        <Card icon="chat" label="Chat requests" value={number(data.summary.chatRequests)} detail={`${number(data.summary.embeddingRequests)} embedding requests`} />
+        <Card icon="cost" label="Estimated cost" value={cost(data.summary.estimatedCostUsd)} detail={costDetail} />
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card label="Rate-limit hits" value={number(data.summary.rateLimitedRequests)} detail="Requests stopped by a rate limit" />
-        <Card label="Input tokens" value={number(data.summary.inputTokens)} />
-        <Card label="Output tokens" value={number(data.summary.outputTokens)} detail={data.summary.unknownCostRequests ? `${number(data.summary.unknownCostRequests)} requests lack complete pricing data.` : undefined} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <Card icon="limits" label="Rate-limit hits" value={number(data.summary.rateLimitedRequests)} detail="Requests stopped by a rate limit" />
+        <Card icon="tokens" label="Input tokens" value={number(data.summary.inputTokens)} />
+        <Card icon="tokens" label="Output tokens" value={number(data.summary.outputTokens)} detail={data.summary.unknownCostRequests ? `${number(data.summary.unknownCostRequests)} requests lack complete pricing data.` : undefined} />
       </div>
 
       {data.summary.unknownCostRequests > 0 && <p className="-mt-3 text-sm text-stone-400">{tokenDetail} Cost estimates exclude requests with unknown prices or incomplete token counts.</p>}
 
       <TrendChart trends={data.trends} granularity={data.granularity} />
 
-      <section aria-labelledby="provider-breakdown-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
-        <div className="mb-4">
-          <h3 id="provider-breakdown-title" className="text-lg font-semibold text-amber-100">Provider and model usage</h3>
-          <p className="mt-1 text-sm text-stone-400">Chat and embedding requests are counted separately. Cache hits and denied requests are shown from recorded outcomes.</p>
+      <section aria-labelledby="provider-breakdown-title" className="rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
+        <div className="mb-4 flex items-start gap-3">
+          <AnalyticsIcon name="provider" />
+          <div>
+            <h3 id="provider-breakdown-title" className="text-lg font-semibold text-amber-100">Provider and model usage</h3>
+            <p className="mt-1 text-sm text-stone-400">Chat and embedding requests are counted separately. Cache hits and denied requests are shown from recorded outcomes.</p>
+          </div>
         </div>
         {data.providers.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No provider activity matched these filters.</p> : <div className="overflow-x-auto">
           <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
@@ -345,7 +374,7 @@ export default function AnalyticsDashboard() {
               <th scope="col" className="px-3 py-3 font-medium">Provider / model</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th><th scope="col" className="px-3 py-3 font-medium">Success</th><th scope="col" className="px-3 py-3 font-medium">Failed</th><th scope="col" className="px-3 py-3 font-medium">Rate-limit hits</th><th scope="col" className="px-3 py-3 font-medium">Cache hits</th><th scope="col" className="px-3 py-3 font-medium">Cost estimate</th>
             </tr></thead>
             <tbody>{data.providers.map((item, index) => <tr key={`${item.provider}:${item.model}:${index}`} className="border-b border-stone-800 last:border-0">
-              <th scope="row" className="px-3 py-3 font-medium text-stone-100"><span className="block">{item.provider}</span><span className="mt-1 block text-xs font-normal text-stone-400">{item.model}</span></th>
+              <th scope="row" className="px-3 py-3 font-medium text-amber-100"><span className="block">{item.provider}</span><span className="mt-1 block text-xs font-normal text-stone-400">{item.model}</span></th>
               <td className="px-3 py-3">{number(item.chatRequests)}</td><td className="px-3 py-3">{number(item.embeddingRequests)}</td>
               <td className="px-3 py-3">{number(item.successfulRequests)}</td><td className="px-3 py-3">{number(item.failedRequests)}</td><td className="px-3 py-3">{number(item.deniedRequests)}</td>
               <td className="px-3 py-3">{number(item.cacheHits)}</td><td className="px-3 py-3">{cost(item.estimatedCostUsd)}</td>
@@ -354,10 +383,13 @@ export default function AnalyticsDashboard() {
         </div>}
       </section>
 
-      <section aria-labelledby="country-activity-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
-        <div className="mb-4">
-          <h3 id="country-activity-title" className="text-lg font-semibold text-amber-100">Traffic by country and environment</h3>
-          <p className="mt-1 text-sm text-stone-400">Top 10 countries by request volume. Country comes from hosting request metadata; local development is shown as Localhost.</p>
+      <section aria-labelledby="country-activity-title" className="rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
+        <div className="mb-4 flex items-start gap-3">
+          <AnalyticsIcon name="country" />
+          <div>
+            <h3 id="country-activity-title" className="text-lg font-semibold text-amber-100">Traffic by country and environment</h3>
+            <p className="mt-1 text-sm text-stone-400">Top 10 countries by request volume. Country comes from hosting request metadata; local development is shown as Localhost.</p>
+          </div>
         </div>
         {topCountries.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No country activity matched these filters.</p> : <div className="overflow-x-auto">
           <table className="w-full min-w-[38rem] border-collapse text-left text-sm">
@@ -367,11 +399,11 @@ export default function AnalyticsDashboard() {
         </div>}
       </section>
 
-      <section aria-labelledby="source-activity-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
+      <section aria-labelledby="source-activity-title" className="rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-          <div><h3 id="source-activity-title" className="text-lg font-semibold text-amber-100">IP-based source activity</h3>
-            <p className="mt-1 text-sm text-stone-400">Groups use a keyed IP-derived value, never a raw address. People sharing a public IP may appear together.</p></div>
-          <p className="text-sm text-stone-400">{number(data.sources.total)} sources</p>
+          <div className="flex items-start gap-3"><AnalyticsIcon name="activity" /><div><h3 id="source-activity-title" className="text-lg font-semibold text-amber-100">IP-based source activity</h3>
+            <p className="mt-1 text-sm text-stone-400">Groups use a keyed IP-derived value, never a raw address. People sharing a public IP may appear together.</p></div></div>
+          <p className="text-sm text-stone-400">{number(data.sources.total)} sources · 10 per page</p>
         </div>
         {data.sources.items.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No source activity matched these filters.</p> : <div className="overflow-x-auto">
           <table className="w-full min-w-[62rem] border-collapse text-left text-sm">
