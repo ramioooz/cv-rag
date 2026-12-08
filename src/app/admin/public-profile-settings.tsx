@@ -23,16 +23,32 @@ function SettingSwitch({ id, checked, disabled, label, onChange }: {
   </label>;
 }
 
-function ControlRow({ title, description, children, className = "" }: {
+function SettingIcon({ name }: { name: "cv" | "contact" | "photo" | "repository" }) {
+  const common = { fill: "none", stroke: "currentColor", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeWidth: 1.7 };
+  return <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+    <svg viewBox="0 0 24 24" className="size-5" {...common}>
+      {name === "cv" && <><path d="M7 3.75h7l4 4v12.5H7z" /><path d="M14 3.75v4h4M9.5 12h6M9.5 15h6" /></>}
+      {name === "contact" && <><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.5-3.1 2.4-4.7 5.5-4.7 1.3 0 2.4.3 3.2.9M16 8h4M18 6v4M15.2 15.2l1.6 1.6 3.2-3.4" /></>}
+      {name === "photo" && <><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m5 17 4.3-4 2.7 2.3 2.2-2 4.8 4" /></>}
+      {name === "repository" && <><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" /></>}
+    </svg>
+  </span>;
+}
+
+function ControlRow({ title, description, icon, children, className = "" }: {
   title: string;
   description: string;
+  icon: "cv" | "contact" | "photo" | "repository";
   children: ReactNode;
   className?: string;
 }) {
-  return <section className={`grid gap-x-6 gap-y-3 px-4 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6 ${className}`}>
-    <div className="min-w-0">
-      <h3 className="font-semibold text-stone-100">{title}</h3>
-      <p className="mt-1 text-sm leading-6 text-stone-400">{description}</p>
+  return <section className={`grid gap-x-6 gap-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5 ${className}`}>
+    <div className="flex min-w-0 items-start gap-3.5">
+      <SettingIcon name={icon} />
+      <div className="min-w-0 pt-0.5">
+        <h3 className="font-semibold text-amber-100">{title}</h3>
+        <p className="mt-1 text-sm leading-6 text-stone-400">{description}</p>
+      </div>
     </div>
     {children}
   </section>;
@@ -93,7 +109,7 @@ function PublicContactSettings({ active, piiRedactionEnabled, profileError }: {
     }
   }
 
-  return <ControlRow title="Public contact details"
+  return <ControlRow icon="contact" title="Public contact details"
     description={piiRedactionEnabled
       ? "Personal contact details are hidden while PII redaction is enabled."
       : "Choose whether your published email, phone, website, and location appear on your portfolio."}>
@@ -227,7 +243,7 @@ function ProfilePhotoSettings({ active, download, profileError, downloadError }:
     }
   }
 
-  return <ControlRow title="Profile photo"
+  return <ControlRow icon="photo" title="Profile photo"
     description="Upload a portrait, then choose whether it appears on your public portfolio. New photos start hidden.">
     <div className="space-y-3 sm:w-[26rem]">
       {active === null && <p role="alert" className="text-sm text-red-300">{profileError ?? "Could not load the active profile."}</p>}
@@ -303,7 +319,7 @@ function SourceRepositorySettings({ active, profileError }: {
     }
   }
 
-  return <ControlRow title="Starter repository link"
+  return <ControlRow icon="repository" title="Starter repository link"
     description="Show a link to the original starter repository and its star count beside View CV in the navigation.">
     <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
       <div className="text-right">
@@ -328,11 +344,16 @@ export default function PublicProfileSettings({ active, download, profileError, 
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h2 id="public-profile-settings-title" className="text-xl font-semibold text-amber-200">Public profile controls</h2>
-        <p className="mt-1 text-sm text-stone-400">Choose what visitors can see. Changes save automatically.</p>
+        <p className="mt-1 text-sm text-stone-400">Choose what visitors can see.</p>
       </div>
-      <span className="text-xs text-stone-500">PUBLIC PROFILE</span>
+      <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/[0.06] px-3 py-1.5 text-xs font-medium text-emerald-200">
+        <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M5.5 10.2 8.4 13l6.2-6.1" /><circle cx="10" cy="10" r="8" />
+        </svg>
+        Changes save automatically
+      </span>
     </header>
-    <div className="divide-y divide-stone-800 overflow-hidden rounded-xl border border-stone-700 bg-stone-900">
+    <div className="space-y-3">
       <ResumeDownload key={`resume:${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
       <PublicContactSettings key={`contact:${active?.activeResumeId ?? "none"}`} active={active} piiRedactionEnabled={piiRedactionEnabled} profileError={profileError} />
       <ProfilePhotoSettings key={`photo:${active?.activeResumeId ?? "none"}`} active={active} download={download} profileError={profileError} downloadError={downloadError} />

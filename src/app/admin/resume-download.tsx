@@ -41,26 +41,33 @@ export default function ResumeDownload({ active, loadError }: { active: ResumeDo
   }
 
   return (
-    <section className="grid gap-x-6 gap-y-4 px-4 py-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:px-6" aria-labelledby="resume-download-title">
-      <div className="min-w-0 space-y-2">
-        <h3 id="resume-download-title" className="font-semibold text-stone-100">Original CV PDF</h3>
-        {active === undefined && <p role="alert" className="text-sm text-red-300">{loadError ?? "Could not load CV access approval."}</p>}
-        {active === null && <p className="text-sm text-orange-300">Publish a résumé before allowing visitors to view the original CV.</p>}
-        {active && <>
-          <p className="break-words text-sm text-stone-400">{active.filename}</p>
-          <p id="resume-download-warning" className="text-sm leading-6 text-amber-100/80">
-            The original PDF may include contact details. Website edits and redactions do not change the file.
-          </p>
-          {savedApproval && !stale && <a href={`/api/resume/download?ingestionId=${active.activeResumeId}&disposition=inline`}
-            target="_blank" rel="noreferrer" className="inline-block text-sm text-amber-200 underline underline-offset-4 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200">
-            Preview approved CV
-          </a>}
-          <p className="text-xs text-stone-500">Revoking access stops future views, but cannot remove saved copies.</p>
-        </>}
+    <section className="grid gap-x-6 gap-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:p-5" aria-labelledby="resume-download-title">
+      <div className="flex min-w-0 items-start gap-3.5">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="size-5">
+            <path d="M7 3.75h7l4 4v12.5H7z" /><path d="M14 3.75v4h4M9.5 12h6M9.5 15h6" />
+          </svg>
+        </span>
+        <div className="min-w-0 space-y-2 pt-0.5">
+          <h3 id="resume-download-title" className="font-semibold text-amber-100">Original CV PDF</h3>
+          {active === undefined && <p role="alert" className="text-sm text-red-300">{loadError ?? "Could not load CV access approval."}</p>}
+          {active === null && <p className="text-sm text-orange-300">Publish a résumé before allowing visitors to view the original CV.</p>}
+          {active && <>
+            <p className="break-words text-sm text-stone-400">{active.filename}</p>
+            <p id="resume-download-warning" className="text-sm leading-6 text-amber-100/80">
+              The original PDF may include contact details. Website edits and redactions do not change the file.
+            </p>
+            {savedApproval && !stale && <a href={`/api/resume/download?ingestionId=${active.activeResumeId}&disposition=inline`}
+              target="_blank" rel="noreferrer" className="inline-block text-sm text-amber-200 underline underline-offset-4 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200">
+              Preview approved CV
+            </a>}
+            <p className="text-xs text-stone-500">Revoking access stops future views, but cannot remove saved copies.</p>
+          </>}
+        </div>
       </div>
       {active && <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
         <div className="text-right">
-          <p className="text-sm text-stone-300">{stale ? "Refresh required" : savedApproval ? "Visible" : "Hidden"}</p>
+          <p className="text-sm text-stone-300">Public CV access: {stale ? "Refresh required" : savedApproval ? "Enabled" : "Disabled"}</p>
           <p role="status" className={`text-sm ${pending ? "text-amber-200" : "text-stone-400"}`}>
             {pending ? "Saving…" : feedback && !feedback.error ? "Saved" : ""}
           </p>
