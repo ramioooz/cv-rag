@@ -92,12 +92,12 @@ export default function TypographySettings() {
             <fieldset disabled={loading || pending || saved === null} className="mt-2 overflow-hidden rounded-lg border border-stone-600 disabled:opacity-50">
               <legend className="sr-only">Typography styles</legend>
               {typographyPresets.map(preset => (
-                <label key={preset.id} data-typography={preset.id} className={`flex cursor-pointer items-center justify-between gap-3 border-b border-stone-700 px-4 py-3 last:border-0 hover:bg-amber-200/5 ${selected === preset.id ? "bg-amber-200/10" : "bg-stone-900"}`}>
+                <button key={preset.id} type="button" data-typography={preset.id} aria-pressed={selected === preset.id} className={`flex w-full cursor-pointer items-center justify-between gap-3 border-b border-stone-700 px-4 py-3 text-left last:border-0 hover:bg-amber-200/5 focus-visible:outline-2 focus-visible:outline-inset focus-visible:outline-amber-200 ${selected === preset.id ? "bg-amber-200/10" : "bg-stone-900"}`} onClick={() => {
+                  setSelected(preset.id); setNotice(""); setError("");
+                }}>
                   <span className="min-w-0"><span className="font-heading block text-lg font-semibold text-stone-100">{preset.name}</span><span className="font-body block text-sm text-stone-400">{preset.description}</span></span>
-                  <input type="radio" name="typography" value={preset.id} checked={selected === preset.id} className="size-4 shrink-0 accent-amber-200" onChange={() => {
-                    setSelected(preset.id); setNotice(""); setError("");
-                  }} />
-                </label>
+                  <span aria-hidden="true" className={`grid size-4 shrink-0 place-items-center rounded-full border ${selected === preset.id ? "border-amber-200" : "border-stone-400"}`}>{selected === preset.id && <span className="size-2 rounded-full bg-amber-200" />}</span>
+                </button>
               ))}
             </fieldset>
           </details>
