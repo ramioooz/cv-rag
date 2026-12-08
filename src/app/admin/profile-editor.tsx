@@ -8,10 +8,27 @@ const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:bo
 const footerSecondary = "rounded-lg border border-stone-600 px-4 py-2 text-base font-semibold hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const primary = "rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
 const footerAction = "inline-flex min-h-10 items-center justify-center text-base font-semibold";
-const sectionCard = "space-y-4 sm:space-y-5 rounded-lg border border-[#504737] bg-[#211e19] px-4 pb-4 sm:px-5 sm:pb-5";
-const contactSectionCard = "space-y-3 rounded-lg border border-[#504737] bg-[#211e19] px-4 pb-4 sm:px-5 sm:pb-5";
-const sectionLegend = "px-0 text-lg font-semibold text-[#ffe6a1]";
-const nestedCard = "space-y-2 rounded-lg border border-[#625847] bg-[#26231b] p-3";
+const sectionCard = "space-y-4 sm:space-y-5 rounded-xl border border-[#504737] bg-gradient-to-br from-[#211e19] to-[#191714] px-4 pb-4 sm:px-5 sm:pb-5";
+const contactSectionCard = "space-y-3 rounded-xl border border-[#504737] bg-gradient-to-br from-[#211e19] to-[#191714] px-4 pb-4 sm:px-5 sm:pb-5";
+const sectionLegend = "px-0 text-lg font-semibold text-amber-200";
+const nestedCard = "space-y-3 rounded-xl border border-[#625847] bg-[#26231b] p-4";
+const editorActionBar = "flex flex-col gap-3 rounded-xl border border-[#504737] bg-[#211e19] p-4 sm:p-5";
+
+type SectionIconName = "profile" | "contact" | "experience" | "education" | "projects" | "skills";
+
+function SectionIcon({ name }: { name: SectionIconName }) {
+  const common = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0 text-amber-200" {...common}>
+      {name === "profile" && <><circle cx="12" cy="8" r="3.5" /><path d="M5 20a7 7 0 0 1 14 0" /></>}
+      {name === "contact" && <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></>}
+      {name === "experience" && <><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></>}
+      {name === "education" && <><path d="m2 9 10-5 10 5-10 5L2 9Z" /><path d="M6 11v5c3.5 3 8.5 3 12 0v-5M22 9v6" /></>}
+      {name === "projects" && <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></>}
+      {name === "skills" && <><path d="m8 5-6 7 6 7M16 5l6 7-6 7M14 4l-4 16" /></>}
+    </svg>
+  );
+}
 
 const experienceFields = [
   { key: "role", label: "Role", maxLength: 160, required: true },
@@ -147,8 +164,19 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
 
   return (
     <form onSubmit={publish} className="flex flex-col gap-4">
-      <section className="space-y-4 rounded-xl border border-stone-700 bg-stone-900 p-5 sm:p-6" aria-labelledby="profile-title">
-      <h2 id="profile-title" className="text-xl font-semibold text-amber-200">Portfolio profile</h2>
+      <section className="space-y-4 rounded-xl border border-[#504737] bg-gradient-to-br from-[#211e19] to-[#191714] p-5 sm:p-6" aria-labelledby="profile-title">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="inline-flex items-center gap-1.5">
+          <SectionIcon name="profile" />
+          <h2 id="profile-title" className="text-xl font-semibold text-amber-200">Portfolio profile</h2>
+        </div>
+        {ingestionId && <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${saved || active?.status === "published"
+          ? "border-emerald-700 bg-emerald-950/60 text-emerald-300"
+          : "border-amber-700 bg-amber-950/40 text-amber-200"}`}>
+          <span aria-hidden="true" className={`size-1.5 rounded-full ${saved || active?.status === "published" ? "bg-emerald-300" : "bg-amber-200"}`} />
+          {saved || active?.status === "published" ? "Published" : "Draft"}
+        </span>}
+      </div>
       {!active && !preparedReview && <p role="alert">Could not load the profile. Refresh the page and try again.</p>}
       {active?.status === "no_resume" && <p>Approve and publish a resume above to start a profile.</p>}
       {ingestionId && (
@@ -167,7 +195,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
           {feedback?.action === "draft" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
           <fieldset disabled={pending !== null || (preparedReview && saved)} className="space-y-5">
             <fieldset className={sectionCard}>
-              <legend className={sectionLegend}>Profile details</legend>
+              <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="profile" />Profile details</span></legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Name" required maxLength={120} value={draft.name}
                   onChange={(name) => setDraft({ ...draft, name })} />
@@ -181,7 +209,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
               </label>
             </fieldset>
             <fieldset disabled={piiRedactionEnabled} className={`${contactSectionCard} disabled:opacity-60`}>
-              <legend className={sectionLegend}>Public contact details</legend>
+              <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="contact" />Public contact details</span></legend>
               {piiRedactionEnabled && <p className="text-sm text-amber-200">
                   Contact details are unavailable because PII redaction was enabled when this résumé was prepared.
               </p>}
@@ -197,7 +225,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                 onChange={(location) => setContact({ ...contact, location })} />
             </fieldset>
             <fieldset className={sectionCard}>
-              <legend className={sectionLegend}>Experience</legend>
+              <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="experience" />Experience</span></legend>
                 {draft.experience.map((item, index) => {
                   const details: ExperienceDetail[] = item.details ?? (item.summary ? [{ kind: "paragraph", text: item.summary }] : []);
                   const detailsKind = details[0]?.kind ?? "bullet";
@@ -207,12 +235,14 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                   }
                   return (
                     <fieldset key={index} className={nestedCard}>
-                      <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Role {index + 1}</legend>
-                      {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
-                        onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
-                          index === i ? { ...entry, [key]: value } : entry))} />)}
+                      <legend className="px-2 text-sm font-semibold text-amber-200">Role {index + 1}</legend>
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        {experienceFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
+                          onChange={(value) => updateList("experience", draft.experience.map((entry, i) =>
+                            index === i ? { ...entry, [key]: value } : entry))} />)}
+                      </div>
                       <fieldset className={nestedCard}>
-                        <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Experience details</legend>
+                        <legend className="px-2 text-sm font-semibold text-amber-200">Experience details</legend>
                         <label className="block space-y-1 text-sm sm:max-w-xs">
                           <span>Format</span>
                           <select className={inputStyle} value={detailsKind} onChange={(event) => {
@@ -250,13 +280,15 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                   onClick={() => updateList("experience", [...draft.experience, { role: "" }])}>Add role</button>
               </fieldset>
             <fieldset className={sectionCard}>
-              <legend className={sectionLegend}>Education &amp; credentials</legend>
+              <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="education" />Education &amp; credentials</span></legend>
                 {(draft.education ?? []).map((item, index) => (
                   <fieldset key={index} className={nestedCard}>
-                    <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Education or credential {index + 1}</legend>
-                    {educationFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
-                      onChange={(value) => updateList("education", (draft.education ?? []).map((entry, i) =>
-                        index === i ? { ...entry, [key]: value } : entry))} />)}
+                    <legend className="px-2 text-sm font-semibold text-amber-200">Education or credential {index + 1}</legend>
+                    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                      {educationFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
+                        onChange={(value) => updateList("education", (draft.education ?? []).map((entry, i) =>
+                          index === i ? { ...entry, [key]: value } : entry))} />)}
+                    </div>
                     <label className="block space-y-1 text-sm">
                       <span>Additional details</span>
                       <textarea className={inputStyle} rows={2} maxLength={2000} value={item.details ?? ""}
@@ -271,10 +303,10 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                   onClick={() => updateList("education", [...(draft.education ?? []), { qualification: "" }])}>Add education or credential</button>
               </fieldset>
             <fieldset className={sectionCard}>
-              <legend className={sectionLegend}>Projects</legend>
+              <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="projects" />Projects</span></legend>
                 {draft.projects.map((item, index) => (
                   <fieldset key={index} className={nestedCard}>
-                    <legend className="px-2 text-sm font-semibold text-[#ffe6a1]">Project {index + 1}</legend>
+                    <legend className="px-2 text-sm font-semibold text-amber-200">Project {index + 1}</legend>
                     {projectFields.map(({ key, ...field }) => <Field key={key} {...field} value={item[key]}
                       type={key === "url" ? "url" : "text"}
                       onChange={(value) => updateList("projects", draft.projects.map((entry, i) =>
@@ -287,7 +319,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
                   onClick={() => updateList("projects", [...draft.projects, { name: "" }])}>Add project</button>
               </fieldset>
             <fieldset className={sectionCard}>
-              <legend className={sectionLegend}>Skills and Languages</legend>
+              <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="skills" />Skills and Languages</span></legend>
               <label className="block space-y-1 text-sm">
                 <span>Skills and languages (one per line)</span>
                 <textarea className={inputStyle} rows={4} maxLength={6480} value={skills}
@@ -299,7 +331,7 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
         </>
       )}
       </section>
-      {ingestionId && !preparedReview && <div className="flex flex-col gap-3 border-t border-stone-700 pt-4">
+      {ingestionId && !preparedReview && <div className={editorActionBar}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           {onBackToTesting && <button className={`${footerSecondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
             onClick={onBackToTesting}>Back to testing</button>}
@@ -307,14 +339,14 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
             Save profile
           </button>
         </div>
-        <div role="status">
+        {(pending === "publish" || saved) && <div role="status">
           {pending === "publish" && "Publishing profile…"}
           {saved &&
             <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
-        </div>
+        </div>}
         {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
       </div>}
-      {ingestionId && preparedReview && <div className="flex flex-col gap-3 border-t border-stone-700 pt-4">
+      {ingestionId && preparedReview && <div className={editorActionBar}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           {!saved && <>
             {onBackToTesting && <button className={`${footerSecondary} ${footerAction}`} type="button" disabled={pending !== null || transitionPending}
@@ -322,10 +354,10 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
             <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null || !preparedDraftGenerated}>Save profile &amp; publish résumé</button>
           </>}
         </div>
-        <div role="status">
+        {(pending === "publish" || (feedback?.action === "publish" && !feedback.error)) && <div role="status">
           {pending === "publish" && "Publishing résumé and profile…"}
           {feedback?.action === "publish" && !feedback.error && <span className="text-emerald-300">Résumé and profile published.</span>}
-        </div>
+        </div>}
         {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
       </div>}
     </form>
