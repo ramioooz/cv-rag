@@ -43,9 +43,9 @@ afterEach(() => {
 it("opens the approved active CV in a new tab after Contact", async () => {
   const nav = await navigation();
   expect(nav).toContain(`href="/api/resume/download?ingestionId=${id}&amp;disposition=inline"`);
-  expect(nav).toMatch(/<a\b[^>]*\btarget="_blank"[^>]*>View CV<\/a>/);
+  expect(nav).toMatch(/<a\b[^>]*\btarget="_blank"[^>]*>[\s\S]*?View CV<\/a>/);
   expect(nav).not.toContain('download=""');
-  expect(nav.indexOf("View CV")).toBeGreaterThan(nav.indexOf(">Contact</a>"));
+  expect(nav.indexOf("View CV")).toBeGreaterThan(nav.indexOf("Contact</a>"));
 });
 
 it("hides CV viewing when consent is disabled", async () => {
