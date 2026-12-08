@@ -57,7 +57,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                   </ul>
                 </details>
               </li>
-              <li aria-hidden="true" className="mx-1 hidden h-6 border-l border-stone-700 sm:block" />
+              <li aria-hidden="true" className="mx-1 hidden h-6 border-l border-stone-500 sm:block" />
               {repositoryLinkVisible && <li>
                 <a href={sourceRepositoryUrl} target="_blank" rel="noopener noreferrer"
                   aria-label={`Original portfolio starter repository on GitHub${starLabel}`}
