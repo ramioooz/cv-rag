@@ -1,5 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 440" fill="none">
   <defs>
+    <radialGradient id="ambient" cx="0" cy="0" r="1" gradientTransform="matrix(0 250 -1050 0 800 220)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fbbf24" stop-opacity=".2" />
+      <stop offset=".58" stop-color="#f59e0b" stop-opacity=".09" />
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0" />
+    </radialGradient>
     <linearGradient id="wave" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
       <stop stop-color="#fbbf24" stop-opacity="0" />
       <stop offset=".16" stop-color="#fbbf24" stop-opacity=".42" />
@@ -12,15 +17,17 @@
       <stop stop-color="#f59e0b" stop-opacity=".24" />
       <stop offset="1" stop-color="#f59e0b" stop-opacity="0" />
     </radialGradient>
-    <filter id="soft-glow" x="-20%" y="-100%" width="140%" height="300%">
-      <feGaussianBlur stdDeviation="17" />
+    <filter id="soft-glow" x="-20%" y="-140%" width="140%" height="380%">
+      <feGaussianBlur stdDeviation="25" />
     </filter>
     <filter id="fine-glow" x="-10%" y="-80%" width="120%" height="260%">
       <feGaussianBlur stdDeviation="5" />
     </filter>
   </defs>
+  <rect width="1600" height="440" fill="url(#ambient)" />
   <ellipse cx="1110" cy="220" rx="520" ry="170" fill="url(#flare)" />
-  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="#f59e0b" stroke-opacity=".62" stroke-width="48" filter="url(#soft-glow)" />
+  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="#f59e0b" stroke-opacity=".78" stroke-width="64" filter="url(#soft-glow)" />
+  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="#fde68a" stroke-opacity=".42" stroke-width="24" filter="url(#soft-glow)" />
   <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="url(#wave)" stroke-width="3" filter="url(#fine-glow)" />
   <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="url(#wave)" stroke-width="1.8" />
   <path d="M-110 317C141 190 316 370 555 293s348-125 556-27 315 122 603-62" stroke="url(#wave)" stroke-opacity=".72" stroke-width="1.4" />

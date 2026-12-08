@@ -29,7 +29,7 @@ export default async function Home() {
   return (
     <>
       <section className={`relative isolate ${profile?.portrait && portfolio?.portraitVisible === true ? "flex flex-col gap-7 sm:flex-row sm:items-center sm:gap-9" : "max-w-3xl"}`}>
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[url('/portfolio-hero-waves.svg')] bg-cover bg-center opacity-80" />
+        <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[calc(100%+10rem)] w-screen max-w-none -translate-x-1/2 -translate-y-1/2 bg-[url('/portfolio-hero-waves.svg')] bg-cover bg-center opacity-100" />
         {profile?.portrait && portfolio?.portraitVisible === true && <Image src={`/api/portfolio/image?path=${encodeURIComponent(profile.portrait)}`}
           alt={`Portrait of ${profile.name}`} width={256} height={256} unoptimized priority
           className="relative z-10 aspect-square w-56 shrink-0 rounded-xl border border-stone-700 object-cover sm:w-64" />}

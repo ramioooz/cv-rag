@@ -1,6 +1,11 @@
 export const sourceRepositoryUrl = "https://github.com/ramioooz/rag-portfolio-starter";
 
-export async function readSourceRepositoryStarCount(): Promise<number | null> {
+export type SourceRepositoryStars =
+  | { status: "available"; count: number }
+  | { status: "private" }
+  | { status: "unavailable" };
+
+export async function readSourceRepositoryStars(): Promise<SourceRepositoryStars> {
   try {
     const response = await fetch("https://api.github.com/repos/ramioooz/rag-portfolio-starter", {
       headers: {
@@ -10,14 +15,15 @@ export async function readSourceRepositoryStarCount(): Promise<number | null> {
       next: { revalidate: 21_600 },
       signal: AbortSignal.timeout(4_000),
     });
-    if (!response.ok) return null;
+    if (response.status === 404) return { status: "private" };
+    if (!response.ok) return { status: "unavailable" };
     const result: unknown = await response.json();
     if (!result || typeof result !== "object" || !("stargazers_count" in result)
       || typeof result.stargazers_count !== "number" || !Number.isSafeInteger(result.stargazers_count)
-      || result.stargazers_count < 0) return null;
-    return result.stargazers_count;
+      || result.stargazers_count < 0) return { status: "unavailable" };
+    return { status: "available", count: result.stargazers_count };
   } catch {
-    return null;
+    return { status: "unavailable" };
   }
 }
 
