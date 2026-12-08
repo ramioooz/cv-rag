@@ -124,7 +124,7 @@ export default function ProviderSettings() {
     finally { setTesting(null); }
   }
 
-  return <section aria-labelledby="model-provider-title" className="space-y-5">
+  return <section aria-labelledby="model-provider-title" className="space-y-5 rounded-2xl border border-stone-700/90 bg-stone-950/70 p-4 shadow-sm shadow-black/20 sm:p-5">
     <h2 id="model-provider-title" className="text-xl font-semibold text-amber-200">Provider Settings</h2>
     <section aria-labelledby="provider-model-title" className="space-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
       <div className="flex items-start gap-3.5">
