@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { readActiveResumeDownload } from "../../lib/resume/download";
+import { formatStarCount, readSourceRepositoryStarCount, sourceRepositoryUrl } from "../../lib/portfolio/source-repository";
 import { readPortfolio, visibleSections } from "./sections";
 
 export default async function PortfolioLayout({ children }: { children: ReactNode }) {
@@ -10,6 +11,9 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
   const downloadId = state?.status === "published" && download?.approved && download.storagePath
     && download.activeResumeId === state.activeResumeId
     ? download.activeResumeId : null;
+  const repositoryLinkVisible = state?.repositoryLinkVisible !== false;
+  const starCount = repositoryLinkVisible ? await readSourceRepositoryStarCount() : null;
+  const starLabel = starCount === null ? "" : `, ${starCount} ${starCount === 1 ? "star" : "stars"}`;
   return (
     <div className="min-h-screen bg-stone-950 text-stone-100">
       <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-30 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
@@ -24,6 +28,14 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
               {visibleSections(state?.profile).map(({ slug, title }) => (
                 <li key={slug}><Link className="hover:underline focus-visible:underline" href={`/${slug}`}>{title}</Link></li>
               ))}
+              {repositoryLinkVisible && <li>
+                <a href={sourceRepositoryUrl} target="_blank" rel="noopener noreferrer"
+                  aria-label={`Original portfolio starter repository on GitHub${starLabel}`}
+                  className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+                  <span>GitHub</span>
+                  {starCount !== null && <span aria-label={`${starCount} ${starCount === 1 ? "star" : "stars"}`}>★ {formatStarCount(starCount)}</span>}
+                </a>
+              </li>}
               {downloadId && <li>
                 <a href={`/api/resume/download?ingestionId=${downloadId}&disposition=inline`} target="_blank" rel="noreferrer"
                   className="inline-flex items-center whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">

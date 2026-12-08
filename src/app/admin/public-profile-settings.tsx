@@ -241,6 +241,69 @@ function ProfilePhotoSettings({ active, download, profileError, downloadError }:
   );
 }
 
+function SourceRepositorySettings({ active, profileError }: {
+  active: ActivePortfolioProfile | null;
+  profileError?: string;
+}) {
+  const router = useRouter();
+  const published = active?.status === "published" ? active : null;
+  const [visible, setVisible] = useState(active?.repositoryLinkVisible !== false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const dirty = visible !== (active?.repositoryLinkVisible !== false);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!published || dirty === false) return;
+    setPending(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/profile/repository-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ingestionId: published.activeResumeId, visible }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok || result?.visible !== visible) {
+        throw new Error(result?.error ?? (response.status === 401
+          ? "Your session expired. Sign in again." : "Could not save the source repository link setting."));
+      }
+      setMessage("Source repository link setting saved.");
+      router.refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not save the source repository link setting.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return <section className="space-y-4 rounded-lg border border-stone-700 bg-stone-900 p-5" aria-labelledby="source-repository-title">
+    <h3 id="source-repository-title" className="text-lg font-semibold text-amber-200">Starter repository link</h3>
+    {active === null && <p role="alert" className="text-red-300">{profileError ?? "Could not load the active profile."}</p>}
+    {!published && active !== null && <p className="text-orange-300">Publish a profile before managing this setting.</p>}
+    {published && <form onSubmit={save} className="space-y-4">
+      <p className="text-sm text-stone-300">
+        Show a compact link to the original starter repository and its public star count beside View CV in the navigation.
+        Visitors can open the repository on GitHub to explore or clone it.
+      </p>
+      <label className="flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-3 py-2 text-sm">
+        <input type="checkbox" className="size-[18px] shrink-0 accent-amber-200" checked={visible} disabled={pending}
+          onChange={(event) => { setVisible(event.target.checked); setMessage(""); }} />
+        Show starter repository link
+      </label>
+      <button type="submit" disabled={pending || !dirty}
+        className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
+        {pending ? "Saving repository link setting…" : "Save repository link setting"}
+      </button>
+      <p role="status" className="text-sm text-emerald-300">{message || (!dirty && !error
+        ? `Source repository link: ${visible ? "Enabled" : "Disabled"}` : "")}</p>
+      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+    </form>}
+  </section>;
+}
+
 export default function PublicProfileSettings({ active, download, profileError, downloadError, piiRedactionEnabled = false }: {
   active: ActivePortfolioProfile | null;
   download: ResumeDownloadState | null | undefined;
@@ -254,6 +317,7 @@ export default function PublicProfileSettings({ active, download, profileError, 
       <ResumeDownload key={`resume:${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
       <PublicContactSettings key={`contact:${active?.activeResumeId ?? "none"}`} active={active} piiRedactionEnabled={piiRedactionEnabled} profileError={profileError} />
       <ProfilePhotoSettings key={`photo:${active?.activeResumeId ?? "none"}`} active={active} download={download} profileError={profileError} downloadError={downloadError} />
+      <SourceRepositorySettings key={`repository:${active?.activeResumeId ?? "none"}`} active={active} profileError={profileError} />
     </div>
   </section>;
 }

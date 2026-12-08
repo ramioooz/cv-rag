@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" fill="none">
+  <defs>
+    <linearGradient id="wave" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#facc15" stop-opacity="0" />
+      <stop offset=".2" stop-color="#facc15" stop-opacity=".22" />
+      <stop offset=".52" stop-color="#fbbf24" stop-opacity=".48" />
+      <stop offset=".82" stop-color="#facc15" stop-opacity=".3" />
+      <stop offset="1" stop-color="#facc15" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="glow" x1="0" y1="280" x2="1450" y2="460" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#fbbf24" stop-opacity="0" />
+      <stop offset=".5" stop-color="#fbbf24" stop-opacity=".16" />
+      <stop offset="1" stop-color="#fbbf24" stop-opacity="0" />
+    </linearGradient>
+    <filter id="soft-glow" x="-10%" y="-80%" width="120%" height="260%">
+      <feGaussianBlur stdDeviation="9" />
+    </filter>
+  </defs>
+  <path d="M-80 394C180 300 278 489 534 398S905 285 1110 390s308 74 570-50" stroke="url(#glow)" stroke-width="42" filter="url(#soft-glow)" />
+  <path d="M-80 394C180 300 278 489 534 398S905 285 1110 390s308 74 570-50" stroke="url(#wave)" stroke-width="2" />
+  <path d="M-90 420C160 326 308 520 559 424s353-119 560-24 312 76 570-49" stroke="url(#wave)" stroke-width="1.2" />
+  <path d="M-90 367C175 274 293 454 518 370s381-121 596-16 300 73 564-46" stroke="url(#wave)" stroke-width="1.2" />
+  <path d="M-72 448C186 354 322 542 576 451s353-115 568-22 301 68 555-49" stroke="url(#wave)" stroke-width=".9" />
+</svg>
