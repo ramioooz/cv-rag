@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 
 type Settings = { active: boolean; pending: boolean | null };
 
@@ -26,11 +26,14 @@ export default function PiiRedactionSettings() {
     return () => { active = false; };
   }, []);
 
-  async function save(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setError(""); setSaved(false);
+  async function save(nextEnabled: boolean) {
+    if (!settings || saving) return;
+    const previousEnabled = enabled;
+    setEnabled(nextEnabled);
+    setSaving(true); setError(""); setSaved(false);
     try {
       const response = await fetch("/api/admin/pii-redaction", {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled }),
+        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: nextEnabled }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || typeof data?.active !== "boolean"
@@ -38,32 +41,43 @@ export default function PiiRedactionSettings() {
         throw new Error(typeof data?.error === "string" ? data.error : "Could not save PII redaction settings.");
       }
       setSettings(data); setEnabled(data.pending ?? data.active); setSaved(true);
-    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save PII redaction settings."); }
+    } catch (cause) {
+      setEnabled(previousEnabled);
+      setError(cause instanceof Error ? cause.message : "Could not save PII redaction settings.");
+    }
     finally { setSaving(false); }
   }
 
-  return <section aria-labelledby="pii-redaction-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-900 p-4">
-    <div className="space-y-2">
-      <h3 id="pii-redaction-title" className="text-lg font-semibold text-amber-200">PII redaction</h3>
-      <p className="max-w-3xl text-sm text-stone-300">When enabled, personal contact details are removed from résumé chunks and are not extracted into the public profile. A saved change stays pending until you rebuild and publish a résumé.</p>
-    </div>
-    <form onSubmit={save} className="space-y-4">
-      <label className="flex w-fit max-w-full items-center gap-3 rounded-lg border border-stone-700 px-3 py-2 text-sm">
-        <input type="checkbox" className="size-[18px] shrink-0 accent-amber-200" checked={enabled} disabled={loading || saving || !settings}
-          onChange={event => { setEnabled(event.target.checked); setSaved(false); }} />
-        Redact personal information from résumé chunks
-      </label>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm text-stone-400">
-          {loading ? "Loading privacy setting…" : settings ? <>Active: {settings.active ? "Enabled" : "Disabled"}{settings.pending !== null && <> · Pending: {settings.pending ? "Enabled" : "Disabled"}</>}</> : "Privacy setting unavailable"}
-        </p>
-        <button type="submit" disabled={loading || saving || !settings || enabled === (settings.pending ?? settings.active)}
-          className="rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
-          {saving ? "Saving…" : "Save privacy setting"}
-        </button>
+  return <section aria-labelledby="pii-redaction-title" className="space-y-4 rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 shadow-sm shadow-black/20 sm:p-5">
+    <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+      <div className="flex min-w-0 items-start gap-3.5">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
+            <path d="M12 3.5 19 6v5.2c0 4.1-2.7 7.4-7 9.3-4.3-1.9-7-5.2-7-9.3V6z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </span>
+        <div className="min-w-0 pt-0.5">
+          <h3 id="pii-redaction-title" className="font-semibold text-amber-100">PII redaction</h3>
+          <p className="mt-1 text-sm leading-6 text-stone-400">Remove personal contact details from résumé chunks and public-profile extraction. Changes stay pending until you rebuild and publish a résumé.</p>
+        </div>
       </div>
-      {saved && <p role="status" className="text-sm text-emerald-300">Privacy setting saved. It becomes active after the next résumé is published.</p>}
-      {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
-    </form>
+      <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
+        <div className="text-right">
+          <p className="text-sm text-stone-300">
+            {loading ? "Loading…" : settings ? <>{settings.pending !== null ? "Pending" : "Active"}: {(settings.pending ?? settings.active) ? "Enabled" : "Disabled"}</> : "Unavailable"}
+          </p>
+          {saving && <p role="status" className="text-sm text-amber-200">Saving…</p>}
+          {saved && <p role="status" className="text-sm text-emerald-300">Saved</p>}
+          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+        </div>
+        <label htmlFor="pii-redaction-enabled" className="flex shrink-0 cursor-pointer items-center">
+          <span className="sr-only">Redact personal information from résumé chunks</span>
+          <input id="pii-redaction-enabled" type="checkbox" role="switch" checked={enabled} disabled={loading || saving || !settings}
+            onChange={event => void save(event.target.checked)} className="peer sr-only" />
+          <span aria-hidden="true" className="relative h-7 w-12 rounded-full border border-stone-600 bg-stone-800 transition-colors after:absolute after:left-1 after:top-1 after:size-[18px] after:rounded-full after:bg-stone-300 after:transition-transform peer-checked:border-amber-200 peer-checked:bg-amber-300 peer-checked:after:translate-x-5 peer-checked:after:bg-stone-950 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-200 peer-disabled:cursor-not-allowed peer-disabled:opacity-50" />
+        </label>
+      </div>
+    </div>
   </section>;
 }
