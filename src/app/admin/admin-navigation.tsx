@@ -59,8 +59,7 @@ export default function AdminNavigation({ ragWizardEnabled }: { ragWizardEnabled
   const [collapsed, setCollapsed] = useState(false);
 
   return <nav aria-label="Administration pages" className={`rounded-2xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-3 shadow-sm shadow-black/20 lg:sticky lg:top-6 ${collapsed ? "lg:w-[4.5rem]" : "lg:w-60"}`}>
-    <div className={`mb-4 flex min-h-10 items-center ${collapsed ? "justify-center" : "justify-between gap-2"}`}>
-      <h2 className={`min-w-0 font-semibold text-amber-200 ${collapsed ? "lg:sr-only" : ""}`}>Resume administration</h2>
+    <div className={`mb-4 hidden min-h-10 items-center lg:flex ${collapsed ? "justify-center" : "justify-end"}`}>
       <button type="button" aria-label={collapsed ? "Expand navigation" : "Collapse navigation"} aria-expanded={!collapsed}
         aria-controls="admin-navigation-links" onClick={() => setCollapsed(value => !value)}
         className="hidden size-9 shrink-0 place-items-center rounded-lg border border-stone-700 text-stone-300 hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 lg:grid">
