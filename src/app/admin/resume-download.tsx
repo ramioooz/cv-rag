@@ -49,9 +49,9 @@ export default function ResumeDownload({ active, loadError }: { active: ResumeDo
           </svg>
         </span>
         <div className="min-w-0 space-y-2 pt-0.5">
-          <h3 id="resume-download-title" className="font-semibold text-amber-100">Original CV PDF</h3>
+          <h3 id="resume-download-title" className="font-semibold text-amber-100">View original CV</h3>
           {active === undefined && <p role="alert" className="text-sm text-red-300">{loadError ?? "Could not load CV access approval."}</p>}
-          {active === null && <p className="text-sm text-orange-300">Publish a résumé before allowing visitors to view the original CV.</p>}
+          {active === null && <p className="text-sm text-orange-300">Approve and publish a résumé before allowing visitors to view the original CV.</p>}
           {active && <>
             <p className="break-words text-sm text-stone-400">{active.filename}</p>
             <p id="resume-download-warning" className="text-sm leading-6 text-amber-100/80">
@@ -59,7 +59,7 @@ export default function ResumeDownload({ active, loadError }: { active: ResumeDo
             </p>
             {savedApproval && !stale && <a href={`/api/resume/download?ingestionId=${active.activeResumeId}&disposition=inline`}
               target="_blank" rel="noreferrer" className="inline-block text-sm text-amber-200 underline underline-offset-4 hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-amber-200">
-              Preview approved CV
+              View approved CV
             </a>}
             <p className="text-xs text-stone-500">Revoking access stops future views, but cannot remove saved copies.</p>
           </>}
