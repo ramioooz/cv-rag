@@ -26,7 +26,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
           <nav aria-label="Portfolio navigation">
             <ul className="flex flex-wrap items-center gap-2 text-sm text-stone-300 sm:gap-3">
               <li>
-                <details className="group relative">
+                <details name="portfolio-menu" className="group relative">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
                     Explore
                     <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 transition-transform group-open:rotate-180" fill="none">
@@ -42,7 +42,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                 </details>
               </li>
               <li>
-                <details className="group relative">
+                <details name="portfolio-menu" className="group relative">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
                     More
                     <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 transition-transform group-open:rotate-180" fill="none">
