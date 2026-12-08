@@ -339,11 +339,11 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
             Save profile
           </button>
         </div>
-        <div role="status">
+        {(pending === "publish" || saved) && <div role="status">
           {pending === "publish" && "Publishing profile…"}
           {saved &&
             <span className="text-emerald-300">Portfolio profile approved and saved.</span>}
-        </div>
+        </div>}
         {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
       </div>}
       {ingestionId && preparedReview && <div className={editorActionBar}>
@@ -354,10 +354,10 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
             <button className={`${primary} ${footerAction}`} type="submit" disabled={pending !== null || !preparedDraftGenerated}>Save profile &amp; publish résumé</button>
           </>}
         </div>
-        <div role="status">
+        {(pending === "publish" || (feedback?.action === "publish" && !feedback.error)) && <div role="status">
           {pending === "publish" && "Publishing résumé and profile…"}
           {feedback?.action === "publish" && !feedback.error && <span className="text-emerald-300">Résumé and profile published.</span>}
-        </div>
+        </div>}
         {feedback?.action === "publish" && feedback.error && <p role="alert" className="text-red-300">{feedback.error}</p>}
       </div>}
     </form>
