@@ -58,7 +58,7 @@ export default function PiiRedactionSettings() {
           </svg>
         </span>
         <div className="min-w-0 pt-0.5">
-          <h3 id="pii-redaction-title" className="font-semibold text-amber-100">PII redaction</h3>
+          <h3 id="pii-redaction-title" className="font-semibold text-amber-200">PII redaction</h3>
           <p className="mt-1 text-sm leading-6 text-stone-400">Remove personal contact details from résumé chunks and public-profile extraction. Changes stay pending until you rebuild and publish a résumé.</p>
         </div>
       </div>

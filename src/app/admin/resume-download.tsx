@@ -49,7 +49,7 @@ export default function ResumeDownload({ active, loadError }: { active: ResumeDo
           </svg>
         </span>
         <div className="min-w-0 space-y-2 pt-0.5">
-          <h3 id="resume-download-title" className="font-semibold text-amber-100">View original CV</h3>
+          <h3 id="resume-download-title" className="font-semibold text-amber-200">View original CV</h3>
           {active === undefined && <p role="alert" className="text-sm text-red-300">{loadError ?? "Could not load CV access approval."}</p>}
           {active === null && <p className="text-sm text-orange-300">Approve and publish a résumé before allowing visitors to view the original CV.</p>}
           {active && <>
