@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { readActiveResumeDownload } from "../../lib/resume/download";
 import { formatStarCount, readSourceRepositoryStarCount, sourceRepositoryUrl } from "../../lib/portfolio/source-repository";
+import { PortfolioIcon } from "./icons";
 import { readPortfolio, visibleSections } from "./sections";
 
 export default async function PortfolioLayout({ children }: { children: ReactNode }) {
@@ -29,14 +30,13 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                 <details name="portfolio-menu" className="group relative">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
                     Explore
-                    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 transition-transform group-open:rotate-180" fill="none">
-                      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-                    </svg>
+                    <PortfolioIcon name="chevron" className="size-4 transition-transform group-open:rotate-180" />
                   </summary>
                   <ul className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-xl border border-stone-700 bg-stone-900 p-2 shadow-xl">
-                    <li><Link className="block rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href="/">Home</Link></li>
                     {visibleSections(state?.profile).map(({ slug, title }) => (
-                      <li key={slug}><Link className="block rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href={`/${slug}`}>{title}</Link></li>
+                      <li key={slug}><Link className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href={`/${slug}`}>
+                        <PortfolioIcon name={slug} className="size-4 text-amber-200" />{title}
+                      </Link></li>
                     ))}
                   </ul>
                 </details>
@@ -45,27 +45,36 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                 <details name="portfolio-menu" className="group relative">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
                     More
-                    <svg aria-hidden="true" viewBox="0 0 16 16" className="size-4 transition-transform group-open:rotate-180" fill="none">
-                      <path d="m4 6 4 4 4-4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-                    </svg>
+                    <PortfolioIcon name="chevron" className="size-4 transition-transform group-open:rotate-180" />
                   </summary>
                   <ul className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-xl border border-stone-700 bg-stone-900 p-2 shadow-xl">
-                    <li><Link className="block rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href="/privacy">Privacy information</Link></li>
-                    {repositoryLinkVisible && <li><a className="block rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href={sourceRepositoryUrl} target="_blank" rel="noopener noreferrer">Source repository</a></li>}
+                    <li><Link className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href="/privacy">
+                      <PortfolioIcon name="privacy" className="size-4 text-amber-200" />Privacy information
+                    </Link></li>
+                    {repositoryLinkVisible && <li><a className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href={sourceRepositoryUrl} target="_blank" rel="noopener noreferrer">
+                      <PortfolioIcon name="github" className="size-4 text-amber-200" />Source repository
+                    </a></li>}
                   </ul>
                 </details>
               </li>
+              <li aria-hidden="true" className="mx-1 hidden h-6 border-l border-stone-700 sm:block" />
               {repositoryLinkVisible && <li>
                 <a href={sourceRepositoryUrl} target="_blank" rel="noopener noreferrer"
                   aria-label={`Original portfolio starter repository on GitHub${starLabel}`}
                   className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+                  <PortfolioIcon name="github" className="size-4" />
                   <span>GitHub</span>
-                  {starCount !== null && <span aria-label={`${starCount} ${starCount === 1 ? "star" : "stars"}`}>★ {formatStarCount(starCount)}</span>}
+                  <span className="inline-flex items-center gap-1" aria-label={starCount === null
+                    ? "Star count unavailable while the repository is private"
+                    : `${starCount} ${starCount === 1 ? "star" : "stars"}`}>
+                    <span aria-hidden="true">★</span>{starCount === null ? "—" : formatStarCount(starCount)}
+                  </span>
                 </a>
               </li>}
               {downloadId && <li>
                 <a href={`/api/resume/download?ingestionId=${downloadId}&disposition=inline`} target="_blank" rel="noreferrer"
                   className="inline-flex items-center whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
+                  <PortfolioIcon name="cv" className="mr-2 size-4" />
                   View CV
                 </a>
               </li>}
@@ -82,8 +91,8 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
           <p>© {new Date().getFullYear()} {name}</p>
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <li><Link href="/privacy" className="underline underline-offset-4 hover:text-stone-300">Privacy information</Link></li>
-            {repositoryLinkVisible && <li><a href={sourceRepositoryUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4 hover:text-stone-300">
-              <span aria-hidden="true">★</span> Source repository
+            {repositoryLinkVisible && <li className="border-l border-stone-700 pl-5"><a href={sourceRepositoryUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 underline underline-offset-4 hover:text-stone-300">
+              <PortfolioIcon name="github" className="size-4" />Source repository
             </a></li>}
           </ul>
         </div>

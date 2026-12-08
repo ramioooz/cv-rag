@@ -1,24 +1,30 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 560" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 440" fill="none">
   <defs>
     <linearGradient id="wave" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#facc15" stop-opacity="0" />
-      <stop offset=".2" stop-color="#facc15" stop-opacity=".22" />
-      <stop offset=".52" stop-color="#fbbf24" stop-opacity=".48" />
-      <stop offset=".82" stop-color="#facc15" stop-opacity=".3" />
-      <stop offset="1" stop-color="#facc15" stop-opacity="0" />
-    </linearGradient>
-    <linearGradient id="glow" x1="0" y1="280" x2="1450" y2="460" gradientUnits="userSpaceOnUse">
       <stop stop-color="#fbbf24" stop-opacity="0" />
-      <stop offset=".5" stop-color="#fbbf24" stop-opacity=".16" />
+      <stop offset=".16" stop-color="#fbbf24" stop-opacity=".42" />
+      <stop offset=".4" stop-color="#fde68a" stop-opacity=".92" />
+      <stop offset=".62" stop-color="#facc15" stop-opacity=".72" />
+      <stop offset=".84" stop-color="#fbbf24" stop-opacity=".48" />
       <stop offset="1" stop-color="#fbbf24" stop-opacity="0" />
     </linearGradient>
-    <filter id="soft-glow" x="-10%" y="-80%" width="120%" height="260%">
-      <feGaussianBlur stdDeviation="9" />
+    <radialGradient id="flare" cx="0" cy="0" r="1" gradientTransform="matrix(0 170 -520 0 1110 220)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#f59e0b" stop-opacity=".24" />
+      <stop offset="1" stop-color="#f59e0b" stop-opacity="0" />
+    </radialGradient>
+    <filter id="soft-glow" x="-20%" y="-100%" width="140%" height="300%">
+      <feGaussianBlur stdDeviation="17" />
+    </filter>
+    <filter id="fine-glow" x="-10%" y="-80%" width="120%" height="260%">
+      <feGaussianBlur stdDeviation="5" />
     </filter>
   </defs>
-  <path d="M-80 394C180 300 278 489 534 398S905 285 1110 390s308 74 570-50" stroke="url(#glow)" stroke-width="42" filter="url(#soft-glow)" />
-  <path d="M-80 394C180 300 278 489 534 398S905 285 1110 390s308 74 570-50" stroke="url(#wave)" stroke-width="2" />
-  <path d="M-90 420C160 326 308 520 559 424s353-119 560-24 312 76 570-49" stroke="url(#wave)" stroke-width="1.2" />
-  <path d="M-90 367C175 274 293 454 518 370s381-121 596-16 300 73 564-46" stroke="url(#wave)" stroke-width="1.2" />
-  <path d="M-72 448C186 354 322 542 576 451s353-115 568-22 301 68 555-49" stroke="url(#wave)" stroke-width=".9" />
+  <ellipse cx="1110" cy="220" rx="520" ry="170" fill="url(#flare)" />
+  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="#f59e0b" stroke-opacity=".62" stroke-width="48" filter="url(#soft-glow)" />
+  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="url(#wave)" stroke-width="3" filter="url(#fine-glow)" />
+  <path d="M-90 286C162 151 285 336 525 257S891 124 1089 229s321 124 601-58" stroke="url(#wave)" stroke-width="1.8" />
+  <path d="M-110 317C141 190 316 370 555 293s348-125 556-27 315 122 603-62" stroke="url(#wave)" stroke-opacity=".72" stroke-width="1.4" />
+  <path d="M-100 252C151 126 275 300 515 226s375-128 590-23 302 123 592-60" stroke="url(#wave)" stroke-opacity=".8" stroke-width="1.4" />
+  <path d="M-70 342C180 220 334 397 575 325s343-123 551-25 309 118 580-63" stroke="url(#wave)" stroke-opacity=".62" stroke-width="1.1" />
+  <path d="M-70 229C182 104 284 277 510 203s386-132 600-28 299 123 567-53" stroke="url(#wave)" stroke-opacity=".55" stroke-width="1" />
 </svg>
