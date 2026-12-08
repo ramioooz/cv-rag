@@ -86,7 +86,7 @@ export default function TypographySettings() {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) event.currentTarget.open = false;
           }}>
             <summary aria-labelledby="font-style-label selected-font-label" className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg border border-stone-600 bg-stone-900 px-4 py-3 text-sm text-stone-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
-              <span id="selected-font-label">{current.name} · {selected === "modern" ? "Manrope" : selected === "technical" ? "Space Grotesk + Inter" : "Lora + Source Sans 3"}</span>
+              <span id="selected-font-label">{current.name} · {selected === "technical" ? "Space Grotesk + Inter" : "Lora + Source Sans 3"}</span>
               <span className="flex shrink-0 items-center gap-3">{selected === defaultTypography && <span className="rounded-full bg-amber-200/10 px-2 py-0.5 text-xs text-amber-200">Default</span>}<span aria-hidden="true" className="transition-transform group-open:rotate-180">⌄</span></span>
             </summary>
             <fieldset disabled={loading || pending || saved === null} className="mt-2 overflow-hidden rounded-lg border border-stone-600 disabled:opacity-50">
