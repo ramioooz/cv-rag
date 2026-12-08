@@ -90,7 +90,8 @@ const activityOptions = [
   ["page_request", "Page requests"], ["chat_request", "Chat requests"],
   ["embedding_request", "Embedding requests"], ["rate_limit", "Rate-limit hits"],
 ] as const;
-const pageSize = 25;
+const pageSize = 10;
+const countryLimit = 10;
 
 function dateString(date: Date) {
   return date.toISOString().slice(0, 10);
@@ -264,6 +265,7 @@ export default function AnalyticsDashboard() {
     : "Estimate from recorded usage; provider invoices may differ.";
   const pageCount = data ? Math.ceil(data.sources.total / pageSize) : 0;
   const currentPage = Math.floor(filters.offset / pageSize) + 1;
+  const topCountries = data?.countries.slice(0, countryLimit) ?? [];
 
   return <section aria-labelledby="analytics-page-title" className="space-y-6">
     <div>
@@ -355,12 +357,12 @@ export default function AnalyticsDashboard() {
       <section aria-labelledby="country-activity-title" className="rounded-xl border border-stone-700 bg-stone-900 p-5">
         <div className="mb-4">
           <h3 id="country-activity-title" className="text-lg font-semibold text-amber-100">Traffic by country and environment</h3>
-          <p className="mt-1 text-sm text-stone-400">Country comes from hosting request metadata. Local development is shown as Localhost.</p>
+          <p className="mt-1 text-sm text-stone-400">Top 10 countries by request volume. Country comes from hosting request metadata; local development is shown as Localhost.</p>
         </div>
-        {data.countries.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No country activity matched these filters.</p> : <div className="overflow-x-auto">
+        {topCountries.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No country activity matched these filters.</p> : <div className="overflow-x-auto">
           <table className="w-full min-w-[38rem] border-collapse text-left text-sm">
             <thead><tr className="border-b border-stone-700 text-stone-300"><th scope="col" className="px-3 py-3 font-medium">Country or environment</th><th scope="col" className="px-3 py-3 font-medium">Sources</th><th scope="col" className="px-3 py-3 font-medium">Requests</th><th scope="col" className="px-3 py-3 font-medium">Page requests</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th></tr></thead>
-            <tbody>{data.countries.map(item => <tr key={item.countryCode} className="border-b border-stone-800 last:border-0"><th scope="row" className="px-3 py-3 font-medium text-amber-100">{countryName(item.countryCode)}</th><td className="px-3 py-3">{number(item.sources)}</td><td className="px-3 py-3">{number(item.requests)}</td><td className="px-3 py-3">{number(item.pageRequests)}</td><td className="px-3 py-3">{number(item.chatRequests)}</td><td className="px-3 py-3">{number(item.embeddingRequests)}</td></tr>)}</tbody>
+            <tbody>{topCountries.map(item => <tr key={item.countryCode} className="border-b border-stone-800 last:border-0"><th scope="row" className="px-3 py-3 font-medium text-amber-100">{countryName(item.countryCode)}</th><td className="px-3 py-3">{number(item.sources)}</td><td className="px-3 py-3">{number(item.requests)}</td><td className="px-3 py-3">{number(item.pageRequests)}</td><td className="px-3 py-3">{number(item.chatRequests)}</td><td className="px-3 py-3">{number(item.embeddingRequests)}</td></tr>)}</tbody>
           </table>
         </div>}
       </section>
