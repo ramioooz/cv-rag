@@ -64,17 +64,12 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                   className="inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
                   <PortfolioIcon name="github" className="size-4" />
                   <span>GitHub</span>
-                  {stars?.status === "available" ? (
-                    <span className="inline-flex items-center gap-1" aria-label={`${stars.count} ${stars.count === 1 ? "star" : "stars"}`}>
-                      <span aria-hidden="true">★</span>{formatStarCount(stars.count)}
-                    </span>
-                  ) : stars?.status === "private" ? (
-                    <span className="text-xs" aria-label="Star count available after the repository is public">Private</span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1" aria-label="Star count temporarily unavailable">
-                      <span aria-hidden="true">★</span>—
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1" aria-label={stars?.status === "available"
+                    ? `${stars.count} ${stars.count === 1 ? "star" : "stars"}`
+                    : stars?.status === "private" ? "Star count available when the repository is public" : "Star count temporarily unavailable"}>
+                    <span aria-hidden="true">★</span>
+                    {stars?.status === "available" && formatStarCount(stars.count)}
+                  </span>
                 </a>
               </li>}
               {downloadId && <li>
