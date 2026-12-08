@@ -1,14 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 500" fill="none">
   <defs>
     <style>
-      .wave-field { transform-box: fill-box; transform-origin: center; animation: wave-breathe 12s ease-in-out infinite; }
-      .wave-field--slow { animation-duration: 17s; animation-delay: -6s; }
-      .wave-field--fast { animation-duration: 14s; animation-delay: -3s; }
+      .wave-field { transform-box: fill-box; transform-origin: center; animation: wave-breathe 10s ease-in-out infinite; }
+      .wave-field--slow { animation-duration: 14s; animation-delay: -5s; }
+      .wave-field--fast { animation-duration: 11s; animation-delay: -3s; }
       .wave-glow { transform-box: fill-box; transform-origin: center; animation: glow-breathe 9s ease-in-out infinite; }
       .wave-glow--delayed { animation-delay: -4s; animation-duration: 11s; }
       @keyframes wave-breathe {
-        0%, 100% { transform: translateY(-5px) scaleY(.99); }
-        50% { transform: translateY(7px) scaleY(1.015); }
+        0%, 100% { transform: translateY(-12px) scaleY(.97); }
+        50% { transform: translateY(14px) scaleY(1.035); }
       }
       @keyframes glow-breathe {
         0%, 100% { opacity: .72; }
@@ -47,24 +47,24 @@
   <ellipse class="wave-glow wave-glow--delayed" cx="1410" cy="266" rx="330" ry="105" fill="url(#right-glint)" />
 
   <g class="wave-field" stroke="url(#gold-line)" stroke-width="1.1">
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -72)" opacity=".22" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -60)" opacity=".3" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -48)" opacity=".42" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -36)" opacity=".52" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -24)" opacity=".62" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -12)" opacity=".72" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" opacity=".9" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 12)" opacity=".72" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 24)" opacity=".58" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 36)" opacity=".46" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 48)" opacity=".34" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 60)" opacity=".24" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 -72)" opacity=".22" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 -60)" opacity=".3" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 -48)" opacity=".42" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 -36)" opacity=".52" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 -24)" opacity=".62" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 -12)" opacity=".72" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" opacity=".9" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 12)" opacity=".72" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 24)" opacity=".58" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 36)" opacity=".46" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 48)" opacity=".34" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" transform="translate(0 60)" opacity=".24" />
   </g>
 
   <g class="wave-field wave-field--slow">
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#edae50" stroke-opacity=".38" stroke-width="20" filter="url(#halo)" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe2a0" stroke-opacity=".62" stroke-width="2.4" filter="url(#soft-line)" />
-    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe4a8" stroke-opacity=".82" stroke-width="1.35" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" stroke="#edae50" stroke-opacity=".38" stroke-width="20" filter="url(#halo)" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" stroke="#ffe2a0" stroke-opacity=".62" stroke-width="2.4" filter="url(#soft-line)" />
+    <path d="M-80 317C90 290 210 238 360 256S560 390 720 395s280-2 420-75 300-155 540-150" stroke="#ffe4a8" stroke-opacity=".82" stroke-width="1.35" />
   </g>
 
   <g class="wave-field wave-field--fast">
