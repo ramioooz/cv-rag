@@ -12,7 +12,7 @@ const sectionCard = "space-y-4 sm:space-y-5 rounded-xl border border-[#504737] b
 const contactSectionCard = "space-y-3 rounded-xl border border-[#504737] bg-gradient-to-br from-[#211e19] to-[#191714] px-4 pb-4 sm:px-5 sm:pb-5";
 const sectionLegend = "px-0 text-lg font-semibold text-amber-200";
 const nestedCard = "space-y-3 rounded-xl border border-[#625847] bg-[#26231b] p-4";
-const editorActionBar = "flex flex-col gap-3 rounded-xl border border-[#504737] bg-[#211e19] px-4 pt-4 pb-2 sm:px-5";
+const editorActionBar = "flex flex-col gap-3 rounded-xl border border-[#504737] bg-[#211e19] p-4 sm:p-5";
 
 type SectionIconName = "profile" | "contact" | "experience" | "education" | "projects" | "skills";
 
