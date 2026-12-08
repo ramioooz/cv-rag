@@ -30,9 +30,9 @@ export type PortfolioProfile = {
 export type PortfolioDraft = Omit<PortfolioProfile, "name" | "portrait"> & { name?: string };
 
 export type ActivePortfolioProfile =
-  | { status: "no_resume"; activeResumeId: null; profile: null; portraitVisible?: boolean; contactVisible?: boolean }
-  | { status: "profile_pending"; activeResumeId: string; profile: null; portraitVisible?: boolean; contactVisible?: boolean }
-  | { status: "published"; activeResumeId: string; profile: PortfolioProfile; portraitVisible?: boolean; contactVisible?: boolean };
+  | { status: "no_resume"; activeResumeId: null; profile: null; portraitVisible?: boolean; contactVisible?: boolean; repositoryLinkVisible?: boolean }
+  | { status: "profile_pending"; activeResumeId: string; profile: null; portraitVisible?: boolean; contactVisible?: boolean; repositoryLinkVisible?: boolean }
+  | { status: "published"; activeResumeId: string; profile: PortfolioProfile; portraitVisible?: boolean; contactVisible?: boolean; repositoryLinkVisible?: boolean };
 
 export type ActiveResumeChunk = {
   content: string;
@@ -152,18 +152,21 @@ export async function readActivePortfolioProfile(): Promise<ActivePortfolioProfi
   const response = await profileRequest("read_active_portfolio_profile");
   if (!response.ok) throw new Error(await adminResponseError(response, "Could not load the portfolio profile."));
   const result: unknown = await response.json();
-  if (hasOnlyFields(result, ["status", "activeResumeId", "profile", "portraitVisible", "contactVisible"])) {
+  if (hasOnlyFields(result, ["status", "activeResumeId", "profile", "portraitVisible", "contactVisible", "repositoryLinkVisible"])) {
     const { status, activeResumeId, profile, portraitVisible } = result;
     const contactVisible = result.contactVisible ?? true;
-    if (typeof portraitVisible !== "boolean" || typeof contactVisible !== "boolean") throw new Error("The portfolio profile returned an invalid result.");
+    const repositoryLinkVisible = result.repositoryLinkVisible ?? true;
+    if (typeof portraitVisible !== "boolean" || typeof contactVisible !== "boolean" || typeof repositoryLinkVisible !== "boolean") {
+      throw new Error("The portfolio profile returned an invalid result.");
+    }
     if (status === "no_resume" && activeResumeId === null && profile === null) {
-      return { status, activeResumeId, profile, portraitVisible, contactVisible };
+      return { status, activeResumeId, profile, portraitVisible, contactVisible, repositoryLinkVisible };
     }
     if (typeof activeResumeId === "string" && status === "profile_pending" && profile === null) {
-      return { status, activeResumeId, profile, portraitVisible, contactVisible };
+      return { status, activeResumeId, profile, portraitVisible, contactVisible, repositoryLinkVisible };
     }
     if (typeof activeResumeId === "string" && status === "published" && isPortfolioProfile(profile)) {
-      return { status, activeResumeId, profile, portraitVisible, contactVisible };
+      return { status, activeResumeId, profile, portraitVisible, contactVisible, repositoryLinkVisible };
     }
   }
   throw new Error("The portfolio profile returned an invalid result.");
@@ -201,6 +204,21 @@ export async function setActivePortfolioPortraitVisibility(ingestionId: string, 
   if (!response.ok) {
     throw new PortfolioSettingsError(
       await adminResponseError(response, "Could not save photo visibility."),
+      response.status === 400 ? 400 : 503,
+    );
+  }
+  return "saved";
+}
+
+export async function setActivePortfolioRepositoryLinkVisibility(ingestionId: string, visible: boolean): Promise<"saved" | "stale"> {
+  const response = await profileRequest("set_active_portfolio_repository_link_visibility", {
+    p_ingestion_id: ingestionId,
+    p_visible: visible,
+  });
+  if (response.status === 409) return "stale";
+  if (!response.ok) {
+    throw new PortfolioSettingsError(
+      await adminResponseError(response, "Could not save the source repository link setting."),
       response.status === 400 ? 400 : 503,
     );
   }

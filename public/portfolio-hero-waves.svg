@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 500" fill="none">
+  <defs>
+    <linearGradient id="gold-line" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#b87927" stop-opacity=".22" />
+      <stop offset=".16" stop-color="#f6c36b" stop-opacity=".72" />
+      <stop offset=".32" stop-color="#f4bd62" stop-opacity=".42" />
+      <stop offset=".52" stop-color="#ffe3a1" stop-opacity=".74" />
+      <stop offset=".72" stop-color="#f1b453" stop-opacity=".48" />
+      <stop offset=".88" stop-color="#ffd889" stop-opacity=".88" />
+      <stop offset="1" stop-color="#b87927" stop-opacity=".2" />
+    </linearGradient>
+    <radialGradient id="left-glint" cx="0" cy="0" r="1" gradientTransform="matrix(0 70 -260 0 180 326)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffe7b0" stop-opacity=".55" />
+      <stop offset="1" stop-color="#e5a749" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="right-glint" cx="0" cy="0" r="1" gradientTransform="matrix(0 105 -330 0 1410 266)" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#ffd783" stop-opacity=".62" />
+      <stop offset="1" stop-color="#e5a749" stop-opacity="0" />
+    </radialGradient>
+    <filter id="halo" x="-10%" y="-90%" width="120%" height="280%">
+      <feGaussianBlur stdDeviation="13" />
+    </filter>
+    <filter id="soft-line" x="-10%" y="-90%" width="120%" height="280%">
+      <feGaussianBlur stdDeviation="3.5" />
+    </filter>
+  </defs>
+
+  <ellipse cx="180" cy="326" rx="260" ry="70" fill="url(#left-glint)" />
+  <ellipse cx="1410" cy="266" rx="330" ry="105" fill="url(#right-glint)" />
+
+  <g stroke="url(#gold-line)" stroke-width="1.1">
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -72)" opacity=".22" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -60)" opacity=".3" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -48)" opacity=".42" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -36)" opacity=".52" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -24)" opacity=".62" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -12)" opacity=".72" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" opacity=".9" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 12)" opacity=".72" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 24)" opacity=".58" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 36)" opacity=".46" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 48)" opacity=".34" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 60)" opacity=".24" />
+  </g>
+
+  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#edae50" stroke-opacity=".38" stroke-width="20" filter="url(#halo)" />
+  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe2a0" stroke-opacity=".62" stroke-width="2.4" filter="url(#soft-line)" />
+  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe4a8" stroke-opacity=".82" stroke-width="1.35" />
+
+  <path d="M-70 278C140 328 240 375 398 350s235-80 392-39 229 109 390 39 228-127 490-82" stroke="url(#gold-line)" stroke-opacity=".48" stroke-width="1.1" />
+  <path d="M-60 354C155 293 246 237 398 260s245 115 408 153 258-27 397-54 232-115 468-144" stroke="url(#gold-line)" stroke-opacity=".34" stroke-width="1" />
+</svg>
