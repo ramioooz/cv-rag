@@ -1,5 +1,23 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 500" fill="none">
   <defs>
+    <style>
+      .wave-field { transform-box: fill-box; transform-origin: center; animation: wave-breathe 12s ease-in-out infinite; }
+      .wave-field--slow { animation-duration: 17s; animation-delay: -6s; }
+      .wave-field--fast { animation-duration: 14s; animation-delay: -3s; }
+      .wave-glow { transform-box: fill-box; transform-origin: center; animation: glow-breathe 9s ease-in-out infinite; }
+      .wave-glow--delayed { animation-delay: -4s; animation-duration: 11s; }
+      @keyframes wave-breathe {
+        0%, 100% { transform: translateY(-5px) scaleY(.99); }
+        50% { transform: translateY(7px) scaleY(1.015); }
+      }
+      @keyframes glow-breathe {
+        0%, 100% { opacity: .72; }
+        50% { opacity: 1; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .wave-field, .wave-glow { animation: none; }
+      }
+    </style>
     <linearGradient id="gold-line" x1="0" y1="0" x2="1600" y2="0" gradientUnits="userSpaceOnUse">
       <stop stop-color="#b87927" stop-opacity=".22" />
       <stop offset=".16" stop-color="#f6c36b" stop-opacity=".72" />
@@ -25,10 +43,10 @@
     </filter>
   </defs>
 
-  <ellipse cx="180" cy="326" rx="260" ry="70" fill="url(#left-glint)" />
-  <ellipse cx="1410" cy="266" rx="330" ry="105" fill="url(#right-glint)" />
+  <ellipse class="wave-glow" cx="180" cy="326" rx="260" ry="70" fill="url(#left-glint)" />
+  <ellipse class="wave-glow wave-glow--delayed" cx="1410" cy="266" rx="330" ry="105" fill="url(#right-glint)" />
 
-  <g stroke="url(#gold-line)" stroke-width="1.1">
+  <g class="wave-field" stroke="url(#gold-line)" stroke-width="1.1">
     <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -72)" opacity=".22" />
     <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -60)" opacity=".3" />
     <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 -48)" opacity=".42" />
@@ -43,10 +61,14 @@
     <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" transform="translate(0 60)" opacity=".24" />
   </g>
 
-  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#edae50" stroke-opacity=".38" stroke-width="20" filter="url(#halo)" />
-  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe2a0" stroke-opacity=".62" stroke-width="2.4" filter="url(#soft-line)" />
-  <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe4a8" stroke-opacity=".82" stroke-width="1.35" />
+  <g class="wave-field wave-field--slow">
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#edae50" stroke-opacity=".38" stroke-width="20" filter="url(#halo)" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe2a0" stroke-opacity=".62" stroke-width="2.4" filter="url(#soft-line)" />
+    <path d="M-80 317C105 247 185 209 316 239S520 386 701 406s283-38 421-55 224-130 558-167" stroke="#ffe4a8" stroke-opacity=".82" stroke-width="1.35" />
+  </g>
 
-  <path d="M-70 278C140 328 240 375 398 350s235-80 392-39 229 109 390 39 228-127 490-82" stroke="url(#gold-line)" stroke-opacity=".48" stroke-width="1.1" />
-  <path d="M-60 354C155 293 246 237 398 260s245 115 408 153 258-27 397-54 232-115 468-144" stroke="url(#gold-line)" stroke-opacity=".34" stroke-width="1" />
+  <g class="wave-field wave-field--fast">
+    <path d="M-70 278C140 328 240 375 398 350s235-80 392-39 229 109 390 39 228-127 490-82" stroke="url(#gold-line)" stroke-opacity=".48" stroke-width="1.1" />
+    <path d="M-60 354C155 293 246 237 398 260s245 115 408 153 258-27 397-54 232-115 468-144" stroke="url(#gold-line)" stroke-opacity=".34" stroke-width="1" />
+  </g>
 </svg>
