@@ -1,6 +1,22 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { generatePreparedPortfolioDraft } from "./draft";
 
+function expectStrictObjectSchemas(value: unknown): void {
+  if (Array.isArray(value)) {
+    value.forEach(expectStrictObjectSchemas);
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+
+  const schema = value as Record<string, unknown>;
+  if (schema.type === "object") {
+    const properties = schema.properties as Record<string, unknown>;
+    expect(schema.additionalProperties).toBe(false);
+    expect(schema.required).toEqual(Object.keys(properties));
+  }
+  Object.values(schema).forEach(expectStrictObjectSchemas);
+}
+
 const { generate } = vi.hoisted(() => ({ generate: vi.fn() }));
 vi.mock("server-only", () => ({}));
 vi.mock("../ai/provider-settings", () => ({
@@ -16,11 +32,19 @@ it("generates a profile draft from approved prepared chunks", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", async () => Response.json({ contents: ["Software engineer at Example"], piiRedactionEnabled: false }));
-  const output = { name: "Example Person", experience: [], education: [], projects: [], skills: ["TypeScript"] };
+  const output = {
+    name: null, title: null, summary: null,
+    experience: [{ role: "Software Engineer", organization: null, period: null, details: null }],
+    education: [], projects: [], skills: ["TypeScript"],
+  };
   generate.mockResolvedValue({ output, usage: { inputTokens: 10, outputTokens: 5 } });
-  await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000))).resolves.toEqual(output);
+  await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000))).resolves.toEqual({
+    experience: [{ role: "Software Engineer" }], education: [], projects: [], skills: ["TypeScript"],
+  });
   expect(generate).toHaveBeenCalledWith(expect.objectContaining({ prompt: JSON.stringify(["Software engineer at Example"]) }));
-  expect(generate.mock.calls[0][0].output.schema.properties.education).toMatchObject({ type: "array" });
+  const schema = generate.mock.calls[0][0].output.schema;
+  expect(schema.properties.education).toMatchObject({ type: "array" });
+  expectStrictObjectSchemas(schema);
 });
 
 it("extracts header contact details after draft generation when redaction is disabled", async () => {
