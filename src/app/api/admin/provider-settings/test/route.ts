@@ -73,7 +73,7 @@ export async function POST(request: NextRequest) {
     const result = await generateText({
       model: getChatModel(provider, input.model, apiKey),
       prompt: "Reply with the single word: Connected",
-      maxOutputTokens: 8,
+      maxOutputTokens: 16,
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(15_000),
     });
