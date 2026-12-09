@@ -41,14 +41,25 @@ describe("admin sign-in", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("rejects oversized sign-in bodies before parsing them", async () => {
+  it("rejects sign-in bodies larger than 1 KiB before parsing them", async () => {
     const response = await POST(new Request(url, {
       method: "POST",
       headers: { origin: "https://portfolio.example", "content-type": "application/x-www-form-urlencoded" },
-      body: `password=${"x".repeat(9 * 1024)}`,
+      body: `password=${"x".repeat(1025 - "password=".length)}`,
     }));
     expect(response.status).toBe(413);
     expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("rejects passwords longer than 64 characters", async () => {
+    const longPassword = "x".repeat(65);
+    vi.stubEnv("ADMIN_SECRET", longPassword);
+
+    const response = await POST(request(longPassword));
+
+    expect(response.headers.get("location")).toBe(
+      "https://portfolio.example/admin/sign-in?next=%2Fadmin%2Fprovider-settings&error=invalid",
+    );
   });
 
   it("checks the limiter before issuing a secure session cookie", async () => {
