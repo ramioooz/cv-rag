@@ -1,16 +1,18 @@
 # RAG Portfolio Starter
 
-**Live demo:** [rambo.ae](https://rambo.ae/)
-
 Build and deploy a personal portfolio with a résumé-grounded chat assistant.
 This starter combines a public portfolio, an admin workspace for publishing
 résumé content, and a backend built on Next.js and Supabase. Gemini is the
 default provider for chat and embeddings; provider keys are configured in the
 admin area and stored in Supabase Vault.
 
-## Screenshots
-
 ![Three-screen layered preview with the portfolio homepage in front, chat on the left, and analytics on the right](docs/images/readme-layered-stack-banner.jpg)
+
+## Live demo
+
+[Explore the portfolio at rambo.ae](https://rambo.ae/)
+
+## Screenshots
 
 The screens below use a fictional profile and sample analytics figures.
 
