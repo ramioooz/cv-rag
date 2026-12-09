@@ -1,70 +1,159 @@
-# Portfolio RAG Chatbot
+# RAG Portfolio Starter
 
-A Next.js portfolio with a resume-grounded visitor chat. The admin area lets
-you upload a PDF, review the extracted text, publish a searchable resume,
-and inspect retrieval diagnostics and ingestion history. The app uses
-Supabase for storage and retrieval and Gemini for embeddings and answers.
+Build and deploy a personal portfolio with a résumé-grounded chat assistant.
+This starter combines a public portfolio, an admin workspace for publishing
+résumé content, and a backend built on Next.js and Supabase. Gemini is the
+default provider for chat and embeddings; provider keys are configured in the
+admin area and stored in Supabase Vault.
+
+## Screenshots
+
+![Three-screen layered preview with the portfolio homepage in front, chat on the left, and analytics on the right](docs/images/readme-layered-stack-banner.jpg)
+
+The screens below use a fictional profile and sample analytics figures.
+
+### Public portfolio
+
+A profile homepage with section navigation, résumé access, and visitor chat.
+
+![Sample portfolio homepage for Alex Demo with an illustrated portrait and glowing gold wave](docs/images/portfolio-home-demo.jpg)
+
+### Portfolio chat
+
+The résumé-grounded chat lets visitors ask about experience, projects, and
+skills. Answers use the published profile content as their source.
+
+![Portfolio chat with a sample question and grounded answer](docs/images/portfolio-chat.jpeg)
+
+### RAG Wizard
+
+Prepare a résumé, review extracted chunks, test retrieval, and edit the profile
+before publishing it.
+
+![RAG Wizard profile review and publication step](docs/images/admin-rag-wizard.jpg)
+
+### Analytics
+
+Review server-recorded page requests and provider usage, explore traffic trends,
+compare country totals, and inspect model usage and estimated costs.
+
+![Analytics overview with sample figures](docs/images/admin-analytics-overview.jpg)
+
+![Analytics traffic and provider details with sample figures](docs/images/admin-analytics-details.jpg)
+
+### Public profile controls
+
+Choose whether the original CV, contact details, profile photo, and starter
+repository link appear to visitors.
+
+![Public profile visibility controls](docs/images/admin-profile-controls.jpg)
+
+### Provider settings
+
+Select chat and embedding models, store provider keys securely, and test each
+connection before publishing.
+
+![Provider and embedding model settings](docs/images/admin-provider-settings.jpg)
+
+### System settings
+
+Set site-wide typography, résumé privacy behavior, shared provider request
+budgets, and access to destructive maintenance actions.
+
+![System settings for typography and provider budgets](docs/images/admin-system-settings.jpg)
+
+![Provider budgets and danger zone controls](docs/images/admin-system-settings-danger-zone.jpg)
+
+## What is included
+
+- Responsive portfolio pages with profile sections, résumé download, and chat.
+- A guided résumé workflow to prepare a PDF, review extracted text, test
+  retrieval, and publish the approved profile.
+- Admin controls for public profile visibility, providers, typography, budgets,
+  privacy, analytics, and system maintenance.
+- Server-recorded request analytics and rate limits, with no browser analytics
+  cookie or tracking script.
+- Supabase migrations, local Docker development, and deployment options for
+  Vercel, Docker, or another Node.js host.
+
+This is a starter template. Replace the sample portfolio content and use your
+own credentials, database, domain, and provider accounts before launch. Licensed
+under the [MIT License](LICENSE). If it helps your project, star the repository
+and share improvements.
+
+## Prerequisites
+
+| For | You need |
+| --- | --- |
+| Local development | [Node.js](https://nodejs.org/) 22.12 or later in the 22.x series, npm, Git, and a running [Docker-compatible container runtime](https://supabase.com/docs/guides/local-development) such as Docker Desktop. The Supabase CLI runs through `npx`; no global install is needed. |
+| Working chat and résumé publishing | A [Gemini API key](https://ai.google.dev/gemini-api/docs/api-key) from Google AI Studio. The interface starts without it, but provider connection tests, embeddings, and chat need a key. |
+| Production deployment | A hosted [Supabase](https://supabase.com/) project and a hosting account. The Vercel guide below uses a [Vercel](https://vercel.com/) account and a GitHub repository you can import. A Vercel application or project ID is not needed for the Git import path. |
 
 ## Local setup
 
-Use Node.js 22.12 or later in the 22.x series and npm.
+1. **Get the code and install dependencies.**
 
-```sh
-git clone YOUR_REPOSITORY_URL rag-portfolio-starter
-cd rag-portfolio-starter
-npm ci
-cp .env.example .env.local
-```
+   ```sh
+   git clone https://github.com/ramioooz/rag-portfolio-starter.git
+   cd rag-portfolio-starter
+   npm ci
+   cp .env.example .env.local
+   ```
 
-Start Docker and run these commands from the repository root. The first
-start downloads any missing images, starts the local Supabase containers,
-and applies the checked-in migrations to the local database.
+2. **Start your container runtime, then start local Supabase.** Run these from
+   the repository root. The first start downloads the local services and
+   applies the checked-in migrations.
 
-```sh
-npx supabase@3 start
-npx supabase@3 status
-```
+   ```sh
+   npx supabase@3 start
+   npx supabase@3 status
+   ```
 
-Keep the local Supabase stack running while developing. `npm run dev`
-automatically applies any migrations added since the stack was last updated,
-so the local database stays in sync after pulling changes.
+3. **Connect the app to local Supabase.** In `.env.local`, copy the API URL
+   reported by `status` into `SUPABASE_URL` (usually
+   `http://127.0.0.1:54321`). Copy its server secret key into
+   `SUPABASE_SERVICE_ROLE_KEY`. Use the local key, not a hosted project key.
 
-Analytics are recorded from server requests, without browser cookies, a tracking
-script, or an allow/decline prompt. The portfolio Proxy records allowlisted page
-requests and ignores framework prefetch requests. Chat and embedding usage is
-attached to the same server-derived source where a trusted client address is
-available. This measures requests, not unique people or verified devices.
+4. **Set the admin and request secrets.** Set `ADMIN_SECRET` to your admin
+   password. Generate separate values for `ADMIN_SESSION_SECRET` and
+   `IP_HASH_SALT` (at least 32 bytes each), for example by running
+   `openssl rand -hex 32` twice. Keep `.env.local` out of Git. The remaining
+   example values can stay as supplied for a first local run.
 
-Source groups use a keyed IP-derived value that rotates every 30 days. Raw IP
-addresses are not stored in analytics. People sharing an address may share a
-group, and groups change at rotation boundaries. On Vercel, country uses the
-platform's `x-vercel-ip-country` request header. Other production hosts show
-`Unknown` unless the hosting metadata is added in code. Local development is
-labelled `Localhost` and makes no external geolocation lookup. The footer links
-to a privacy information page describing the recorded fields.
+5. **Run the website.** Leave local Supabase running, then open
+   [localhost:3000](http://localhost:3000).
 
-In `.env.local`, set `SUPABASE_URL` to the local API URL shown in the CLI output
-(normally `http://127.0.0.1:54321`). Set `SUPABASE_SERVICE_ROLE_KEY` to the local
-server secret key shown there. The migrations create a private `resumes` bucket
-for PDF uploads up to 4 MiB. Use synthetic resumes in this local database.
-[Supabase CLI setup](https://supabase.com/docs/guides/local-development/cli/getting-started)
+   ```sh
+   npm run dev
+   ```
 
-You do not need model API keys to start the app. After sign-in, enter the
-response and embedding model keys in Provider Settings. The app saves them in
-Supabase Vault. The default models are `gemini-3.1-flash-lite` for answers and
-`gemini-embedding-001` for 768-dimensional embeddings.
+   `npm run dev` applies new migrations after later pulls. The portfolio can
+   render before provider keys are configured.
 
-The example environment file starts with suggested Gemini free-tier budgets:
-15 chat requests per minute and 500 per day, plus 100 embedding requests per
-minute and 1,000 per day. Google assigns quotas per project and model, and these
-limits can change; confirm the active values in [Google AI Studio's rate-limit
-page](https://aistudio.google.com/rate-limit). Admin-saved system settings take
-precedence over the environment values.
+6. **Connect Gemini for the complete workflow.** Create or copy a key in
+   [Google AI Studio](https://ai.google.dev/gemini-api/docs/api-key). Sign in at
+   `/admin` using `ADMIN_SECRET`, open **Provider Settings**, enter the key for
+   both chat and embeddings, and run both connection tests. Keys are saved in
+   Supabase Vault, not `.env.local`. The defaults are
+   `gemini-3.1-flash-lite` for answers and `gemini-embedding-001` with 768
+   dimensions for embeddings.
 
-Fill in the applicable values in `.env.local`. Generate a different random
-value for each secret and signing or hashing key, for example by running
-`openssl rand -hex 32` separately for each. Keep values out of Git; the tracked
-[.env.example](.env.example) contains blank placeholders.
+7. **Publish a test résumé.** Follow the [admin workflow](#admin-workflows)
+   with a synthetic, text-selectable PDF. The migrations create the private
+   `resumes` bucket for PDFs up to 4 MiB. Check a supported and unsupported
+   question in **Test chat**. When finished, run `npx supabase@3 stop`.
+
+The example request budgets are 15 chat requests/minute and 500/day, plus 100
+embedding requests/minute and 1,000/day. Confirm your project's actual quotas
+in [Google AI Studio](https://aistudio.google.com/rate-limit); admin-saved
+budgets override these environment values.
+
+### Environment variable reference
+
+The first local run needs the two Supabase variables and three admin/request
+secrets from steps 3–4. Set other values when using their features. Generate a
+different value for every secret; the tracked [.env.example](.env.example)
+contains placeholders only.
 
 | Variable | Value |
 | --- | --- |
@@ -86,16 +175,22 @@ value for each secret and signing or hashing key, for example by running
 | `SEMANTIC_CACHE_CAPACITY` | Optional maximum cache rows, default 1,000 |
 | `PUBLIC_CHAT_ENABLED` | Set to `true` in production after a reviewed resume is published and verified |
 
-Run `npm run dev` and open [localhost:3000](http://localhost:3000).
-The portfolio pages can render before you configure providers. The admin and
-chat APIs require the corresponding server settings. See the
-[Supabase guide](supabase/README.md) for privacy rules and database operations.
+See the [Supabase guide](supabase/README.md) for privacy rules and database
+operations. Before deployment, complete the local workflow and run the quality
+checks below.
 
-Before deploying, run the quality checks below and verify the full local flow.
-Sign in at `/admin`, upload and review a synthetic resume, publish it, and
-verify a grounded answer and an unsupported question in **Test chat**. Use
-the local database for failure and resume replacement checks. When you're done,
-run `npx supabase@3 stop` to stop the containers.
+### Analytics and privacy
+
+Analytics count server requests without a browser tracking script or cookie.
+The portfolio Proxy records allowlisted pages and ignores framework prefetches.
+Chat and embedding usage is grouped with page requests when a trusted client
+address is available. These are request counts, not unique people.
+
+Source groups use a keyed IP-derived value that rotates every 30 days. Raw IPs
+are not stored. Shared addresses can share a group. Vercel supplies country via
+`x-vercel-ip-country`; other hosts show `Unknown` unless hosting metadata is
+added. Local development shows `Localhost`. The site footer links to the full
+privacy explanation.
 
 ## Quality checks
 
@@ -109,99 +204,23 @@ npm run build
 Automated tests use synthetic data and stand-ins for external providers.
 Live verification requires configured provider credentials.
 
-### Retrieval and model allowance
+### Retrieval and request limits
 
-Search combines vector similarity and PostgreSQL full-text matching, fuses
-their candidate ranks, then selects up to five complete chunks in code.
-Bounded recent history helps resolve follow-up references; only reviewed
-resume excerpts support the answer. One generation request produces both
-the answer and source-checked suggested questions. No rewrite or reranking
-generation request is made. A normal turn also makes one query-embedding
-request; publishing a resume requires separate document embeddings.
+Search combines semantic and full-text results and supplies up to five reviewed
+résumé excerpts to each answer. Unsupported questions should receive a fallback
+rather than invented résumé facts. Publishing a résumé makes separate embedding
+requests.
 
-Before rollout, check the project's tier and each configured model's actual
-allowance once in the provider console. Use a project without paid billing
-for a strict free-only deployment. The application does not query account
-or billing APIs, change billing, detect the tier, or guarantee a zero bill
-for a billed project. Set the four required request budgets conservatively,
-leaving room for other applications using the same provider project.
-Requests outside this database are not counted by these application limits.
+Shared provider budgets limit chat and embedding requests across deployments
+using the same database. Check your actual model quotas in Google AI Studio and
+set the four budget variables conservatively. The app does not check billing or
+switch providers automatically. Per-client request limits protect public chat
+and admin operations; requests over the limit return HTTP 429. On Vercel the
+app uses Vercel's client-IP header. On another host, configure a trusted proxy
+and `CHAT_TRUSTED_IP_HEADER` before enabling public chat.
 
-The additive migration provides atomic per-model minute/day admission and
-shared cooldowns across visitors and instances. Missing settings or failed
-admission prevent provider dispatch. Daily windows reset at Pacific midnight.
-A quota response records a shared cooldown; there are no automatic retries
-or alternate models/providers. Budgets limit requests, not provider token
-quotas: prompts are separately bounded to 28,000 UTF-8 bytes including
-instructions, with at most 16,000 source bytes and 400 output tokens.
-Returned token counts are recorded for observation.
-
-For local testing, apply the new migration to the intended disposable
-database, configure the budgets, then prepare, review and publish the CV
-again to use the improved reading order and job-entry chunks. Existing
-published data is not rewritten by the migration. Check follow-ups, a
-missing-information question and the public suggestions before rollout.
-Keep semantic caching disabled until its new response policy is verified.
-
-### Client IP trust for operation rate limiting
-
-Set a random server-only `IP_HASH_SALT` of at least 32 bytes. The application
-derives a keyed rate-limit identifier from the client address and sends only
-that identifier to the database. Visitors who share a public IP also share
-a rate-limit bucket.
-
-- **Vercel.** With the platform's `VERCEL=1` environment flag, the application
-  uses `x-vercel-forwarded-for`. If a proxy sits in front of Vercel, confirm
-  which address Vercel reports for your configuration. See
-  [Vercel request headers](https://vercel.com/docs/headers/request-headers).
-- **Other Node.js or container hosts.** Keep the origin reachable only through
-  a trusted reverse proxy. Set `CHAT_TRUSTED_IP_HEADER` to a header such as
-  `x-portfolio-client-ip`. Configure the proxy to overwrite that header with
-  a single verified client address on every request and discard caller-supplied
-  values. Admission fails closed if the trusted address is unavailable.
-  Set `APP_ORIGIN` to the public origin, including the scheme and any non-default
-  port. Admin forms, redirects, and cookie security use this origin when the
-  server's internal address differs from the public URL. Keep streaming enabled
-  at the proxy and turn off response buffering for chat.
-- **Local development.** Without a configured trusted header, requests share a
-  development-only bucket. The hashing key is still required.
-
-### Operation allowances
-
-All request-count allowances use rolling windows per trusted client IP.
-Each operation has a separate counter; PDF upload and direct ingestion share
-one preparation counter. Clients sharing a public IP share each allowance.
-The existing `CHAT_TRUSTED_IP_HEADER` setting applies to all limited routes.
-
-| Operation | Allowance |
-| --- | --- |
-| Public chat | 10 per minute |
-| Admin sign-in | 10 per 5 minutes |
-| Admin test chat | 10 per minute |
-| Generate profile draft | 3 per 10 minutes |
-| Prepare PDF through upload or direct ingestion | 20 per 10 minutes, shared |
-| Upload portrait | 30 per 10 minutes |
-| Publish resume requiring new embeddings | 3 per 10 minutes |
-| Publish profile | 60 per minute |
-| Read public portrait | 300 per minute |
-| Preview portrait in administration | 300 per minute |
-| Download public PDF | 60 per minute |
-| Read download consent | 60 per minute |
-| Update download consent | 60 per minute |
-| Authenticated maintenance, including the legacy entry point | 10 per minute |
-
-Protected operations authenticate before consuming their allowance. Sign-in
-checks its allowance before verifying the password. Limits run before costly
-work. Requests denied because their allowance is exhausted do not add a
-counter row. Only derived identifiers
-and timestamps are stored, with the existing retention cleanup unchanged.
-
-Exhausted allowances return `429` and `Retry-After` in seconds. The retry delay
-is conservatively the full policy window. Requests return `503` if the trusted
-identity, database admission, or admission response cannot be verified.
-Health checks and sign-out remain outside the request-count limiter.
-Successfully published resume retries return their existing result without
-creating embeddings again or consuming another publication allowance.
+See the [Supabase guide](supabase/README.md) for the privacy model, résumé
+handling, cache policy, and usage estimates.
 
 ## Admin workflows
 
@@ -249,138 +268,79 @@ npx supabase@3 migration list --remote
 
 ### Vercel
 
-1. Put the code in a GitHub repository you own or can import. If you started
-   with a local clone, fork the source repository or push the clone to your
-   own GitHub repository. Complete [local verification](#local-setup) and the
-   [hosted migration steps](#hosted-supabase) before the first deployment.
-2. Sign in to Vercel, select your team, and choose **Create New → Project**.
-   Under **Import Git Repository**, connect GitHub and select the repository.
-   For a private repository, grant the Vercel GitHub app access to that
-   repository in GitHub. Return to Vercel and click **Import**.
-3. On the project configuration screen, choose a project name, the **Next.js**
-   framework preset, and the repository root (`./`). Keep the default build
-   and output settings. Use Node.js 22.x and `main` as the production branch.
-   If those controls are absent during import, check the Node.js version and
-   production branch tracking in Project Settings after the project is created.
-4. Expand **Environment Variables** and use the names in the
-   [environment variable table](#local-setup). Add `SUPABASE_URL` and the
-   credentials `SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SECRET`,
-   `ADMIN_SESSION_SECRET`, and `IP_HASH_SALT`. Model API keys are entered later
-   in Provider Settings and stored in Supabase Vault. Add
-   `KEEP_ALIVE_SECRET` if you plan to enable maintenance. Use the **Secret**
-   type for credentials and scope the hosted values to **Production**. Set
-   `PUBLIC_CHAT_ENABLED=false` and `SEMANTIC_CACHE_ENABLED=false` for the
-   first deployment. Configure preview values separately if you use previews.
-5. Click **Deploy**. After the build succeeds, open the deployment URL and
-   check the production branch, Node.js version, and environment settings.
-   Keep Vercel's system environment variables exposed so the app receives
-   `VERCEL=1` and uses Vercel's client-IP header. If you added or changed
-   environment variables in Project Settings, redeploy to use those values.
-6. Sign in at `/admin`. In Provider Settings, save your response and embedding
-   keys and run both connection tests. The RAG Wizard unlocks after both pass.
-   Use the Wizard to publish a reviewed resume and verify retrieval in
-   **Test chat**. When you're ready for visitor traffic, set
-   `PUBLIC_CHAT_ENABLED=true`, redeploy, and run the
-   [release smoke checks](#release-smoke-checks). Enable cache reuse only
-   after calibrating it for your deployment.
+For this path, use your own GitHub copy, a Supabase project, and a Vercel
+account. You do not need a Vercel project ID: Vercel creates the project when
+you import the repository. Apply the [personal-copy settings](#personal-copy-settings)
+before the first deployment.
 
-After GitHub is connected, a push to a feature branch normally triggers a
-Preview deployment. The checked-in `vercel.json` disables independent Git
-production deployments from `main`. The release workflow below coordinates
-production database migrations and application deployment after a merge.
-The scheduled maintenance workflow calls its separate cleanup endpoint.
+1. **Prepare the database.** Complete [local setup](#local-setup), then apply
+   the [hosted Supabase migrations](#hosted-supabase).
+2. **Import your repository.** In Vercel, select **Create New → Project →
+   Import Git Repository**. Connect GitHub, grant access if the repository is
+   private, then import your fork or copy.
+3. **Choose build settings.** Use the **Next.js** preset, root `./`, Node.js
+   22.x, and `main` as the production branch. Keep default build/output
+   settings. Check any controls absent at import under Project Settings.
+4. **Add Production environment variables** from the table below. Use Vercel's
+   **Secret** type for credentials. Add Preview values separately if you use
+   Preview deployments.
+5. **Deploy and configure models.** Click **Deploy**, open `/admin`, enter the
+   Gemini key in both Provider Settings forms, and run both connection tests.
+   Publish a reviewed résumé in the RAG Wizard and verify **Test chat**.
+6. **Open visitor chat.** Set `PUBLIC_CHAT_ENABLED=true`, redeploy, and run the
+   [release smoke checks](#release-smoke-checks). Leave semantic caching off
+   until you have calibrated it for your deployment.
+
+| Environment variable | First deployment |
+| --- | --- |
+| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Hosted project's API URL and backend secret key; do not use local values. |
+| `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, `IP_HASH_SALT` | Your own separate secrets, generated as in [local setup](#local-setup). |
+| `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD`, `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Start with the [.env.example](.env.example) values, then match your provider's actual quotas. |
+| `PUBLIC_CHAT_ENABLED`, `SEMANTIC_CACHE_ENABLED` | Set both to `false` initially. |
+| `KEEP_ALIVE_SECRET` | Add only if you enable scheduled maintenance. |
+
+Keep Vercel's system environment variables exposed so the app receives
+`VERCEL=1` for its client-IP handling. Redeploy after changing environment
+variables in Project Settings. Gemini keys go into Provider Settings and
+Supabase Vault, not Vercel environment variables.
+
+After GitHub is connected, pushes to other branches normally trigger Preview
+deployments. This source repository deliberately disables independent
+production deployments from `main`; its release workflow applies database
+migrations before deploying application code.
+
+#### Personal-copy settings
+
+The checked-in `vercel.json` and `.github/workflows/cd.yml` are configured for
+the source repository maintainer's release process. Forks do not inherit the
+maintainer's credentials. For the manual migration and Vercel Git deployment
+path above:
+
+1. In your copy of `vercel.json`, remove the `git` section or change it to
+   `"deploymentEnabled": { "main": true }`. Vercel otherwise skips Git
+   deployments from `main` for this project.
+2. Remove `.github/workflows/cd.yml` from your copy, or replace it with your own
+   release workflow. Without your own release secrets, this workflow's release
+   job will fail. Keep `ci.yml` if you want pull-request checks.
+3. Apply hosted Supabase migrations manually before deploying code that needs
+   them. Future schema changes require the same migration-before-deploy order.
+
+These changes apply only to your copy. See [Vercel Git deployment settings](https://vercel.com/docs/project-configuration/git-configuration)
+for the behavior of `git.deploymentEnabled`.
 
 [Vercel Git import](https://vercel.com/docs/git#deploying-a-git-repository) ·
 [Vercel project settings](https://vercel.com/docs/project-configuration/project-settings) ·
 [Vercel environment variables](https://vercel.com/docs/environment-variables) ·
 [Vercel Secret variables](https://vercel.com/changelog/environment-variables-now-use-config-and-secret-types)
 
-### Automated production releases
+### Source repository workflows
 
-After the first hosted setup, add these repository secrets under
-**Settings → Secrets and variables → Actions**:
-
-| Secret | Value |
-| --- | --- |
-| `SUPABASE_ACCESS_TOKEN` | Project-scoped token with Project Settings, API Keys, and API Key Secrets Read permissions |
-| `SUPABASE_DB_PASSWORD` | Hosted PostgreSQL database password |
-| `SUPABASE_PROJECT_ID` | Hosted project reference |
-| `VERCEL_TOKEN` | Deployment access token scoped to the intended team; project-only tokens cannot retrieve the CLI's account settings |
-| `VERCEL_ORG_ID` | Hosting team ID |
-| `VERCEL_PROJECT_ID` | Hosting project ID |
-
-Under the **Variables** tab in the same Actions settings, add
-`SUPABASE_DB_POOLER_HOST`. In the hosted database dashboard, open **Connect →
-Session pooler** and copy only the hostname, such as
-`aws-0-us-east-1.pooler.supabase.com`. Copy the actual host shown for your
-project; do not derive it from the region or include a scheme, port, password,
-or path.
-
-Release migrations use this IPv4-compatible shared session pooler on port
-`5432`. The workflow builds the connection URL from the hostname and existing
-project-reference and database-password secrets, encodes reserved password
-characters, requires TLS, and masks the assembled URL before using it. The
-application's runtime connection settings remain separate.
-
-Runtime settings such as the model key and admin password are configured in
-the hosting project's Production environment. The release workflow pulls the
-production project settings before building its deployment artifact.
-
-The workflows separate validation from publication:
-
-1. **Continuous integration** (`.github/workflows/ci.yml`) runs for pull
-   requests to `main`. One job runs dependency installation, lint, type
-   checking, tests, and a production build. A second starts disposable local
-   database services in Docker and resets the database to execute every
-   repository migration, without seed data or hosted credentials. Cleanup
-   removes the containers and data volumes even when validation fails.
-2. **Continuous deployment** (`.github/workflows/cd.yml`) runs after changes
-   reach `main`. It calls the same integration workflow and waits for both
-   jobs to pass before publishing. Production publication is not a PR job,
-   so it does not appear as a skipped check on the PR.
-3. The release checks credential presence and confirms its revision is the
-   latest `main` commit. It pulls production settings and builds the deployment
-   artifact before changing the database.
-4. It links the intended hosted database, connects through the configured
-   session pooler, previews pending migrations, and applies them in order.
-   Existing migration history prevents reapplying
-   successful migrations. This step deploys migrations and skips vault changes.
-5. It deploys the prebuilt application and verifies fresh liveness and
-   readiness responses through authenticated requests to the exact deployment,
-   including deployments protected by hosting access controls. The run summary
-   links to the deployment.
-
-Only one production release runs at a time. An active release completes before
-another starts. Rapid merges can replace an older pending run with the newest
-pending run. A queued run for an obsolete revision stops before publishing.
-Keep database changes compatible with the application currently serving
-visitors, because the migration can succeed before an application deployment
-fails. Removing a column or changing its meaning may require staged releases.
-
-Migration validation proves that the migration chain executes against a
-fresh local database. It does not detect a migration that was never written,
-prove compatibility with existing production data, or replace review of
-potentially destructive schema changes. The production dry run still lists
-pending migrations immediately before they are applied.
-
-Open **Actions → Continuous integration** for PR checks and
-**Actions → Continuous deployment** for release stages. To retry, select
-**Run workflow** on `main` so the latest revision is built and released. Manual
-runs on other branches skip production publication. Resolve failed credentials,
-checks, or migrations before retrying. If deployment or health verification
-fails after migration, inspect the deployment and fix forward or restore a
-compatible application version. Applied database migrations require a separate,
-reviewed corrective migration when needed.
-
-Quality-check failures stop the release before database changes. Database
-failures stop deployment. Health verification reports failure after publication
-so the operator can investigate the live deployment. The workflow uses pinned
-CLI versions and action revisions. Token renewal requires updating the matching
-repository secret before the next release.
-
-[Database deployment automation](https://supabase.com/docs/guides/deployment/managing-environments)
-· [Deployment build workflow](https://vercel.com/kb/guide/how-can-i-use-github-actions-with-vercel)
-· [Git deployment controls](https://vercel.com/docs/project-configuration/git-configuration)
+`ci.yml` checks pull requests. `cd.yml` is the source maintainer's production
+release pipeline and requires repository-specific secrets; remove or replace it
+in your copy as described above. `maintenance.yml` is optional and needs your
+own `KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET` repository secrets. Use the manual
+migration path unless you have configured and reviewed your own release
+pipeline.
 
 ### Docker and other Node hosts
 
@@ -401,48 +361,16 @@ Node deployment uses `npm ci`, `npm run build`, and `npm start` with the same
 runtime variables and proxy settings.
 [Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)
 
-### Health checks and availability monitoring
+### Optional monitoring and maintenance
 
-- `GET /api/health/live` returns HTTP 200 with `{"status":"ok"}` when the
-  application can respond. It operates independently of database availability.
-- `GET /api/health/ready` performs a small read-only database check with a
-  three-second timeout. It returns HTTP 200 with `{"status":"ready"}` or
-  HTTP 503 with `{"status":"unavailable"}`. Responses expose a generic status
-  and use `Cache-Control: no-store`.
+`GET /api/health/live` checks whether the app responds. `GET /api/health/ready`
+checks the database and returns HTTP 503 when unavailable. Point an uptime
+monitor at the readiness endpoint if you want alerts.
 
-To configure an external uptime monitor after deployment:
-
-1. Add an HTTPS GET monitor for your deployment’s `/api/health/ready` endpoint.
-2. Require HTTP 200 and the readiness status `ready`. Configure a ten-second
-   request timeout to allow for network latency and function startup.
-3. Start with a five-minute check interval and notify after two consecutive
-   failures. Enable recovery notifications when a subsequent check succeeds.
-4. Add a second monitor for `/api/health/live` if you want separate visibility
-   into application responsiveness and database availability.
-5. Verify the notification destination using the monitor’s test-notification
-   feature. Rehearse failure and recovery against a test deployment.
-
-Both health endpoints are read-only and bypass model providers. Monitor requests
-consume application requests and, for readiness, small database reads.
-Each monitored hostname must be accessible to the monitoring service. Configure
-any deployment-protection access needed for a protected preview before testing.
-
-[Liveness and readiness conventions](https://kubernetes.io/docs/concepts/workloads/pods/probes/)
-
-### Scheduled maintenance
-
-Enable GitHub Actions in your fork and set the repository secrets
-`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET`. Set the URL to your deployment’s full
-HTTPS `/api/maintenance/prune-rate-limits` endpoint and use its configured
-maintenance secret. The workflow also accepts an existing `/api/keep-alive`
-URL and derives the new pruning URL. The old authenticated POST route forwards
-to the same handler for compatibility. During rollout, the workflow retries the
-old path only if the new endpoint returns HTTP 404 or 405.
-
-Run **Supabase maintenance** manually to check the setup. Confirm the step log
-says `Maintenance completed.` The health checks and scheduled pruning have
-separate endpoints and schedules.
-[Schedule and retention settings](supabase/README.md#scheduled-maintenance)
+To enable scheduled cleanup, set `KEEP_ALIVE_SECRET` in the deployment and add
+`KEEP_ALIVE_URL` (the HTTPS `/api/maintenance/prune-rate-limits` URL) plus the
+same secret to your repository actions. Run the **Supabase maintenance** workflow
+once to confirm it works. [Maintenance details](supabase/README.md#scheduled-maintenance)
 
 ## Release smoke checks
 
@@ -469,5 +397,7 @@ detection cover recognizable patterns and can miss unfamiliar forms. Review
 the source and preview before publication. Visitor answers are held until the
 complete text passes the safety check, then sent over the chat stream.
 
-Source citations, conversational query rewriting, voice, visitor logging,
-resume rollback, and a usage dashboard are deferred.
+Source citations, conversational query rewriting, voice input, and automatic
+resume rollback are not implemented. The admin area includes server-recorded
+request analytics; these are operational request counts and pseudonymous
+IP-derived groups, not identified people or a record of every page interaction.
