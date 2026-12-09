@@ -323,10 +323,10 @@ path above:
 1. In your copy of `vercel.json`, remove the `git` section or change it to
    `"deploymentEnabled": { "main": true }`. Vercel otherwise skips Git
    deployments from `main` for this project.
-2. Remove `.github/workflows/cd.yml` from your copy, or replace it with your own
-   release workflow. Without your own release secrets, this workflow's release
-   job will fail. Keep `ci.yml` if you want pull-request checks.
-3. Apply hosted Supabase migrations manually before deploying code that needs
+2. Remove `.github/workflows/cd.yml` or disable it in GitHub Actions. It needs
+   production secrets and would otherwise run alongside the manual release.
+   Keep `ci.yml` for pull request checks.
+3. Follow the manual migration steps below before deploying code that needs
    them. Future schema changes require the same migration-before-deploy order.
 
 These changes apply only to your copy. See [Vercel Git deployment settings](https://vercel.com/docs/project-configuration/git-configuration)
@@ -337,14 +337,41 @@ for the behavior of `git.deploymentEnabled`.
 [Vercel environment variables](https://vercel.com/docs/environment-variables) ·
 [Vercel Secret variables](https://vercel.com/changelog/environment-variables-now-use-config-and-secret-types)
 
+#### Advanced: GitHub Actions CD
+
+To automate releases, keep `.github/workflows/cd.yml` and keep Vercel's
+automatic production deployment from `main` disabled in `vercel.json`. The
+workflow runs CI, builds the production artifact, dry-runs and applies pending
+Supabase migrations, deploys that artifact to Vercel, then checks production
+health. It runs on pushes to `main`; manual runs must target `main`.
+
+In your GitHub repository, add these under **Settings → Secrets and variables →
+Actions**. Store credentials as **Secrets** and the pooler hostname as a
+**Variable**:
+
+| Name | Where to get it |
+| --- | --- |
+| Secret `SUPABASE_ACCESS_TOKEN` | Create a Supabase personal access token. |
+| Secret `SUPABASE_DB_PASSWORD` | Database password for your hosted Supabase project. |
+| Secret `SUPABASE_PROJECT_ID` | Project reference from the Supabase dashboard. |
+| Variable `SUPABASE_DB_POOLER_HOST` | Shared pooler hostname from the project's database connection settings; hostname only, such as `aws-0-region.pooler.supabase.com`. |
+| Secret `VERCEL_TOKEN` | Create a Vercel access token. |
+| Secret `VERCEL_ORG_ID` | Vercel team or account ID. |
+| Secret `VERCEL_PROJECT_ID` | Vercel project ID for the imported app. |
+
+Use the same Supabase project and Vercel project that your deployment serves.
+Set production environment variables in Vercel before the first workflow run.
+Protect the default branch and restrict who can change the workflow or its
+secrets. Never commit these credentials. The workflow validates the project
+reference and pooler hostname, checks that it is releasing the latest `main`,
+and runs health checks after deployment. Keep `ci.yml` for pull request checks.
+
 ### Source repository workflows
 
-`ci.yml` checks pull requests. `cd.yml` is the source maintainer's production
-release pipeline and requires repository-specific secrets; remove or replace it
-in your copy as described above. `maintenance.yml` is optional and needs your
-own `KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET` repository secrets. Use the manual
-migration path unless you have configured and reviewed your own release
-pipeline.
+`ci.yml` checks pull requests. `cd.yml` is the optional production pipeline
+described above. `maintenance.yml` is separate and needs your own
+`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET` repository secrets if you enable
+scheduled cleanup.
 
 ### Docker and other Node hosts
 
