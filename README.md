@@ -1,5 +1,7 @@
 # RAG Portfolio Starter
 
+**Live demo:** [rambo.ae](https://rambo.ae/)
+
 Build and deploy a personal portfolio with a résumé-grounded chat assistant.
 This starter combines a public portfolio, an admin workspace for publishing
 résumé content, and a backend built on Next.js and Supabase. Gemini is the
