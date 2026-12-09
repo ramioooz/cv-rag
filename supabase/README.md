@@ -216,7 +216,7 @@ table.
 Costs use versioned **paid standard** prices effective when the event was
 recorded. They are estimates, not invoices: free allowances, caching discounts,
 regional or batch rates, provider rounding, and billing changes may differ.
-The current `2026-12-05` price version uses these USD rates per million tokens:
+The current `2026-12-09` price version uses these USD rates per million tokens:
 
 | Model | Input | Output | Source |
 | --- | ---: | ---: | --- |
@@ -225,6 +225,7 @@ The current `2026-12-05` price version uses these USD rates per million tokens:
 | GPT-6 Luna | $0.10 | $0.50 | [Model pricing](https://developers.openai.com/api/docs/models/gpt-6-luna) |
 | text-embedding-3-small | $0.02 | — | [Model pricing](https://developers.openai.com/api/docs/models/text-embedding-3-small) |
 | text-embedding-3-large | $0.13 | — | [Model pricing](https://developers.openai.com/api/docs/models/text-embedding-3-large) |
+| voyage-4-lite | $0.02 | — | [MongoDB model pricing](https://www.mongodb.com/docs/voyageai/models/) |
 | Claude Haiku 5.5 | $0.10 | $0.50 | [Anthropic pricing](https://www.anthropic.com/claude-haiku-5-5) |
 
 For Claude Haiku 5.5 prompts over 100,000 input tokens, the estimate uses

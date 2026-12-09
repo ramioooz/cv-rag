@@ -23,3 +23,11 @@ it("records a failed network request and preserves the error", async () => {
     .rejects.toThrow("connection failed");
   expect(recordUsageEvent).toHaveBeenCalledWith(expect.objectContaining({ eventType: "embedding_request", outcome: "failure" }));
 });
+
+it("allows Voyage only through the unscoped Atlas embedding endpoint", async () => {
+  vi.stubGlobal("fetch", async () => Response.json({ ok: true }));
+  const fetchVoyage = guardedProviderFetch("voyage" as never, "embedding", "voyage-4-lite");
+  const response = await fetchVoyage("https://ai.mongodb.com/v1/embeddings", { method: "POST" });
+  expect(response.status).toBe(200);
+  await expect(fetchVoyage("https://api.openai.com/v1/embeddings", { method: "POST" })).rejects.toThrow("Unsupported model request.");
+});
