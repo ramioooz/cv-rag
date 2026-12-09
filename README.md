@@ -8,9 +8,9 @@ admin area and stored in Supabase Vault.
 
 ![Three-screen layered preview with the portfolio homepage in front, chat on the left, and analytics on the right](docs/images/readme-layered-stack-banner.jpg)
 
-## Live demo
+## Live demos
 
-[Explore the portfolio at rambo.ae](https://rambo.ae/)
+- [rambo.ae](https://rambo.ae/)
 
 ## Screenshots
 
