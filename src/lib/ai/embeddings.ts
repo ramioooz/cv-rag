@@ -2,6 +2,7 @@ import { embed, embedMany } from "ai";
 import { embeddingProviderOptions, getEmbeddingModel, type EmbeddingConfiguration } from "./provider-registry";
 import { getActiveEmbeddingConfiguration, resolveEmbeddingApiKey } from "./provider-settings";
 import { recordProviderUsage } from "./usage-limits";
+import { recordUsageEvent } from "../analytics/metering";
 import { guardedProviderFetch } from "./provider";
 
 export async function embedQuery(value: string, abortSignal?: AbortSignal, selected?: EmbeddingConfiguration): Promise<number[]> {
@@ -9,8 +10,11 @@ export async function embedQuery(value: string, abortSignal?: AbortSignal, selec
   const apiKey = await resolveEmbeddingApiKey(configuration);
   if (configuration.provider === "voyage") {
     const result = await embedWithVoyage([value], "query", configuration, apiKey, abortSignal);
+    let embedding: number[];
+    try { embedding = validateEmbedding(result.embeddings[0], configuration); }
+    catch (error) { await recordVoyageFailure(configuration.model); throw error; }
     await recordProviderUsage(configuration.provider, configuration.model, result.tokens);
-    return validateEmbedding(result.embeddings[0], configuration);
+    return embedding;
   }
   const model = getEmbeddingModel(configuration, apiKey);
   const { embedding, usage } = await embed({
@@ -30,9 +34,13 @@ export async function embedResumeChunks(values: string[], abortSignal?: AbortSig
   const apiKey = await resolveEmbeddingApiKey(configuration);
   if (configuration.provider === "voyage") {
     const result = await embedWithVoyage(values, "document", configuration, apiKey, abortSignal);
+    let embeddings: number[][];
+    try {
+      if (result.embeddings.length !== values.length) throw new Error("Embedding provider returned an unexpected number of vectors");
+      embeddings = result.embeddings.map(vector => validateEmbedding(vector, configuration));
+    } catch (error) { await recordVoyageFailure(configuration.model); throw error; }
     await recordProviderUsage(configuration.provider, configuration.model, result.tokens);
-    if (result.embeddings.length !== values.length) throw new Error("Embedding provider returned an unexpected number of vectors");
-    return result.embeddings.map(vector => validateEmbedding(vector, configuration));
+    return embeddings;
   }
   const model = getEmbeddingModel(configuration, apiKey);
   const { embeddings, usage } = await embedMany({
@@ -81,7 +89,6 @@ async function embedWithVoyage(values: string[], inputType: VoyageInputType, con
   apiKey: string, abortSignal?: AbortSignal): Promise<VoyageEmbeddingResult> {
   const vectors: number[][] = [];
   let totalTokens = 0;
-  let hasTokenUsage = true;
   const fetchVoyage = guardedProviderFetch("voyage", "embedding", configuration.model);
 
   for (let offset = 0; offset < values.length; offset += VOYAGE_MAX_INPUTS) {
@@ -102,30 +109,38 @@ async function embedWithVoyage(values: string[], inputType: VoyageInputType, con
       throw new Error(`Voyage embeddings request failed (${response.status}): ${detail}`);
     }
 
-    let body: unknown;
-    try { body = await response.json(); }
-    catch { throw new Error("Voyage embeddings response was not valid JSON."); }
-    if (!isRecord(body) || !Array.isArray(body.data) || body.data.length !== input.length) {
-      throw new Error("Voyage embeddings response contained an unexpected number of vectors.");
-    }
-
-    const batchVectors = new Array<number[]>(input.length);
-    for (const item of body.data) {
-      if (!isRecord(item) || !Number.isSafeInteger(item.index) || (item.index as number) < 0
-          || (item.index as number) >= input.length || batchVectors[item.index as number] !== undefined
-          || !Array.isArray(item.embedding) || !item.embedding.every(value => typeof value === "number" && Number.isFinite(value))) {
-        throw new Error("Voyage embeddings response contained an invalid vector.");
+    try {
+      const body: unknown = await response.json();
+      if (!isRecord(body) || body.object !== "list" || body.model !== configuration.model
+          || !Array.isArray(body.data) || body.data.length !== input.length) {
+        throw new Error("Voyage embeddings response model or vector count did not match the request.");
       }
-      batchVectors[item.index as number] = item.embedding as number[];
-    }
-    if (batchVectors.some(vector => vector === undefined)) throw new Error("Voyage embeddings response omitted a vector.");
-    vectors.push(...batchVectors);
 
-    const tokens = isRecord(body.usage) ? body.usage.total_tokens : undefined;
-    if (Number.isSafeInteger(tokens) && (tokens as number) >= 0) totalTokens += tokens as number;
-    else hasTokenUsage = false;
+      const batchVectors = new Array<number[]>(input.length);
+      for (const item of body.data) {
+        if (!isRecord(item) || item.object !== "embedding" || !Number.isSafeInteger(item.index) || (item.index as number) < 0
+            || (item.index as number) >= input.length || batchVectors[item.index as number] !== undefined
+            || !Array.isArray(item.embedding) || !item.embedding.every(value => typeof value === "number" && Number.isFinite(value))) {
+          throw new Error("Voyage embeddings response contained an invalid vector.");
+        }
+        batchVectors[item.index as number] = item.embedding as number[];
+      }
+      if (batchVectors.some(vector => vector === undefined)) throw new Error("Voyage embeddings response omitted a vector.");
+      vectors.push(...batchVectors.map(vector => validateEmbedding(vector, configuration)));
+
+      const tokens = isRecord(body.usage) ? body.usage.total_tokens : undefined;
+      if (!Number.isSafeInteger(tokens) || (tokens as number) < 0) throw new Error("Voyage embeddings response contained invalid token usage.");
+      totalTokens += tokens as number;
+    } catch (error) {
+      await recordVoyageFailure(configuration.model);
+      throw error instanceof Error ? error : new Error("Voyage embeddings response was invalid.");
+    }
   }
-  return { embeddings: vectors, tokens: hasTokenUsage ? totalTokens : null };
+  return { embeddings: vectors, tokens: totalTokens };
+}
+
+async function recordVoyageFailure(model: string) {
+  await recordUsageEvent({ eventType: "embedding_request", provider: "voyage", model, outcome: "failure" });
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
