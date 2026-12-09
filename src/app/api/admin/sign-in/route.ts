@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { adminCookieOptions, sameOriginUrl } from "../../../../lib/admin/access";
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
+import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
 import { safeAdminReturnPath } from "../../../../lib/admin/return-path";
 import {
   createSession, passwordMatches, sessionCookie, sessionLifetime,
@@ -44,8 +45,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const form = await request.formData().catch(() => null);
-  const password = form?.get("password");
+  let password: string | null = null;
+  try {
+    const contentType = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
+    if (contentType !== "application/x-www-form-urlencoded") {
+      return reject("Invalid sign-in request", 400);
+    }
+    const body = await readLimitedBody(request, 8 * 1024);
+    password = new URLSearchParams(new TextDecoder("utf-8", { fatal: true }).decode(body)).get("password");
+  } catch (error) {
+    return reject(error instanceof BodyTooLargeError ? "Sign-in request is too large" : "Invalid sign-in request", error instanceof BodyTooLargeError ? 413 : 400);
+  }
   if (typeof password !== "string" || !passwordMatches(password, ADMIN_SECRET)) {
     return redirectToSignIn(url, returnPath, "invalid");
   }
