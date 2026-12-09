@@ -9,6 +9,7 @@ it("estimates paid-standard usage using the price effective when the request occ
   expect(estimateProviderCost("google", "gemini-embedding-001", 1_000_000, 0, date).costUsd).toBe(0.15);
   expect(estimateProviderCost("openai", "text-embedding-3-small", 1_000_000, 0, date).costUsd).toBe(0.02);
   expect(estimateProviderCost("openai", "text-embedding-3-large", 1_000_000, 0, date).costUsd).toBe(0.13);
+  expect(estimateProviderCost("voyage", "voyage-4-lite", 1_000_000, 0, new Date("2026-12-10T00:00:00Z")).costUsd).toBe(0.02);
 });
 
 it("keeps missing usage and unpriced models unknown", () => {

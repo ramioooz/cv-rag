@@ -18,6 +18,8 @@ const prices: Price[] = [
     inputPerMillionUsd: 0.02, outputPerMillionUsd: 0, sourceUrl: "https://developers.openai.com/api/docs/models/text-embedding-3-small" },
   { provider: "openai", model: "text-embedding-3-large", effectiveFrom: "2026-12-05", version: "2026-12-05",
     inputPerMillionUsd: 0.13, outputPerMillionUsd: 0, sourceUrl: "https://developers.openai.com/api/docs/models/text-embedding-3-large" },
+  { provider: "voyage", model: "voyage-4-lite", effectiveFrom: "2026-12-09", version: "2026-12-09",
+    inputPerMillionUsd: 0.02, outputPerMillionUsd: 0, sourceUrl: "https://www.mongodb.com/docs/voyageai/models/" },
   { provider: "anthropic", model: "claude-haiku-5-5", effectiveFrom: "2026-12-05", version: "2026-12-05",
     inputPerMillionUsd: 0.10, outputPerMillionUsd: 0.50, sourceUrl: "https://www.anthropic.com/claude-haiku-5-5",
     longPrompt: { threshold: 100_000, inputPerMillionUsd: 0.50, outputPerMillionUsd: 2.50 } },

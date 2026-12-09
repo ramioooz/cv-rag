@@ -1,7 +1,7 @@
 import { admitProviderRequest, recordProviderCooldown, type ProviderKind } from "./usage-limits";
 import { recordUsageEvent } from "../analytics/metering";
 
-export type ProviderId = "google" | "openai" | "anthropic";
+export type ProviderId = "google" | "openai" | "anthropic" | "voyage";
 export type { ProviderKind };
 
 const endpoints: Record<ProviderId, { host: string; paths: Record<ProviderKind, readonly string[]> }> = {
@@ -17,6 +17,7 @@ const endpoints: Record<ProviderId, { host: string; paths: Record<ProviderKind, 
     paths: { chat: ["/v1/responses", "/v1/chat/completions"], embedding: ["/v1/embeddings"] },
   },
   anthropic: { host: "api.anthropic.com", paths: { chat: ["/v1/messages"], embedding: [] } },
+  voyage: { host: "ai.mongodb.com", paths: { chat: [], embedding: ["/v1/embeddings"] } },
 };
 
 function validProviderRequest(provider: ProviderId, kind: ProviderKind, model: string, url: URL, method: string) {
