@@ -9,7 +9,7 @@ function request(password: string, origin = "https://portfolio.example", next?: 
   if (next !== undefined) requestUrl.searchParams.set("next", next);
   return new Request(requestUrl, {
     method: "POST",
-    headers: { origin },
+    headers: { origin, "content-type": "application/x-www-form-urlencoded" },
     body: form,
   });
 }
@@ -39,6 +39,27 @@ describe("admin sign-in", () => {
   it("rejects cross-origin requests before spending a login attempt", async () => {
     expect((await POST(request("test-password", "https://other.example"))).status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects sign-in bodies larger than 1 KiB before parsing them", async () => {
+    const response = await POST(new Request(url, {
+      method: "POST",
+      headers: { origin: "https://portfolio.example", "content-type": "application/x-www-form-urlencoded" },
+      body: `password=${"x".repeat(1025 - "password=".length)}`,
+    }));
+    expect(response.status).toBe(413);
+    expect(fetchMock).toHaveBeenCalledOnce();
+  });
+
+  it("rejects passwords longer than 64 characters", async () => {
+    const longPassword = "x".repeat(65);
+    vi.stubEnv("ADMIN_SECRET", longPassword);
+
+    const response = await POST(request(longPassword));
+
+    expect(response.headers.get("location")).toBe(
+      "https://portfolio.example/admin/sign-in?next=%2Fadmin%2Fprovider-settings&error=invalid",
+    );
   });
 
   it("checks the limiter before issuing a secure session cookie", async () => {
