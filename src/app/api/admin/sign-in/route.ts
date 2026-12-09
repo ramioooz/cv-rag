@@ -7,6 +7,9 @@ import {
   createSession, passwordMatches, sessionCookie, sessionLifetime,
 } from "../../../../lib/admin/session";
 
+const maxSignInBodyBytes = 1024;
+const maxPasswordCharacters = 64;
+
 function reject(message: string, status: number) {
   return new Response(message, { status, headers: { "Cache-Control": "no-store" } });
 }
@@ -51,12 +54,13 @@ export async function POST(request: Request) {
     if (contentType !== "application/x-www-form-urlencoded") {
       return reject("Invalid sign-in request", 400);
     }
-    const body = await readLimitedBody(request, 8 * 1024);
+    const body = await readLimitedBody(request, maxSignInBodyBytes);
     password = new URLSearchParams(new TextDecoder("utf-8", { fatal: true }).decode(body)).get("password");
   } catch (error) {
     return reject(error instanceof BodyTooLargeError ? "Sign-in request is too large" : "Invalid sign-in request", error instanceof BodyTooLargeError ? 413 : 400);
   }
-  if (typeof password !== "string" || !passwordMatches(password, ADMIN_SECRET)) {
+  if (typeof password !== "string" || Array.from(password).length > maxPasswordCharacters
+      || !passwordMatches(password, ADMIN_SECRET)) {
     return redirectToSignIn(url, returnPath, "invalid");
   }
 
