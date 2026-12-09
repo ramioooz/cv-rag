@@ -30,4 +30,7 @@ it("allows Voyage only through the unscoped Atlas embedding endpoint", async () 
   const response = await fetchVoyage("https://ai.mongodb.com/v1/embeddings", { method: "POST" });
   expect(response.status).toBe(200);
   await expect(fetchVoyage("https://api.openai.com/v1/embeddings", { method: "POST" })).rejects.toThrow("Unsupported model request.");
+  await expect(fetchVoyage("http://ai.mongodb.com/v1/embeddings", { method: "POST" })).rejects.toThrow("Unsupported model request.");
+  await expect(fetchVoyage("https://ai.mongodb.com:8443/v1/embeddings", { method: "POST" })).rejects.toThrow("Unsupported model request.");
+  await expect(fetchVoyage("https://ai.mongodb.com/v1/other", { method: "POST" })).rejects.toThrow("Unsupported model request.");
 });

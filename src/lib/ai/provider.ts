@@ -22,7 +22,7 @@ const endpoints: Record<ProviderId, { host: string; paths: Record<ProviderKind, 
 
 function validProviderRequest(provider: ProviderId, kind: ProviderKind, model: string, url: URL, method: string) {
   const expected = endpoints[provider];
-  if (url.protocol !== "https:" || url.hostname !== expected.host || method.toUpperCase() !== "POST") return false;
+  if (url.protocol !== "https:" || url.hostname !== expected.host || url.port !== "" || method.toUpperCase() !== "POST") return false;
   if (provider === "google") {
     return expected.paths[kind].some(operation => url.pathname === `/v1beta/models/${model}:${operation}`);
   }

@@ -30,6 +30,13 @@ alter table public.provider_cooldowns
 alter table public.provider_budget_settings drop constraint if exists provider_budget_settings_provider_check;
 alter table public.provider_budget_settings
   add constraint provider_budget_settings_provider_check check(provider in ('google','openai','anthropic','voyage'));
+insert into public.provider_budget_settings(provider,model,requests_per_minute,requests_per_day)
+select 'voyage','voyage-4-lite',budget.requests_per_minute,budget.requests_per_day
+from public.ai_embedding_settings settings
+join public.ai_embedding_configurations configuration on configuration.id=settings.active_configuration_id
+join public.provider_budget_settings budget on budget.provider=configuration.provider and budget.model=configuration.model
+where settings.singleton
+on conflict(provider,model) do nothing;
 
 create or replace function public.read_ai_embedding_provider_settings()
 returns jsonb language sql stable security definer set search_path='' as $$

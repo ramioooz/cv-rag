@@ -22,8 +22,8 @@ vi.mock("../../../../../lib/ai/provider-registry", () => ({
   isChatModel: (provider: string, model: string) => provider === "google" && model === "gemini-3.1-flash-lite",
   isChatProvider: (provider: string) => provider === "google",
   isEmbeddingConfiguration: (value: Record<string, unknown>) =>
-    value.provider === "google" && value.model === "gemini-embedding-001" && [768, 1536].includes(value.dimensions as number)
-    || value.provider === "voyage" && value.model === "voyage-4-lite" && value.dimensions === 1024,
+    (value.provider === "google" && value.model === "gemini-embedding-001" && [768, 1536].includes(value.dimensions as number))
+    || (value.provider === "voyage" && value.model === "voyage-4-lite" && value.dimensions === 1024),
   isEmbeddingProvider: (provider: string) => provider === "google" || provider === "voyage",
 }));
 vi.mock("../../../../../lib/ai/provider-secrets", () => ({
