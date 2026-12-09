@@ -9,7 +9,7 @@ function request(password: string, origin = "https://portfolio.example", next?: 
   if (next !== undefined) requestUrl.searchParams.set("next", next);
   return new Request(requestUrl, {
     method: "POST",
-    headers: { origin },
+    headers: { origin, "content-type": "application/x-www-form-urlencoded" },
     body: form,
   });
 }
@@ -39,6 +39,16 @@ describe("admin sign-in", () => {
   it("rejects cross-origin requests before spending a login attempt", async () => {
     expect((await POST(request("test-password", "https://other.example"))).status).toBe(403);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized sign-in bodies before parsing them", async () => {
+    const response = await POST(new Request(url, {
+      method: "POST",
+      headers: { origin: "https://portfolio.example", "content-type": "application/x-www-form-urlencoded" },
+      body: `password=${"x".repeat(9 * 1024)}`,
+    }));
+    expect(response.status).toBe(413);
+    expect(fetchMock).toHaveBeenCalledOnce();
   });
 
   it("checks the limiter before issuing a secure session cookie", async () => {
