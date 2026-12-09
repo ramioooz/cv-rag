@@ -57,6 +57,7 @@ it("records readiness after a successful chat test", async () => {
   const response = await POST(request({ kind: "chat", provider: "google", model: "gemini-3.1-flash-lite", apiKey }));
 
   expect(response.status).toBe(200);
+  expect(mocks.generateText).toHaveBeenCalledWith(expect.objectContaining({ maxOutputTokens: 16 }));
   expect(mocks.recordProviderUsageStrict.mock.invocationCallOrder[0]).toBeLessThan(mocks.recordProviderTestSuccess.mock.invocationCallOrder[0]);
   expect(mocks.recordProviderTestSuccess).toHaveBeenCalledWith("chat", { provider: "google", model: "gemini-3.1-flash-lite" }, apiKey);
 });
