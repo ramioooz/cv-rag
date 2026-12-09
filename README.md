@@ -396,12 +396,6 @@ and retrieval against the approved resume.
 
 ## Limitations
 
-Text extraction requires a text layer. Automatic redaction and instruction
-detection cover recognizable patterns and can miss unfamiliar forms. Review
-the source and preview before publication. Visitor answers are held until the
-complete text passes the safety check, then sent over the chat stream.
-
-Source citations, conversational query rewriting, voice input, and automatic
-resume rollback are not implemented. The admin area includes server-recorded
-request analytics; these are operational request counts and pseudonymous
-IP-derived groups, not identified people or a record of every page interaction.
+Résumé extraction requires a PDF with selectable text. Redaction and
+instruction detection may miss unfamiliar content. Review the source and
+extracted text before publishing.
