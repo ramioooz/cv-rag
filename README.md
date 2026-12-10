@@ -140,8 +140,9 @@ and share improvements.
    not `.env.local`. Google Gemini is the default for both. OpenAI and Voyage
    can be selected independently for embeddings. `voyage-4-lite` supports 512
    and 1024 dimensions and needs a separate unscoped [Atlas Model API key](https://www.mongodb.com/docs/voyageai/quickstart/).
-   Choose 512 to use roughly half the vector storage of 1024; Voyage's token-based
-   API price is unchanged, and lower dimensions may slightly reduce retrieval quality.
+   Voyage defaults to 512 dimensions, which uses roughly half the vector storage
+   of 1024; the larger size remains selectable. Token-based API pricing is the
+   same for both, and lower dimensions may slightly reduce retrieval quality.
    After changing the embedding model, rebuild and publish the résumé so its
    stored vectors match the selected model.
 
