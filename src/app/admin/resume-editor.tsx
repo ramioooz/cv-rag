@@ -2,10 +2,12 @@
 
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import TestChat from "./test-chat";
 import ProfileEditor from "./profile-editor";
 import { canEditPreparedChunks, nextPreparedReviewStage, type PreparedReviewStage } from "../../lib/resume/review-flow";
 import type { ActivePortfolioProfile, ActiveResumeChunk } from "../../lib/portfolio/profile";
+import type { EmbeddingConfiguration } from "../../lib/ai/provider-registry";
 
 type Preview = {
   ingestionId: string;
@@ -60,9 +62,12 @@ function WizardProgress({ current }: { current: WizardStep }) {
   );
 }
 
-export default function ResumeEditor({ firstUpload = false, active, activePiiRedactionEnabled = true, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
+export default function ResumeEditor({ firstUpload = false, active, embeddingConfiguration, chatConfiguration, chatModelLabel, activePiiRedactionEnabled = true, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
   firstUpload?: boolean;
   active: ActivePortfolioProfile;
+  embeddingConfiguration: EmbeddingConfiguration;
+  chatConfiguration: { provider: string; model: string };
+  chatModelLabel: string;
   activePiiRedactionEnabled?: boolean;
   activeChunks: ActiveResumeChunk[];
   activeChunksAvailable?: boolean;
@@ -85,6 +90,21 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
   const [reviewError, setReviewError] = useState("");
   const [publishedMessage, setPublishedMessage] = useState(false);
   const previousActiveResumeId = useRef(active.activeResumeId);
+  const previousEmbeddingConfiguration = useRef(embeddingConfiguration);
+
+  useLayoutEffect(() => {
+    const previous = previousEmbeddingConfiguration.current;
+    previousEmbeddingConfiguration.current = embeddingConfiguration;
+    if (previous.provider === embeddingConfiguration.provider && previous.model === embeddingConfiguration.model
+      && previous.dimensions === embeddingConfiguration.dimensions) return;
+    setWizardStep("upload");
+    setPreview(null);
+    setReviewStage("editing");
+    setTesterVisited(false);
+    setProfileVisited(false);
+    setReviewError("");
+    setPublishedMessage(false);
+  }, [embeddingConfiguration]);
 
   useLayoutEffect(() => {
     const previousActiveResumeIdValue = previousActiveResumeId.current;
@@ -251,7 +271,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
               Prepare chunks
             </h3>
             <p className="text-sm text-stone-300">{stagedResume ? `Ready to prepare chunks from ${stagedResume.filename}.` : hasActiveResume ? "Prepare new chunks from the active CV or upload a replacement first." : "Upload a CV above to enable chunk preparation."}</p>
-            <p className="text-sm text-amber-200">If embedding settings are pending, they become active only after publication.</p>
+            <p className="text-sm text-stone-400">The PDF text is split by recognized sections and dated entries. Long entries are divided into chunks of up to 400 words, with 20 words of overlap. The number of chunks depends on the résumé’s content. No embedding request is made at this step.</p>
           </section>
         </div>
         <div className="flex flex-col gap-3 border-t border-stone-700 pt-3">
@@ -273,6 +293,15 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
               <p className="text-sm text-stone-300">{preview.redactions.length
                 ? `Automatically redacted: ${preview.redactions.join(", ")}.`
                 : "No recognizable private details were flagged automatically."}</p>
+              <div className="flex items-center gap-3 rounded-lg border border-stone-700 bg-stone-950/70 p-3">
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+                </span>
+                <div>
+                  <p className="font-semibold text-amber-200">{preview.chunks.length} chunks prepared</p>
+                  <p className="text-sm text-stone-400">The count reflects this résumé’s sections and text length.</p>
+                </div>
+              </div>
               <ol className="space-y-3">
                 {preview.chunks.map(({ content, metadata }, index) => (
                   <li key={metadata.slug} className="rounded-lg border border-stone-700 p-3">
@@ -285,6 +314,20 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
                 ))}
               </ol>
             </div>
+            {reviewStage === "editing" && <section aria-label="Embedding settings for prepared chunks" className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="min-w-32 flex-1">
+                  <p className="text-sm font-medium text-stone-400">Prepared chunks</p>
+                  <p className="text-lg font-semibold text-stone-100">{preview.chunks.length} chunks</p>
+                </div>
+                <div className="min-w-0 flex-[2] border-l border-stone-700 pl-4">
+                  <p className="text-sm font-medium text-stone-400">Embedding model</p>
+                  <p className="font-medium text-stone-100">{embeddingConfiguration.provider} · {embeddingConfiguration.model} · {embeddingConfiguration.dimensions} dimensions</p>
+                </div>
+                <Link href="/admin/provider-settings" className="rounded-lg border border-stone-600 px-4 py-2 text-sm font-medium hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Change</Link>
+              </div>
+              <p className="border-t border-stone-700 pt-3 text-sm text-stone-300">These chunks will be embedded with this model when approved.</p>
+            </section>}
             {reviewStage === "editing" && <div className="flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
               <button type="button" className={secondaryStyle} disabled={pending !== null}
                 onClick={() => setWizardStep("upload")}>Back to upload</button>
@@ -337,7 +380,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
         <h2 id="profile-step-title" className="sr-only">Review profile</h2>
         {publishedMessage && isFirstUploadFlow && <p role="status" className="text-emerald-300">The résumé and portfolio profile are published.</p>}
         {preview && isFirstUploadFlow && profileVisited ? (
-          <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} publicPdfApproved={true}
+          <ProfileEditor active={null} chatConfiguration={chatConfiguration} chatModelLabel={chatModelLabel} preparedIngestionId={preview.ingestionId} publicPdfApproved={true}
             preparedPiiRedactionEnabled={preview.piiRedactionEnabled}
             transitionPending={pending === "review"} onBackToTesting={() => void review("back_to_testing")}
             onComplete={() => {
@@ -345,7 +388,7 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
               router.refresh();
             }} />
         ) : hasActiveResume && !isFirstUploadFlow ? (
-          <ProfileEditor active={active} activePiiRedactionEnabled={activePiiRedactionEnabled} publicPdfApproved={publicPdfApproved}
+          <ProfileEditor active={active} chatConfiguration={chatConfiguration} chatModelLabel={chatModelLabel} activePiiRedactionEnabled={activePiiRedactionEnabled} publicPdfApproved={publicPdfApproved}
             onBackToTesting={() => setWizardStep("tester")} onComplete={() => router.refresh()} />
         ) : <p>Complete chunk review and testing before editing the profile.</p>}
         {reviewError && <p role="alert" className="mt-3 text-red-300">{reviewError}</p>}

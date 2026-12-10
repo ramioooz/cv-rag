@@ -19,10 +19,11 @@ export const chatModels: Record<ChatProviderId, readonly ProviderModel[]> = {
 
 export const defaultChatConfiguration = { provider: "google", model: "gemini-3.1-flash-lite" } as const;
 
-export const embeddingProviders = ["google", "openai"] as const;
+export const embeddingProviders = ["google", "openai", "voyage"] as const;
 export type EmbeddingProviderId = typeof embeddingProviders[number];
-export type EmbeddingConfiguration = { provider: EmbeddingProviderId; model: string; dimensions: 768 | 1536 };
-export type EmbeddingModelOption = ProviderModel & { dimensions: readonly (768 | 1536)[] };
+export type EmbeddingDimensions = 512 | 768 | 1024 | 1536;
+export type EmbeddingConfiguration = { provider: EmbeddingProviderId; model: string; dimensions: EmbeddingDimensions };
+export type EmbeddingModelOption = ProviderModel & { dimensions: readonly EmbeddingDimensions[] };
 
 export const embeddingModels: Record<EmbeddingProviderId, readonly EmbeddingModelOption[]> = {
   google: [{ id: "gemini-embedding-001", label: "Gemini Embedding 001", dimensions: [768, 1536] }],
@@ -30,6 +31,7 @@ export const embeddingModels: Record<EmbeddingProviderId, readonly EmbeddingMode
     { id: "text-embedding-3-small", label: "text-embedding-3-small", dimensions: [768, 1536] },
     { id: "text-embedding-3-large", label: "text-embedding-3-large", dimensions: [768, 1536] },
   ],
+  voyage: [{ id: "voyage-4-lite", label: "Voyage 4 Lite · lowest cost", dimensions: [512, 1024] }],
 };
 
 export const defaultEmbeddingConfiguration: EmbeddingConfiguration = {
@@ -56,9 +58,9 @@ export function isEmbeddingConfiguration(value: unknown): value is EmbeddingConf
   if (!value || typeof value !== "object") return false;
   const config = value as Record<string, unknown>;
   if (!isEmbeddingProvider(config.provider) || !isEmbeddingModel(config.provider, config.model)
-      || (config.dimensions !== 768 && config.dimensions !== 1536)) return false;
+      || (config.dimensions !== 512 && config.dimensions !== 768 && config.dimensions !== 1024 && config.dimensions !== 1536)) return false;
   const model = embeddingModels[config.provider].find(option => option.id === config.model);
-  return model?.dimensions.includes(config.dimensions as 768 | 1536) ?? false;
+  return model?.dimensions.includes(config.dimensions as EmbeddingDimensions) ?? false;
 }
 
 export function getChatModel(provider: ChatProviderId, model: string, apiKey: string): LanguageModel {
@@ -73,14 +75,18 @@ export function getEmbeddingModel(configuration: EmbeddingConfiguration, apiKey:
   if (provider === "google") {
     return createGoogleGenerativeAI({ apiKey, fetch: guardedProviderFetch(provider as ProviderId, "embedding", model) }).embedding(model);
   }
-  return createOpenAI({ apiKey, fetch: guardedProviderFetch(provider as ProviderId, "embedding", model) }).embedding(model);
+  if (provider === "openai") {
+    return createOpenAI({ apiKey, fetch: guardedProviderFetch(provider as ProviderId, "embedding", model) }).embedding(model);
+  }
+  throw new Error("Voyage embeddings use the native embedding endpoint.");
 }
 
 export function embeddingProviderOptions(configuration: EmbeddingConfiguration, taskType: "RETRIEVAL_QUERY" | "RETRIEVAL_DOCUMENT"): ProviderOptions {
   if (configuration.provider === "google") {
     return { google: { taskType, outputDimensionality: configuration.dimensions } satisfies GoogleEmbeddingModelOptions };
   }
-  return { openai: { dimensions: configuration.dimensions } satisfies OpenAIEmbeddingModelOptions };
+  if (configuration.provider === "openai") return { openai: { dimensions: configuration.dimensions } satisfies OpenAIEmbeddingModelOptions };
+  throw new Error("Voyage embeddings use native request options.");
 }
 
 export function providerLabel(provider: ChatProviderId) {
@@ -88,5 +94,5 @@ export function providerLabel(provider: ChatProviderId) {
 }
 
 export function embeddingProviderLabel(provider: EmbeddingProviderId) {
-  return provider === "google" ? "Google Gemini" : "OpenAI";
+  return provider === "google" ? "Google Gemini" : provider === "openai" ? "OpenAI" : "Voyage AI";
 }

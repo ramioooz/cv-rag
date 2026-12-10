@@ -90,7 +90,7 @@ and share improvements.
 | For | You need |
 | --- | --- |
 | Local development | [Node.js](https://nodejs.org/) 22.12 or later in the 22.x series, npm, Git, and a running [Docker-compatible container runtime](https://supabase.com/docs/guides/local-development) such as Docker Desktop. The Supabase CLI runs through `npx`; no global install is needed. |
-| Working chat and résumé publishing | A [Gemini API key](https://ai.google.dev/gemini-api/docs/api-key) from Google AI Studio. The interface starts without it, but provider connection tests, embeddings, and chat need a key. |
+| Working chat and résumé publishing | An API key for one chat provider and one embedding provider. Google Gemini is the default for both. |
 | Production deployment | A hosted [Supabase](https://supabase.com/) project and a hosting account. The Vercel guide below uses a [Vercel](https://vercel.com/) account and a GitHub repository you can import. A Vercel application or project ID is not needed for the Git import path. |
 
 ## Local setup
@@ -134,13 +134,17 @@ and share improvements.
    `npm run dev` applies new migrations after later pulls. The portfolio can
    render before provider keys are configured.
 
-6. **Connect Gemini for the complete workflow.** Create or copy a key in
-   [Google AI Studio](https://ai.google.dev/gemini-api/docs/api-key). Sign in at
-   `/admin` using `ADMIN_SECRET`, open **Provider Settings**, enter the key for
-   both chat and embeddings, and run both connection tests. Keys are saved in
-   Supabase Vault, not `.env.local`. The defaults are
-   `gemini-3.1-flash-lite` for answers and `gemini-embedding-001` with 768
-   dimensions for embeddings.
+6. **Configure model providers.** Sign in at `/admin` using `ADMIN_SECRET`,
+   open **Provider Settings**, enter a key for the selected chat and embedding
+   providers, and run both connection tests. Keys are saved in Supabase Vault,
+   not `.env.local`. Google Gemini is the default for both. OpenAI and Voyage
+   can be selected independently for embeddings. `voyage-4-lite` supports 512
+   and 1024 dimensions and needs a separate unscoped [Atlas Model API key](https://www.mongodb.com/docs/voyageai/quickstart/).
+   Voyage defaults to 512 dimensions, which uses roughly half the vector storage
+   of 1024; the larger size remains selectable. Token-based API pricing is the
+   same for both, and lower dimensions may slightly reduce retrieval quality.
+   After changing the embedding model, rebuild and publish the résumé so its
+   stored vectors match the selected model.
 
 7. **Publish a test résumé.** Follow the [admin workflow](#admin-workflows)
    with a synthetic, text-selectable PDF. The migrations create the private

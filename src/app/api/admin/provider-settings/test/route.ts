@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       secretToRedact = apiKey ?? "";
       if (!apiKey) return fail(`Add an API key for ${embeddingConfiguration.provider} embeddings before testing.`, 400);
       const tokens = await testEmbeddingConfiguration(embeddingConfiguration, apiKey);
-      const recordedTokens = Number.isSafeInteger(tokens) && tokens >= 0 ? tokens : 0;
+      const recordedTokens = Number.isSafeInteger(tokens) && tokens !== null && tokens >= 0 ? tokens : 0;
       await recordProviderUsageStrict(embeddingConfiguration.provider, embeddingConfiguration.model, recordedTokens);
       try {
         await recordProviderTestSuccess("embedding", embeddingConfiguration, apiKey);

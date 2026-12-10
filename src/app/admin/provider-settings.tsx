@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type Provider = "google" | "openai" | "anthropic";
-type EmbeddingProvider = "google" | "openai";
+type EmbeddingProvider = "google" | "openai" | "voyage";
 type Model = { id: string; label: string };
-type EmbeddingModel = Model & { dimensions: (768 | 1536)[] };
-type EmbeddingConfig = { provider: EmbeddingProvider; model: string; dimensions: 768 | 1536 };
+type EmbeddingModel = Model & { dimensions: (512 | 768 | 1024 | 1536)[] };
+type EmbeddingConfig = { provider: EmbeddingProvider; model: string; dimensions: 512 | 768 | 1024 | 1536 };
 type Settings = {
   provider: Provider; model: string; configuredProviders: Record<Provider, boolean>;
   models: Record<Provider, Model[]>; embeddingModels: Record<EmbeddingProvider, EmbeddingModel[]>;
@@ -15,7 +15,7 @@ type Settings = {
   configuredEmbeddingProviders: Record<EmbeddingProvider, boolean>;
 };
 const providerNames: Record<Provider, string> = { google: "Google Gemini", openai: "OpenAI", anthropic: "Anthropic Claude" };
-const embeddingProviderNames: Record<EmbeddingProvider, string> = { google: "Google Gemini", openai: "OpenAI" };
+const embeddingProviderNames: Record<EmbeddingProvider, string> = { google: "Google Gemini", openai: "OpenAI", voyage: "Voyage AI" };
 const controlClass = "w-full rounded-lg border border-stone-600 bg-stone-900 px-3 py-2 text-base text-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50";
 
 export default function ProviderSettings() {
@@ -172,7 +172,7 @@ export default function ProviderSettings() {
           <label className="block space-y-1 text-sm"><span>Embedding model</span><select value={selectedEmbeddingModel?.id ?? ""} disabled={loading || pending !== null || testing !== null} onChange={event => {
             const next = embeddingModels.find(item => item.id === event.target.value); if (next) { setEmbedding(current => ({ ...current, model: next.id, dimensions: next.dimensions[0] })); setEmbeddingTestPassed(false); setEmbeddingNotice(""); setEmbeddingError(""); }
           }} className={controlClass}>{embeddingModels.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="block space-y-1 text-sm"><span>Vector dimensions</span><select value={embedding.dimensions} disabled={loading || pending !== null || testing !== null} onChange={event => { setEmbedding(current => ({ ...current, dimensions: Number(event.target.value) as 768 | 1536 })); setEmbeddingTestPassed(false); setEmbeddingNotice(""); setEmbeddingError(""); }} className={controlClass}>
+          <label className="block space-y-1 text-sm"><span>Vector dimensions</span><select value={embedding.dimensions} disabled={loading || pending !== null || testing !== null} onChange={event => { setEmbedding(current => ({ ...current, dimensions: Number(event.target.value) as 512 | 768 | 1024 | 1536 })); setEmbeddingTestPassed(false); setEmbeddingNotice(""); setEmbeddingError(""); }} className={controlClass}>
             {embeddingDimensions.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
         </div>
         <div className="space-y-2">
