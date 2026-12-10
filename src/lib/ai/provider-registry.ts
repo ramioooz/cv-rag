@@ -31,7 +31,7 @@ export const embeddingModels: Record<EmbeddingProviderId, readonly EmbeddingMode
     { id: "text-embedding-3-small", label: "text-embedding-3-small", dimensions: [768, 1536] },
     { id: "text-embedding-3-large", label: "text-embedding-3-large", dimensions: [768, 1536] },
   ],
-  voyage: [{ id: "voyage-4-lite", label: "Voyage 4 Lite · lowest cost", dimensions: [1024, 512] }],
+  voyage: [{ id: "voyage-4-lite", label: "Voyage 4 Lite · lowest cost", dimensions: [512, 1024] }],
 };
 
 export const defaultEmbeddingConfiguration: EmbeddingConfiguration = {
