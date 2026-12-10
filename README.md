@@ -138,8 +138,10 @@ and share improvements.
    open **Provider Settings**, enter a key for the selected chat and embedding
    providers, and run both connection tests. Keys are saved in Supabase Vault,
    not `.env.local`. Google Gemini is the default for both. OpenAI and Voyage
-   can be selected independently for embeddings. The `voyage-4-lite` model uses
-   1024 dimensions and needs a separate unscoped [Atlas Model API key](https://www.mongodb.com/docs/voyageai/quickstart/).
+   can be selected independently for embeddings. `voyage-4-lite` supports 512
+   and 1024 dimensions and needs a separate unscoped [Atlas Model API key](https://www.mongodb.com/docs/voyageai/quickstart/).
+   Choose 512 to use roughly half the vector storage of 1024; Voyage's token-based
+   API price is unchanged, and lower dimensions may slightly reduce retrieval quality.
    After changing the embedding model, rebuild and publish the résumé so its
    stored vectors match the selected model.
 
