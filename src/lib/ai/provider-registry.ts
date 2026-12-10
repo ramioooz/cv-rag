@@ -21,7 +21,7 @@ export const defaultChatConfiguration = { provider: "google", model: "gemini-3.1
 
 export const embeddingProviders = ["google", "openai", "voyage"] as const;
 export type EmbeddingProviderId = typeof embeddingProviders[number];
-export type EmbeddingDimensions = 768 | 1024 | 1536;
+export type EmbeddingDimensions = 512 | 768 | 1024 | 1536;
 export type EmbeddingConfiguration = { provider: EmbeddingProviderId; model: string; dimensions: EmbeddingDimensions };
 export type EmbeddingModelOption = ProviderModel & { dimensions: readonly EmbeddingDimensions[] };
 
@@ -31,7 +31,7 @@ export const embeddingModels: Record<EmbeddingProviderId, readonly EmbeddingMode
     { id: "text-embedding-3-small", label: "text-embedding-3-small", dimensions: [768, 1536] },
     { id: "text-embedding-3-large", label: "text-embedding-3-large", dimensions: [768, 1536] },
   ],
-  voyage: [{ id: "voyage-4-lite", label: "Voyage 4 Lite · lowest cost", dimensions: [1024] }],
+  voyage: [{ id: "voyage-4-lite", label: "Voyage 4 Lite · lowest cost", dimensions: [1024, 512] }],
 };
 
 export const defaultEmbeddingConfiguration: EmbeddingConfiguration = {
@@ -58,7 +58,7 @@ export function isEmbeddingConfiguration(value: unknown): value is EmbeddingConf
   if (!value || typeof value !== "object") return false;
   const config = value as Record<string, unknown>;
   if (!isEmbeddingProvider(config.provider) || !isEmbeddingModel(config.provider, config.model)
-      || (config.dimensions !== 768 && config.dimensions !== 1024 && config.dimensions !== 1536)) return false;
+      || (config.dimensions !== 512 && config.dimensions !== 768 && config.dimensions !== 1024 && config.dimensions !== 1536)) return false;
   const model = embeddingModels[config.provider].find(option => option.id === config.model);
   return model?.dimensions.includes(config.dimensions as EmbeddingDimensions) ?? false;
 }

@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 type Provider = "google" | "openai" | "anthropic";
 type EmbeddingProvider = "google" | "openai" | "voyage";
 type Model = { id: string; label: string };
-type EmbeddingModel = Model & { dimensions: (768 | 1024 | 1536)[] };
-type EmbeddingConfig = { provider: EmbeddingProvider; model: string; dimensions: 768 | 1024 | 1536 };
+type EmbeddingModel = Model & { dimensions: (512 | 768 | 1024 | 1536)[] };
+type EmbeddingConfig = { provider: EmbeddingProvider; model: string; dimensions: 512 | 768 | 1024 | 1536 };
 type Settings = {
   provider: Provider; model: string; configuredProviders: Record<Provider, boolean>;
   models: Record<Provider, Model[]>; embeddingModels: Record<EmbeddingProvider, EmbeddingModel[]>;
@@ -172,7 +172,7 @@ export default function ProviderSettings() {
           <label className="block space-y-1 text-sm"><span>Embedding model</span><select value={selectedEmbeddingModel?.id ?? ""} disabled={loading || pending !== null || testing !== null} onChange={event => {
             const next = embeddingModels.find(item => item.id === event.target.value); if (next) { setEmbedding(current => ({ ...current, model: next.id, dimensions: next.dimensions[0] })); setEmbeddingTestPassed(false); setEmbeddingNotice(""); setEmbeddingError(""); }
           }} className={controlClass}>{embeddingModels.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}</select></label>
-          <label className="block space-y-1 text-sm"><span>Vector dimensions</span><select value={embedding.dimensions} disabled={loading || pending !== null || testing !== null} onChange={event => { setEmbedding(current => ({ ...current, dimensions: Number(event.target.value) as 768 | 1024 | 1536 })); setEmbeddingTestPassed(false); setEmbeddingNotice(""); setEmbeddingError(""); }} className={controlClass}>
+          <label className="block space-y-1 text-sm"><span>Vector dimensions</span><select value={embedding.dimensions} disabled={loading || pending !== null || testing !== null} onChange={event => { setEmbedding(current => ({ ...current, dimensions: Number(event.target.value) as 512 | 768 | 1024 | 1536 })); setEmbeddingTestPassed(false); setEmbeddingNotice(""); setEmbeddingError(""); }} className={controlClass}>
             {embeddingDimensions.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
         </div>
         <div className="space-y-2">
