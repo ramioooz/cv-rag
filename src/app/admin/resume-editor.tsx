@@ -269,6 +269,7 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
               Prepare chunks
             </h3>
             <p className="text-sm text-stone-300">{stagedResume ? `Ready to prepare chunks from ${stagedResume.filename}.` : hasActiveResume ? "Prepare new chunks from the active CV or upload a replacement first." : "Upload a CV above to enable chunk preparation."}</p>
+            <p className="text-sm text-stone-400">The PDF text is split by recognized sections and dated entries. Long entries are divided into chunks of up to 400 words, with 20 words of overlap. The number of chunks depends on the résumé’s content. No embedding request is made at this step.</p>
           </section>
         </div>
         <div className="flex flex-col gap-3 border-t border-stone-700 pt-3">
@@ -290,6 +291,15 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
               <p className="text-sm text-stone-300">{preview.redactions.length
                 ? `Automatically redacted: ${preview.redactions.join(", ")}.`
                 : "No recognizable private details were flagged automatically."}</p>
+              <div className="flex items-center gap-3 rounded-lg border border-stone-700 bg-stone-950/70 p-3">
+                <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+                </span>
+                <div>
+                  <p className="font-semibold text-amber-200">{preview.chunks.length} chunks prepared</p>
+                  <p className="text-sm text-stone-400">The count reflects this résumé’s sections and text length.</p>
+                </div>
+              </div>
               <ol className="space-y-3">
                 {preview.chunks.map(({ content, metadata }, index) => (
                   <li key={metadata.slug} className="rounded-lg border border-stone-700 p-3">
