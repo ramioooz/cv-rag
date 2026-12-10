@@ -77,5 +77,6 @@ it("saves chat and embedding limits together as shared model settings", async ()
     { provider: "google", model: "gemini-embedding-001", requests_per_minute: 8, requests_per_day: 300 },
     { provider: "openai", model: "text-embedding-3-small", requests_per_minute: 8, requests_per_day: 300 },
     { provider: "openai", model: "text-embedding-3-large", requests_per_minute: 8, requests_per_day: 300 },
+    { provider: "voyage", model: "voyage-4-lite", requests_per_minute: 8, requests_per_day: 300 },
   ]);
 });

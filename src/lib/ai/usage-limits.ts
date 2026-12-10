@@ -78,7 +78,8 @@ export async function recordProviderUsage(providerOrModel: ProviderId | string, 
 }
 
 function usageEventType(model: string): "chat_request" | "embedding_request" {
-  return model.startsWith("gemini-embedding-") || model.startsWith("text-embedding-") ? "embedding_request" : "chat_request";
+  return model.startsWith("gemini-embedding-") || model.startsWith("text-embedding-") || model.startsWith("voyage-")
+    ? "embedding_request" : "chat_request";
 }
 
 async function postProviderUsage(provider: ProviderId, model: string, input: number, output: number, legacy: boolean) {
