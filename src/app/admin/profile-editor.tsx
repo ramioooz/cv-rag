@@ -83,10 +83,10 @@ async function requestAction(body: object) {
   return result;
 }
 
-export default function ProfileEditor({ active, chatConfiguration, chatModelLabel, preparedIngestionId, publicPdfApproved, preparedPiiRedactionEnabled = false, activePiiRedactionEnabled = false, onBackToTesting, onComplete, transitionPending = false }: {
+export default function ProfileEditor({ active, chatConfiguration = { provider: "google", model: "gemini-3.1-flash-lite" }, chatModelLabel = "Gemini 3.1 Flash Lite", preparedIngestionId, publicPdfApproved, preparedPiiRedactionEnabled = false, activePiiRedactionEnabled = false, onBackToTesting, onComplete, transitionPending = false }: {
   active: ActivePortfolioProfile | null;
-  chatConfiguration: { provider: string; model: string };
-  chatModelLabel: string;
+  chatConfiguration?: { provider: string; model: string };
+  chatModelLabel?: string;
   preparedIngestionId?: string;
   publicPdfApproved?: boolean;
   preparedPiiRedactionEnabled?: boolean;
