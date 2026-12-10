@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import TestChat from "./test-chat";
 import ProfileEditor from "./profile-editor";
 import { canEditPreparedChunks, nextPreparedReviewStage, type PreparedReviewStage } from "../../lib/resume/review-flow";
@@ -267,18 +268,7 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></svg>
               Prepare chunks
             </h3>
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-stone-700 bg-stone-950/70 p-3">
-              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
-                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm text-stone-400">Embedding model for new chunks</p>
-                <p className="font-medium text-stone-100">{embeddingConfiguration.provider} · {embeddingConfiguration.model} · {embeddingConfiguration.dimensions} dimensions</p>
-              </div>
-              <a href="/admin/provider-settings" className="rounded-lg border border-stone-600 px-3 py-2 text-sm font-medium hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Change</a>
-            </div>
             <p className="text-sm text-stone-300">{stagedResume ? `Ready to prepare chunks from ${stagedResume.filename}.` : hasActiveResume ? "Prepare new chunks from the active CV or upload a replacement first." : "Upload a CV above to enable chunk preparation."}</p>
-            <p className="text-sm text-amber-200">If embedding settings are pending, they become active only after publication.</p>
           </section>
         </div>
         <div className="flex flex-col gap-3 border-t border-stone-700 pt-3">
@@ -312,6 +302,20 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
                 ))}
               </ol>
             </div>
+            {reviewStage === "editing" && <section aria-label="Embedding settings for prepared chunks" className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center gap-4">
+                <div className="min-w-32 flex-1">
+                  <p className="text-sm font-medium text-stone-400">Prepared chunks</p>
+                  <p className="text-lg font-semibold text-stone-100">{preview.chunks.length} chunks</p>
+                </div>
+                <div className="min-w-0 flex-[2] border-l border-stone-700 pl-4">
+                  <p className="text-sm font-medium text-stone-400">Embedding model</p>
+                  <p className="font-medium text-stone-100">{embeddingConfiguration.provider} · {embeddingConfiguration.model} · {embeddingConfiguration.dimensions} dimensions</p>
+                </div>
+                <Link href="/admin/provider-settings" className="rounded-lg border border-stone-600 px-4 py-2 text-sm font-medium hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Change</Link>
+              </div>
+              <p className="border-t border-stone-700 pt-3 text-sm text-stone-300">These chunks will be embedded with this model when approved.</p>
+            </section>}
             {reviewStage === "editing" && <div className="flex items-center justify-between gap-3 border-t border-stone-700 pt-4">
               <button type="button" className={secondaryStyle} disabled={pending !== null}
                 onClick={() => setWizardStep("upload")}>Back to upload</button>
