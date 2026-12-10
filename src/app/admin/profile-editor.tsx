@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import type { ActivePortfolioProfile, ExperienceDetail, PortfolioDraft, PortfolioProfile } from "../../lib/portfolio/profile";
 
 const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
@@ -82,8 +83,10 @@ async function requestAction(body: object) {
   return result;
 }
 
-export default function ProfileEditor({ active, preparedIngestionId, publicPdfApproved, preparedPiiRedactionEnabled = false, activePiiRedactionEnabled = false, onBackToTesting, onComplete, transitionPending = false }: {
+export default function ProfileEditor({ active, chatConfiguration, chatModelLabel, preparedIngestionId, publicPdfApproved, preparedPiiRedactionEnabled = false, activePiiRedactionEnabled = false, onBackToTesting, onComplete, transitionPending = false }: {
   active: ActivePortfolioProfile | null;
+  chatConfiguration: { provider: string; model: string };
+  chatModelLabel: string;
   preparedIngestionId?: string;
   publicPdfApproved?: boolean;
   preparedPiiRedactionEnabled?: boolean;
@@ -185,6 +188,17 @@ export default function ProfileEditor({ active, preparedIngestionId, publicPdfAp
           <p className="text-sm text-stone-300">{preparedReview
             ? "Generate a draft from the approved chunks, then review and edit the profile fields. This does not publish the résumé or profile."
             : "Generate a draft from the published resume or fill in the fields yourself. Generating a draft replaces the profile fields in this editor."}</p>
+          <div className="flex flex-wrap items-center gap-3 rounded-lg border border-stone-700 bg-stone-950/70 p-3">
+            <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+              <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3a7 7 0 0 0-4 12.75V19h8v-3.25A7 7 0 0 0 12 3Z"/><path d="M9 22h6M9 8h.01M15 8h.01M9 12h.01M15 12h.01"/></svg>
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm text-stone-400">Draft generation model</p>
+              <p className="font-medium text-stone-100">{chatConfiguration.provider} · {chatModelLabel}</p>
+              <p className="text-sm text-stone-400">This model will turn approved chunks into a profile draft for your review.</p>
+            </div>
+            <Link href="/admin/provider-settings" className="rounded-lg border border-stone-600 px-3 py-2 text-sm font-medium hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Change</Link>
+          </div>
           <button className={`${primary} ${footerAction}`} type="button" disabled={pending !== null} onClick={() => void run("draft")}>
             {preparedReview ? "Generate draft from approved chunks" : "Generate draft from resume"}
           </button>
