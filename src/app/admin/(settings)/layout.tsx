@@ -7,6 +7,7 @@ import { loadAdminPageData } from "../admin-page-data";
 import { hasAdminSession } from "../../../lib/admin/access";
 import { sessionCookie } from "../../../lib/admin/session";
 import { getProviderSetupReadiness } from "../../../lib/admin/provider-readiness";
+import { getEffectiveEmbeddingConfiguration } from "../../../lib/ai/provider-settings";
 
 export default async function AdminSettingsLayout({ children }: { children: ReactNode }) {
   const sessionToken = (await cookies()).get(sessionCookie)?.value;
@@ -16,11 +17,13 @@ export default async function AdminSettingsLayout({ children }: { children: Reac
   const data = ragWizardEnabled
     ? await loadAdminPageData({ includeChunks: true })
     : null;
+  const embeddingConfiguration = ragWizardEnabled ? await getEffectiveEmbeddingConfiguration() : null;
   const confirmedFirstUpload = data?.active?.status === "no_resume" && !data.active.activeResumeId;
   const ragWizard = data === null ? null : data.active === null
     ? <p role="alert" className="rounded-xl border border-stone-800 bg-stone-900 p-5 text-red-300">{data.activeError ?? "Could not load the active profile."}</p>
     : <ResumeEditor
       active={data.active} firstUpload={confirmedFirstUpload}
+      embeddingConfiguration={embeddingConfiguration!}
       activePiiRedactionEnabled={data.activePiiRedactionEnabled}
       activeChunks={data.chunks} activeChunksAvailable={data.chunksError === undefined} activeChunksError={data.chunksError}
       activeResumeFilename={data.download?.filename} activeResumeStoragePath={data.download?.storagePath ?? undefined}

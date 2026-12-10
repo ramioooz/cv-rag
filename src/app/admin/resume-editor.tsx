@@ -6,6 +6,7 @@ import TestChat from "./test-chat";
 import ProfileEditor from "./profile-editor";
 import { canEditPreparedChunks, nextPreparedReviewStage, type PreparedReviewStage } from "../../lib/resume/review-flow";
 import type { ActivePortfolioProfile, ActiveResumeChunk } from "../../lib/portfolio/profile";
+import type { EmbeddingConfiguration } from "../../lib/ai/provider-registry";
 
 type Preview = {
   ingestionId: string;
@@ -60,9 +61,10 @@ function WizardProgress({ current }: { current: WizardStep }) {
   );
 }
 
-export default function ResumeEditor({ firstUpload = false, active, activePiiRedactionEnabled = true, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
+export default function ResumeEditor({ firstUpload = false, active, embeddingConfiguration, activePiiRedactionEnabled = true, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
   firstUpload?: boolean;
   active: ActivePortfolioProfile;
+  embeddingConfiguration: EmbeddingConfiguration;
   activePiiRedactionEnabled?: boolean;
   activeChunks: ActiveResumeChunk[];
   activeChunksAvailable?: boolean;
@@ -85,6 +87,21 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
   const [reviewError, setReviewError] = useState("");
   const [publishedMessage, setPublishedMessage] = useState(false);
   const previousActiveResumeId = useRef(active.activeResumeId);
+  const previousEmbeddingConfiguration = useRef(embeddingConfiguration);
+
+  useLayoutEffect(() => {
+    const previous = previousEmbeddingConfiguration.current;
+    previousEmbeddingConfiguration.current = embeddingConfiguration;
+    if (previous.provider === embeddingConfiguration.provider && previous.model === embeddingConfiguration.model
+      && previous.dimensions === embeddingConfiguration.dimensions) return;
+    setWizardStep("upload");
+    setPreview(null);
+    setReviewStage("editing");
+    setTesterVisited(false);
+    setProfileVisited(false);
+    setReviewError("");
+    setPublishedMessage(false);
+  }, [embeddingConfiguration]);
 
   useLayoutEffect(() => {
     const previousActiveResumeIdValue = previousActiveResumeId.current;
@@ -250,6 +267,16 @@ export default function ResumeEditor({ firstUpload = false, active, activePiiRed
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 text-amber-200" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5" /></svg>
               Prepare chunks
             </h3>
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-stone-700 bg-stone-950/70 p-3">
+              <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+                <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-stone-400">Embedding model for new chunks</p>
+                <p className="font-medium text-stone-100">{embeddingConfiguration.provider} · {embeddingConfiguration.model} · {embeddingConfiguration.dimensions} dimensions</p>
+              </div>
+              <a href="/admin/provider-settings" className="rounded-lg border border-stone-600 px-3 py-2 text-sm font-medium hover:border-amber-200 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">Change</a>
+            </div>
             <p className="text-sm text-stone-300">{stagedResume ? `Ready to prepare chunks from ${stagedResume.filename}.` : hasActiveResume ? "Prepare new chunks from the active CV or upload a replacement first." : "Upload a CV above to enable chunk preparation."}</p>
             <p className="text-sm text-amber-200">If embedding settings are pending, they become active only after publication.</p>
           </section>
