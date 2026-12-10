@@ -62,10 +62,12 @@ function WizardProgress({ current }: { current: WizardStep }) {
   );
 }
 
-export default function ResumeEditor({ firstUpload = false, active, embeddingConfiguration, activePiiRedactionEnabled = true, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
+export default function ResumeEditor({ firstUpload = false, active, embeddingConfiguration, chatConfiguration, chatModelLabel, activePiiRedactionEnabled = true, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
   firstUpload?: boolean;
   active: ActivePortfolioProfile;
   embeddingConfiguration: EmbeddingConfiguration;
+  chatConfiguration: { provider: string; model: string };
+  chatModelLabel: string;
   activePiiRedactionEnabled?: boolean;
   activeChunks: ActiveResumeChunk[];
   activeChunksAvailable?: boolean;
@@ -378,7 +380,7 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
         <h2 id="profile-step-title" className="sr-only">Review profile</h2>
         {publishedMessage && isFirstUploadFlow && <p role="status" className="text-emerald-300">The résumé and portfolio profile are published.</p>}
         {preview && isFirstUploadFlow && profileVisited ? (
-          <ProfileEditor active={null} preparedIngestionId={preview.ingestionId} publicPdfApproved={true}
+          <ProfileEditor active={null} chatConfiguration={chatConfiguration} chatModelLabel={chatModelLabel} preparedIngestionId={preview.ingestionId} publicPdfApproved={true}
             preparedPiiRedactionEnabled={preview.piiRedactionEnabled}
             transitionPending={pending === "review"} onBackToTesting={() => void review("back_to_testing")}
             onComplete={() => {
@@ -386,7 +388,7 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
               router.refresh();
             }} />
         ) : hasActiveResume && !isFirstUploadFlow ? (
-          <ProfileEditor active={active} activePiiRedactionEnabled={activePiiRedactionEnabled} publicPdfApproved={publicPdfApproved}
+          <ProfileEditor active={active} chatConfiguration={chatConfiguration} chatModelLabel={chatModelLabel} activePiiRedactionEnabled={activePiiRedactionEnabled} publicPdfApproved={publicPdfApproved}
             onBackToTesting={() => setWizardStep("tester")} onComplete={() => router.refresh()} />
         ) : <p>Complete chunk review and testing before editing the profile.</p>}
         {reviewError && <p role="alert" className="mt-3 text-red-300">{reviewError}</p>}
