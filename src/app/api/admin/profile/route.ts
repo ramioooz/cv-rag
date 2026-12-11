@@ -79,6 +79,14 @@ export async function POST(request: NextRequest) {
     const fallback = action === "draft" || action === "draft_prepared"
       ? "Could not generate a draft. Check the résumé state and provider configuration, then try again."
       : "Could not publish the profile. Check the résumé state and database configuration, then try again.";
-    return fail(adminErrorDetail(error, fallback), 503);
+    const detail = adminErrorDetail(error, fallback);
+    if (action === "draft" || action === "draft_prepared") {
+      if (error instanceof Error && (error.name === "TimeoutError" || /aborted due to timeout/i.test(detail))) {
+        return fail("Draft generation timed out. No profile changes were made. Generate the draft again to retry, or choose another model.", 503);
+      }
+      if (detail.includes("No profile changes were made")) return fail(detail, 503);
+      return fail(`${detail}. No profile changes were made. Generate the draft again to retry, or choose another model.`, 503);
+    }
+    return fail(detail, 503);
   }
 }

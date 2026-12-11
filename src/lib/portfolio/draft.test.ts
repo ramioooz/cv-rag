@@ -87,7 +87,7 @@ it("builds a detailed introduction from profile evidence split across chunks", a
   expect(request.system).toContain("Do not omit key supported details just to make it shorter");
 });
 
-it("retries an incomplete structured response with a larger output allowance", async () => {
+it("returns a safe manual-retry message after one incomplete structured response", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."], piiRedactionEnabled: true }));
@@ -97,17 +97,14 @@ it("retries an incomplete structured response with a larger output allowance", a
     usage: { inputTokens: 10, outputTokens: 4096 },
     finishReason: "length",
   });
-  const output = { name: "Maya Reed", experience: [], education: [], projects: [], skills: [] };
-  generate.mockRejectedValueOnce(incomplete).mockResolvedValueOnce({ output, usage: { inputTokens: 10, outputTokens: 20 } });
-
+  generate.mockRejectedValueOnce(incomplete);
   await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000)))
-    .resolves.toMatchObject(output);
-  expect(generate).toHaveBeenCalledTimes(2);
+    .rejects.toThrow("The model response could not be used as a profile. No profile changes were made. Generate the draft again to retry, or choose another model.");
+  expect(generate).toHaveBeenCalledTimes(1);
   expect(generate.mock.calls[0][0].maxOutputTokens).toBe(4096);
-  expect(generate.mock.calls[1][0].maxOutputTokens).toBe(8192);
 });
 
-it("hides generated model text when structured output fails twice", async () => {
+it("hides generated model text when structured output fails", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."], piiRedactionEnabled: true }));
@@ -117,7 +114,7 @@ it("hides generated model text when structured output fails twice", async () => 
     usage: { inputTokens: 10, outputTokens: 100 },
     finishReason: "stop",
   });
-  generate.mockRejectedValueOnce(invalid).mockRejectedValueOnce(invalid);
+  generate.mockRejectedValueOnce(invalid);
 
   let caught: unknown;
   try {
@@ -126,31 +123,25 @@ it("hides generated model text when structured output fails twice", async () => 
     caught = error;
   }
   expect(caught).toBeInstanceOf(Error);
-  expect((caught as Error).message).toContain("could not be read as a profile after a retry");
+  expect((caught as Error).message).toContain("The model response could not be used as a profile");
   expect((caught as Error).message).not.toContain("private generated response");
-  expect(generate).toHaveBeenCalledTimes(2);
+  expect(generate).toHaveBeenCalledTimes(1);
 });
 
-it("retries a parsed draft that exceeds the profile field limits", async () => {
+it("returns a manual-retry message when a parsed draft exceeds profile limits", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."], piiRedactionEnabled: true }));
   const invalidOutput = {
     name: "Maya Reed", summary: "x".repeat(2001), experience: [], education: [], projects: [], skills: [],
   };
-  const validOutput = {
-    name: "Maya Reed", summary: "Experienced designer.", experience: [], education: [], projects: [], skills: [],
-  };
-  generate.mockResolvedValueOnce({ output: invalidOutput, usage: { inputTokens: 10, outputTokens: 30 } })
-    .mockResolvedValueOnce({ output: validOutput, usage: { inputTokens: 10, outputTokens: 20 } });
-
+  generate.mockResolvedValueOnce({ output: invalidOutput, usage: { inputTokens: 10, outputTokens: 30 } });
   await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000)))
-    .resolves.toMatchObject(validOutput);
-  expect(generate).toHaveBeenCalledTimes(2);
-  expect(generate.mock.calls[1][0].system).toContain("previous response did not satisfy profile validation");
+    .rejects.toThrow("The model response did not meet profile field or privacy requirements. No profile changes were made. Generate the draft again to retry, or choose another model.");
+  expect(generate).toHaveBeenCalledTimes(1);
 });
 
-it("returns a safe actionable error when the draft still violates profile limits after retry", async () => {
+it("does not expose invalid generated content when the model response violates profile limits", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."], piiRedactionEnabled: true }));
@@ -166,9 +157,9 @@ it("returns a safe actionable error when the draft still violates profile limits
     caught = error;
   }
   expect(caught).toBeInstanceOf(Error);
-  expect((caught as Error).message).toContain("did not meet the profile field or privacy checks after a retry");
+  expect((caught as Error).message).toContain("The model response did not meet profile field or privacy requirements");
   expect((caught as Error).message).not.toContain("x".repeat(50));
-  expect(generate).toHaveBeenCalledTimes(2);
+  expect(generate).toHaveBeenCalledTimes(1);
 });
 
 it("extracts header contact details after draft generation when redaction is disabled", async () => {
