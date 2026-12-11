@@ -142,6 +142,21 @@ function omitNullFields(value: unknown): unknown {
   return value;
 }
 
+function removeDetectedPrivateText(value: unknown): unknown {
+  if (typeof value === "string") {
+    return redactResumeText(value).text
+      .replace(/\[redacted (?:email|birth date|identification number|address|phone)\]/gi, "")
+      .replace(/[\t ]{2,}/g, " ")
+      .replace(/[\t ]+([,.;])/g, "$1")
+      .trim();
+  }
+  if (Array.isArray(value)) return value.map(removeDetectedPrivateText);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(Object.entries(value).map(([key, field]) => [key, removeDetectedPrivateText(field)]));
+  }
+  return value;
+}
+
 async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortSignal, requestId: string) {
   const safeChunks = chunks.map((content) => redactResumeText(content).text);
   if (!safeChunks.length) return null;
@@ -215,7 +230,7 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
       ...(safeNumber(providerError.statusCode) !== undefined && { statusCode: safeNumber(providerError.statusCode) }),
     }, { cause: error });
   }
-  const draft = omitNullFields(generated.output);
+  const draft = omitNullFields(removeDetectedPrivateText(generated.output));
   await recordProviderUsage(configuration.provider, configuration.model, generated.usage.inputTokens ?? null, generated.usage.outputTokens ?? null);
   if (!isPortfolioDraft(draft)) {
     const invalidField = invalidDraftField(draft);
