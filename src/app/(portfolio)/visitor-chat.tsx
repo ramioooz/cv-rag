@@ -17,6 +17,8 @@ class ChatHttpError extends Error {
   }
 }
 
+const storageKey = "portfolio-chat-v1";
+
 const transport = new DefaultChatTransport({
   api: "/api/chat",
   prepareSendMessagesRequest({ messages }) {
@@ -131,7 +133,39 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
   const questionInput = useRef<HTMLInputElement>(null);
   const conversation = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
-  const { messages, sendMessage, status, error, clearError } = useChat({ transport });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const pendingQuestion = useRef<string | null>(null);
+  const { messages, setMessages, sendMessage, status, error, clearError } = useChat({ transport, onError: (failure) => {
+    if (pendingQuestion.current) setErrors((current) => ({ ...current, [pendingQuestion.current!]: errorText(failure) }));
+  } });
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(storageKey) ?? "null");
+      if (saved && typeof saved === "object" && "messages" in saved && Array.isArray(saved.messages)) {
+        const valid = saved.messages.filter((item: unknown): item is UIMessage =>
+          !!item && typeof item === "object" && "id" in item && typeof item.id === "string"
+          && "role" in item && (item.role === "user" || item.role === "assistant")
+          && "parts" in item && Array.isArray(item.parts) && item.parts.every((part: unknown) =>
+            !!part && typeof part === "object" && "type" in part && typeof part.type === "string"));
+        setMessages(valid);
+        if ("errors" in saved && saved.errors && typeof saved.errors === "object" && !Array.isArray(saved.errors)) {
+          setErrors(Object.fromEntries(Object.entries(saved.errors).filter((entry): entry is [string, string] => typeof entry[1] === "string")));
+        }
+      }
+    } catch { /* Storage may be unavailable or contain invalid data. */ }
+    setRestored(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [setMessages]);
+
+  useEffect(() => {
+    if (!restored) return;
+    try { localStorage.setItem(storageKey, JSON.stringify({ messages, errors })); } catch { /* Chat remains usable without storage. */ }
+  }, [messages, errors, restored]);
+
   const busy = status === "submitted" || status === "streaming";
   const latest = messages.at(-1);
   const waiting = busy && (latest?.role !== "assistant" || !messageText(latest).trim());
@@ -149,11 +183,13 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
   useLayoutEffect(scrollToLatest, [messages, followUps.length, scrollToLatest]);
 
   function sendQuestion(text: string) {
-    if (!text || busy) return;
+    if (!text || busy || !restored) return;
     clearError();
     setInput("");
     followLatest.current = true;
-    void sendMessage({ text });
+    const id = crypto.randomUUID();
+    pendingQuestion.current = id;
+    void sendMessage({ id, role: "user", parts: [{ type: "text", text }] });
   }
 
   function selectQuestion(question: string) {
@@ -171,6 +207,11 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
       {chatModelLabel && <span className="rounded-full border border-stone-600 px-3 py-1 text-xs text-stone-400">Powered by <span className="font-semibold text-amber-200">{chatModelLabel}</span></span>}
       </div>
       <p className="mt-2 text-sm text-stone-300">Ask about professional experience, projects, or skills.</p>
+      {messages.length > 0 && <button type="button" disabled={busy} onClick={() => {
+        setMessages([]);
+        setErrors({});
+        clearError();
+      }} className="mt-3 text-xs text-stone-300 underline underline-offset-4 hover:text-amber-200 disabled:opacity-50">Clear conversation</button>}
       <div
         ref={conversation}
         role="log"
@@ -188,6 +229,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
               {message.role === "assistant"
                 ? <AssistantAnswer content={content} reveal={message.id === latest?.id} follow={scrollToLatest} />
                 : <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">{content}</p>}
+              {errors[message.id] && <p role="alert" className="mt-2 text-sm text-amber-200">{errors[message.id]}</p>}
               {message.id === latest?.id && (
                 <QuestionSuggestions label="Follow-up questions" questions={followUps} onSelect={selectQuestion} />
               )}
@@ -196,7 +238,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
         })}
       </div>
       {waiting && <p role="status" className="mt-3 text-sm text-stone-300">Thinking…</p>}
-      {error && <p role="alert" className="mt-3 text-sm text-amber-200">{errorText(error)}</p>}
+
       {status === "ready" && messages.length === 0 && (
         <QuestionSuggestions label="Starter questions" questions={starterQuestions(topics, displayName)} onSelect={selectQuestion} />
       )}
@@ -208,7 +250,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
         <div className="flex flex-wrap gap-2">
           <input ref={questionInput} id="visitor-question" type="text" value={input} onChange={(event) => setInput(event.target.value)}
             maxLength={500} required className="min-w-0 flex-1 basis-48 rounded-lg border border-stone-600 bg-stone-950 p-2" />
-          <button type="submit" disabled={busy || !input.trim()}
+          <button type="submit" disabled={!restored || busy || !input.trim()}
             className="inline-flex items-center gap-2 rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
             <PortfolioIcon name="send" className="size-4" />
             Send
