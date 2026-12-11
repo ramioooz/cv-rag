@@ -15,6 +15,27 @@ export const answerInstructions = responseInstructions;
 export const isSafeResumeAnswer = isSafeResumeText;
 const answerError = "Could not generate an answer. Try again.";
 const headers = { "Cache-Control": "no-store" };
+const fallbackScaffolding = new Set("what which who whom whose how when where why does do did has have had is are was were can could would will should may might the a an and or of to in on at by for from with about he she they them you your yours his her hers their theirs we us our ours me my mine it its this that experience background skill skills technology technologies service services resume résumé profile answer information owner person's personal relevant professional expertise familiar using use used demonstrate demonstrated list listed tell describe share talk mention capable capability abilities".split(" "));
+
+function evidenceSentenceForQuestion(question: string, chunks: ResponseEvidence) {
+  const normalizedQuestion = question.trim().replace(/^(?:does|do|did|can|could|has|have|is|are|was|were)\s+[\p{L}][\p{L}'’-]*\s+/iu, "")
+    .normalize("NFKC").toLowerCase().replace(/\bamazon\s+web\s+services\b/gu, "aws");
+  const focusTerms = [...new Set((normalizedQuestion.match(/[\p{L}\p{N}]+/gu) ?? [])
+    .filter((term) => term.length > 1 && !fallbackScaffolding.has(term)))];
+  if (!focusTerms.length) return;
+
+  for (const chunk of chunks) {
+    const sentences = chunk.content.replace(/\r/gu, "").split(/(?<=[.!?])\s+|\n+/u);
+    for (const sentence of sentences) {
+      const candidate = sentence.trim();
+      const normalizedCandidate = candidate.normalize("NFKC").toLowerCase().replace(/\bamazon\s+web\s+services\b/gu, "aws");
+      const candidateTerms = new Set(normalizedCandidate.match(/[\p{L}\p{N}]+/gu) ?? []);
+      if (focusTerms.every((term) => candidateTerms.has(term)) && isSafeResumeText(candidate)) {
+        return `The résumé states: ${candidate}`;
+      }
+    }
+  }
+}
 
 export async function generateResumeResponse(
   question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal,
@@ -50,7 +71,9 @@ export async function generateResumeResponse(
   if (!signal?.aborted) await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? null, usage.outputTokens ?? null);
   let value: unknown;
   try { value = JSON.parse(text); } catch { value = undefined; }
-  const response = validateResumeResponse(value, resume, [...conversation.filter(item => item.role === "user").map(item => item.content), question]);
+  const validated = validateResumeResponse(value, resume, [...conversation.filter(item => item.role === "user").map(item => item.content), question]);
+  const evidenceAnswer = validated.answer === noResumeAnswer ? evidenceSentenceForQuestion(question, resume) : undefined;
+  const response = evidenceAnswer ? { ...validated, answer: evidenceAnswer } : validated;
   if (completed && !signal?.aborted && response.answer !== noResumeAnswer) await storeCompleted?.(response);
   return response;
 }
