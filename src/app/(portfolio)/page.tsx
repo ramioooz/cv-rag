@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getActiveChatConfiguration } from "../../lib/ai/provider-settings";
+import { chatModels } from "../../lib/ai/provider-registry";
 import Image from "next/image";
 import { PortfolioIcon } from "./icons";
 import VisitorChat from "./visitor-chat";
@@ -26,6 +28,11 @@ export default async function Home() {
   const portfolio = await readPortfolio();
   const profile = portfolio?.profile ?? null;
   const cards = visibleSections(profile);
+  const chatConfiguration = portfolio?.status === "published"
+    ? await getActiveChatConfiguration().catch(() => null) : null;
+  const chatModelLabel = chatConfiguration
+    ? chatModels[chatConfiguration.provider].find(({ id }) => id === chatConfiguration.model)?.label ?? chatConfiguration.model
+    : undefined;
   return (
     <>
       <section className={`relative isolate ${profile?.portrait && portfolio?.portraitVisible === true ? "flex flex-col gap-7 sm:flex-row sm:items-center sm:gap-9" : "max-w-3xl"}`}>
@@ -67,7 +74,7 @@ export default async function Home() {
           The portfolio profile is awaiting approval. <Link href="/admin" className="text-amber-200 underline underline-offset-4">Open administration</Link>
         </p>
       ) : portfolio?.status === "published" ? (
-        <VisitorChat displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />
+        <VisitorChat chatModelLabel={chatModelLabel} displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />
       ) : null}
     </>
   );
