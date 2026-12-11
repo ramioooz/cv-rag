@@ -1,13 +1,14 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../lib/admin/session";
-import { POST } from "./route";
+import { maxDuration, POST } from "./route";
 
 const { preparedDraft, activeDraft, readActive, publish, publishPrepared, readiness } = vi.hoisted(() => ({
   preparedDraft: vi.fn(), activeDraft: vi.fn(), readActive: vi.fn(), publish: vi.fn(), publishPrepared: vi.fn(), readiness: vi.fn(),
 }));
 vi.mock("../../../../lib/portfolio/draft", () => ({
   generatePreparedPortfolioDraft: preparedDraft, generatePortfolioDraft: activeDraft,
+  PortfolioDraftGenerationError: class PortfolioDraftGenerationError extends Error {},
 }));
 vi.mock("../../../../lib/portfolio/profile", () => ({
   isPortfolioProfile: () => true, publishPortfolioProfile: publish,
@@ -32,10 +33,14 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
 
+it("allows enough route time for one profile draft request", () => {
+  expect(maxDuration).toBe(60);
+});
+
 it("creates the first profile draft only from prepared chunks in profile review", async () => {
   const response = await POST(request({ action: "draft_prepared", ingestionId: "10000000-0000-4000-8000-000000000003" }));
   expect(response.status).toBe(200);
-  expect(preparedDraft).toHaveBeenCalledWith("10000000-0000-4000-8000-000000000003", expect.any(AbortSignal));
+  expect(preparedDraft).toHaveBeenCalledWith("10000000-0000-4000-8000-000000000003", expect.any(AbortSignal), expect.any(String));
   expect(readActive).not.toHaveBeenCalled();
   expect(publish).not.toHaveBeenCalled();
 });
@@ -49,6 +54,19 @@ it("returns a specific, credential-safe draft generation error to administrators
   expect(body.error).toContain("429 RESOURCE_EXHAUSTED");
   expect(body.error).not.toContain("DUMMYSECRETKEY");
   expect(body.error).toContain("[redacted]");
+  expect(body.error).toContain("No profile changes were made");
+  expect(body.error).toContain("Generate the draft again to retry");
+});
+
+it("returns a clear manual-retry message when draft generation times out", async () => {
+  preparedDraft.mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+  const response = await POST(request({ action: "draft_prepared", ingestionId: "10000000-0000-4000-8000-000000000003" }));
+  const body = await response.json();
+
+  expect(response.status).toBe(503);
+  expect(body.error).toContain("Draft generation timed out");
+  expect(body.error).toContain("No profile changes were made");
+  expect(body.error).toContain("Generate the draft again to retry");
 });
 
 it.each(["draft_prepared", "publish_prepared"] as const)("blocks %s until provider setup is ready", async (action) => {

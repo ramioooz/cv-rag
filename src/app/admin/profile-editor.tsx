@@ -77,8 +77,15 @@ async function requestAction(body: object) {
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result) {
-    throw new Error(result?.error ?? (response.status === 401
-      ? "Your session expired. Sign in again." : "The request could not be completed. Try again."));
+    const message = result?.error ?? (response.status === 401
+      ? "Your session expired. Sign in again." : "The request could not be completed. Try again.");
+    const diagnostics = [
+      typeof result?.code === "string" ? `Code: ${result.code}` : null,
+      typeof result?.invalidField === "string" ? `Field: ${result.invalidField}` : null,
+      typeof result?.privacyCategories === "string" ? `Detected: ${result.privacyCategories}` : null,
+      typeof result?.requestId === "string" ? `Reference: ${result.requestId}` : null,
+    ].filter(Boolean);
+    throw new Error(diagnostics.length ? `${message} (${diagnostics.join(" · ")})` : message);
   }
   return result;
 }
