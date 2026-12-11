@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../lib/admin/session";
-import { POST } from "./route";
+import { maxDuration, POST } from "./route";
 
 const { preparedDraft, activeDraft, readActive, publish, publishPrepared, readiness } = vi.hoisted(() => ({
   preparedDraft: vi.fn(), activeDraft: vi.fn(), readActive: vi.fn(), publish: vi.fn(), publishPrepared: vi.fn(), readiness: vi.fn(),
@@ -31,6 +31,10 @@ beforeEach(() => {
   publishPrepared.mockReset(); readiness.mockReset().mockResolvedValue({ chat: true, embedding: true, ready: true });
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
+
+it("allows enough route time for a profile draft retry", () => {
+  expect(maxDuration).toBe(60);
+});
 
 it("creates the first profile draft only from prepared chunks in profile review", async () => {
   const response = await POST(request({ action: "draft_prepared", ingestionId: "10000000-0000-4000-8000-000000000003" }));

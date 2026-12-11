@@ -7,7 +7,7 @@ import { isPortfolioProfile, publishPortfolioProfile, publishPreparedResumeWithP
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 import { adminErrorDetail } from "../../../../lib/admin/error-detail";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 const headers = { "Cache-Control": "no-store" };
 const staleMessage = "The active resume changed. Reload the editor and review the new profile.";
 
@@ -42,7 +42,7 @@ export async function POST(request: NextRequest) {
     if (action === "draft" || action === "draft_prepared") {
       const limited = await enforceRateLimit(request, "profileDraft", undefined, true);
       if (limited) return limited;
-      const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25_000)]);
+      const signal = AbortSignal.any([request.signal, AbortSignal.timeout((maxDuration - 5) * 1000)]);
       if (action === "draft_prepared") {
         const draft = await generatePreparedPortfolioDraft(ingestionId, signal);
         if (!draft) return fail("The approved prepared résumé is no longer available.", 409);
