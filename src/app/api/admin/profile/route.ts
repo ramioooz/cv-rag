@@ -1,8 +1,9 @@
 import type { NextRequest } from "next/server";
+import { randomUUID } from "node:crypto";
 import { requireAdmin } from "../../../../lib/admin/access";
 import { getWizardReadinessDenial } from "../../../../lib/admin/wizard-request-access";
 import { BodyTooLargeError, readLimitedBody } from "../../../../lib/http/body";
-import { generatePortfolioDraft, generatePreparedPortfolioDraft } from "../../../../lib/portfolio/draft";
+import { generatePortfolioDraft, generatePreparedPortfolioDraft, PortfolioDraftGenerationError } from "../../../../lib/portfolio/draft";
 import { isPortfolioProfile, publishPortfolioProfile, publishPreparedResumeWithProfile, readActivePortfolioProfile } from "../../../../lib/portfolio/profile";
 import { enforceRateLimit } from "../../../../lib/security/rate-limit";
 import { adminErrorDetail } from "../../../../lib/admin/error-detail";
@@ -11,8 +12,8 @@ export const maxDuration = 60;
 const headers = { "Cache-Control": "no-store" };
 const staleMessage = "The active resume changed. Reload the editor and review the new profile.";
 
-function fail(error: string, status: number) {
-  return Response.json({ error }, { status, headers });
+function fail(error: string, status: number, details: Record<string, string> = {}) {
+  return Response.json({ error, ...details }, { status, headers });
 }
 
 export async function POST(request: NextRequest) {
@@ -38,19 +39,21 @@ export async function POST(request: NextRequest) {
     if (notReady) return notReady;
   }
 
+  let draftRequestId: string | undefined;
   try {
     if (action === "draft" || action === "draft_prepared") {
       const limited = await enforceRateLimit(request, "profileDraft", undefined, true);
       if (limited) return limited;
+      draftRequestId = randomUUID();
       const signal = AbortSignal.any([request.signal, AbortSignal.timeout((maxDuration - 5) * 1000)]);
       if (action === "draft_prepared") {
-        const draft = await generatePreparedPortfolioDraft(ingestionId, signal);
+        const draft = await generatePreparedPortfolioDraft(ingestionId, signal, draftRequestId);
         if (!draft) return fail("The approved prepared résumé is no longer available.", 409);
         return Response.json({ draft }, { headers });
       }
       const active = await readActivePortfolioProfile();
       if (active.activeResumeId !== ingestionId) return fail(staleMessage, 409);
-      const draft = await generatePortfolioDraft(ingestionId, signal);
+      const draft = await generatePortfolioDraft(ingestionId, signal, draftRequestId);
       if (!draft || (await readActivePortfolioProfile()).activeResumeId !== ingestionId) return fail(staleMessage, 409);
       return Response.json({ draft }, { headers });
     }
@@ -81,11 +84,22 @@ export async function POST(request: NextRequest) {
       : "Could not publish the profile. Check the résumé state and database configuration, then try again.";
     const detail = adminErrorDetail(error, fallback);
     if (action === "draft" || action === "draft_prepared") {
-      if (error instanceof Error && (error.name === "TimeoutError" || /aborted due to timeout/i.test(detail))) {
-        return fail("Draft generation timed out. No profile changes were made. Generate the draft again to retry, or choose another model.", 503);
-      }
-      if (detail.includes("No profile changes were made")) return fail(detail, 503);
-      return fail(`${detail}. No profile changes were made. Generate the draft again to retry, or choose another model.`, 503);
+      const timedOut = error instanceof Error && (error.name === "TimeoutError" || /aborted due to timeout/i.test(detail));
+      const diagnostics = error instanceof PortfolioDraftGenerationError
+        ? error.diagnostics
+        : {
+          requestId: draftRequestId ?? randomUUID(),
+          code: timedOut ? "DRAFT_TIMEOUT" : "DRAFT_REQUEST_FAILED",
+          ...(error instanceof Error && { errorName: error.name }),
+        };
+      console.error(JSON.stringify({ event: "portfolio_draft_generation_failed", ...diagnostics }));
+      const message = timedOut
+        ? "Draft generation timed out."
+        : detail;
+      const actionable = message.includes("No profile changes were made")
+        ? message
+        : `${message} No profile changes were made. Generate the draft again to retry, or choose another model.`;
+      return fail(actionable, 503, { code: diagnostics.code, requestId: diagnostics.requestId });
     }
     return fail(detail, 503);
   }
