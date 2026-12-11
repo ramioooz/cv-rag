@@ -157,14 +157,28 @@ async function main() {
 
   console.log(`Local settings are ready in ${path.relative(root, envPath)}.`);
   if (generatedAdminPassword) {
-    console.log(`Local admin password (save it now): ${values.ADMIN_SECRET}`);
+    console.log("A new local admin password was generated.");
   } else {
     console.log("Your existing local admin password was preserved; missing or placeholder secrets were generated.");
   }
 
   console.log("Applying database migrations...");
   await run("npx", ["--yes", "supabase@3", "migration", "up"], "Applying local database migrations");
-  console.log("Local setup is ready.");
+  console.log([
+    "",
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "  LOCAL ADMIN SIGN-IN",
+    "  Open this page: http://localhost:3000/admin/sign-in",
+    "",
+    "  ↓↓↓ COPY THIS PASSWORD ↓↓↓",
+    `  ${values.ADMIN_SECRET}`,
+    "  ↑↑↑ PASTE IT INTO THE ADMIN SIGN-IN FORM ↑↑↑",
+    "",
+    "  Also saved in .env.local as ADMIN_SECRET.",
+    "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━",
+    "",
+    "Local setup is ready.",
+  ].join("\n"));
 }
 
 main().catch((error) => {
