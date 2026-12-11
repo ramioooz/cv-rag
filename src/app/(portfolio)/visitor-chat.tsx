@@ -122,9 +122,10 @@ function QuestionSuggestions({ label, questions, onSelect }: {
   );
 }
 
-export default function VisitorChat({ topics = [], displayName }: {
+export default function VisitorChat({ topics = [], displayName, chatModelLabel }: {
   topics?: readonly SuggestionTopic[];
   displayName?: string;
+  chatModelLabel?: string;
 }) {
   const [input, setInput] = useState("");
   const questionInput = useRef<HTMLInputElement>(null);
@@ -162,10 +163,13 @@ export default function VisitorChat({ topics = [], displayName }: {
 
   return (
     <section aria-labelledby="visitor-chat-title" className="mt-12 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="visitor-chat-title" className="flex items-center gap-3 text-xl font-semibold text-amber-200">
         <PortfolioIcon name="chat" className="size-6 shrink-0" />
         Ask about my experience
       </h2>
+      {chatModelLabel && <span className="rounded-full border border-stone-600 px-3 py-1 text-xs text-stone-400">Powered by <span className="font-semibold text-amber-200">{chatModelLabel}</span></span>}
+      </div>
       <p className="mt-2 text-sm text-stone-300">Ask about professional experience, projects, or skills.</p>
       <div
         ref={conversation}
