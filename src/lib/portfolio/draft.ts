@@ -80,6 +80,8 @@ export type DraftGenerationDiagnostics = {
   outputTokens?: number;
   errorName?: string;
   statusCode?: number;
+  invalidField?: string;
+  privacyCategories?: string[];
 };
 
 export class PortfolioDraftGenerationError extends Error {
@@ -91,6 +93,32 @@ export class PortfolioDraftGenerationError extends Error {
 
 function safeNumber(value: unknown) {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
+function invalidDraftField(value: unknown): string {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return "profile";
+  const fields = value as Record<string, unknown>;
+  const baseline = { experience: [], projects: [], skills: [] };
+  for (const [field, content] of Object.entries(fields)) {
+    if (isPortfolioDraft({ ...baseline, [field]: content })) continue;
+    if (Array.isArray(content)) {
+      const index = content.findIndex((item) => !isPortfolioDraft({ ...baseline, [field]: [item] }));
+      if (index >= 0) return `${field}[${index}]`;
+    }
+    return field;
+  }
+  return "profile";
+}
+
+function privacyCategories(value: unknown): string[] {
+  const categories = new Set<string>();
+  const visit = (field: unknown) => {
+    if (typeof field === "string") redactResumeText(field).categories.forEach((category) => categories.add(category));
+    else if (Array.isArray(field)) field.forEach(visit);
+    else if (field && typeof field === "object") Object.values(field).forEach(visit);
+  };
+  visit(value);
+  return [...categories];
 }
 
 function omitNullFields(value: unknown): unknown {
@@ -181,7 +209,10 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
   if (!isPortfolioDraft(draft)) {
     throw new PortfolioDraftGenerationError(
       "The model response did not meet profile field or privacy requirements.",
-      { requestId, code: "DRAFT_PROFILE_INVALID", provider: configuration.provider, model: configuration.model },
+      {
+        requestId, code: "DRAFT_PROFILE_INVALID", provider: configuration.provider, model: configuration.model,
+        invalidField: invalidDraftField(draft), privacyCategories: privacyCategories(draft),
+      },
     );
   }
   return draft;

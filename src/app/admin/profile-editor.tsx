@@ -81,6 +81,7 @@ async function requestAction(body: object) {
       ? "Your session expired. Sign in again." : "The request could not be completed. Try again.");
     const diagnostics = [
       typeof result?.code === "string" ? `Code: ${result.code}` : null,
+      typeof result?.invalidField === "string" ? `Field: ${result.invalidField}` : null,
       typeof result?.requestId === "string" ? `Reference: ${result.requestId}` : null,
     ].filter(Boolean);
     throw new Error(diagnostics.length ? `${message} (${diagnostics.join(" · ")})` : message);
