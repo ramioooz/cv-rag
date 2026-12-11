@@ -111,10 +111,10 @@ and share improvements.
    ```
 
    Before Next.js starts, this command checks Docker, starts local Supabase,
-   creates `.env.local` with the local Supabase connection and any missing
-   admin secrets, and applies database migrations. It preserves an existing
-   admin password and other settings. The generated local admin password is
-   printed once in the terminal; save it for signing in at `/admin`.
+   creates `.env.local` with the local Supabase connection and any missing or
+   placeholder admin secrets, and applies database migrations. It preserves a
+   valid existing admin password and other settings. A generated local admin
+   password is printed in the terminal; save it for signing in at `/admin`.
    Then open [localhost:3000](http://localhost:3000).
 
    To prepare or repair local settings without starting Next.js, run:
