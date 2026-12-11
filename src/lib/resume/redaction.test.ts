@@ -37,3 +37,17 @@ it("handles common PDF spacing artifacts and is safe to run twice", () => {
   expect(first.text).toBe("[redacted email]\n[redacted identification number]\nJan 2022 – Mar 2024");
   expect(redactResumeText(first.text)).toEqual({ text: first.text, categories: [] });
 });
+
+
+it("preserves professional prose containing mobile and later numbers", () => {
+  const input = "Experienced across backend, frontend, and mobile platforms. Built cloud services with 3 deployment regions and 10 years of experience.";
+  expect(redactResumeText(input)).toEqual({ text: input, categories: [] });
+});
+
+it("redacts labeled phone numbers while preserving following professional prose", () => {
+  for (const label of ["Mobile:", "Phone number:", "Tel", "Telephone:", "WhatsApp:"]) {
+    const result = redactResumeText(`${label} +971 50 123 4567 | Mobile developer with 10 years of experience.`);
+    expect(result.text).toBe("[redacted phone] | Mobile developer with 10 years of experience.");
+    expect(result.categories).toEqual(["phone"]);
+  }
+});

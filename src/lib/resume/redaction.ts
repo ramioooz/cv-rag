@@ -5,7 +5,7 @@ const rules = [
   ["identification number", /\b\d{3}-\d{2}-\d{4}\b|\b784-\d{4}-\d{7}-\d\b/g],
   ["address", /\b(?:(?:home|street|postal|mailing|residential)\s+)?address[ \t]*:[ \t]*\n?[ \t]*[^\n|•]+/gi],
   ["address", /\b\d{1,6}[a-z]?[ \t]+(?:[\p{L}\d.'-]+[ \t]+){1,6}(?:street|st\.?|road|rd\.?|avenue|ave\.?|lane|ln\.?|drive|dr\.?|boulevard|blvd\.?|court|ct\.?|way)\b[^\n|•]*/giu],
-  ["phone", /\b(?:phone|mobile|telephone|tel|whatsapp)\b[ \t]*[:–-]?\s*(?=[^\n|•]*\d)[^\n|•]+/gi],
+  ["phone", /\b(?:phone|mobile|telephone|tel|whatsapp)\b[ \t]*(?:(?:number|no\.?)\s*)?[:–-]?\s*(?:\+?\d|\(\d)[\d ().\t-]{5,24}\d(?:[ \t]*(?:ext\.?|extension|x)[ \t]*\d{1,6})?/gi],
 ] as const;
 
 const phoneCandidate = /(?<![\p{L}\d])(?:\+?\d|\(\d)[\d ().\t-]{6,24}\d(?![\p{L}\d])/gu;
