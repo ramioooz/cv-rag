@@ -18,7 +18,7 @@ it("returns the standard fallback as an SDK stream without contacting Gemini", a
   vi.stubGlobal("fetch", send);
   const result = streamResumeAnswer("What did you build?", history, []);
   expect(result.headers.get("x-vercel-ai-ui-message-stream")).toBe("v1");
-  expect(await result.text()).toContain("I don't have that information");
+  expect(await result.text()).toContain("I couldn’t find enough information");
   expect(send).not.toHaveBeenCalled();
 });
 
@@ -82,7 +82,7 @@ it("keeps the fallback when retrieved evidence does not cover the question", asy
     content: "PROFILE\n\nSenior Software Engineer with a strong background in AWS cloud services, including Amazon EC2 and S3.",
   }]).text();
 
-  expect(body).toContain("I don't have that information.");
+  expect(body).toContain("I couldn’t find enough information");
 });
 
 it("hides upstream error details in the response stream", async () => {
@@ -109,7 +109,7 @@ it("withholds private details split across upstream text events", async () => {
     { headers: { "Content-Type": "text/event-stream" } },
   )));
   const body = await streamResumeAnswer("Question", [], [{ content: "Built APIs." }]).text();
-  expect(body).toContain("I don't have that information.");
+  expect(body).toContain("I couldn’t verify the answer");
   expect(body).not.toMatch(/alex@|example\.test/);
 });
 
@@ -122,6 +122,23 @@ it("withholds copied system instructions before releasing answer text", async ()
     return new Response(`data: ${JSON.stringify(event)}\n\n`, { headers: { "Content-Type": "text/event-stream" } });
   }));
   const body = await streamResumeAnswer("What did you build?", [], [{ content: "Built APIs." }]).text();
-  expect(body).toContain("I don't have that information.");
+  expect(body).toContain("I couldn’t verify the answer");
   expect(body).not.toContain("You answer questions about the portfolio");
+});
+
+it("reports unreadable output without logging question or résumé text", async () => {
+  vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
+  const log = vi.spyOn(console, "info").mockImplementation(() => {});
+  const event = { candidates: [{ content: { role: "model", parts: [{ text: "not-json" }] }, finishReason: "STOP" }] };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(`data: ${JSON.stringify(event)}\n\n`, {
+    headers: { "Content-Type": "text/event-stream" },
+  })));
+  try {
+    const body = await streamResumeAnswer("private question", [], [{ content: "private résumé" }], undefined, undefined, "reference").text();
+    expect(body).toContain("I couldn’t complete the answer");
+    const records = JSON.stringify(log.mock.calls);
+    expect(records).toContain("unreadable");
+    expect(records).not.toContain("private question");
+    expect(records).not.toContain("private résumé");
+  } finally { log.mockRestore(); }
 });

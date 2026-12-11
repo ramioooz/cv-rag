@@ -63,6 +63,7 @@ function evidenceSentenceForQuestion(question: string, chunks: ResponseEvidence)
 export async function generateResumeResponse(
   question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal,
   storeCompleted?: (response: ResumeResponse) => Promise<void>,
+  requestId?: string,
 ): Promise<ResumeResponse> {
   let bytes = 0;
   const resume = chunks.map(({ id, content }, index) => ({ id: id ?? `excerpt-${index}`, content: redactResumeText(content).text }))
@@ -71,11 +72,15 @@ export async function generateResumeResponse(
       bytes += new TextEncoder().encode(content).length;
       return bytes <= 16_000;
     });
-  if (!resume.length) return { answer: noResumeAnswer, suggestions: [] };
+  if (!resume.length) {
+    console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome: "no_chunks" }));
+    return { answer: "I couldn’t find enough information in the résumé to answer that.", suggestions: [] };
+  }
   const conversation = boundedHistory(history);
   const prompt = JSON.stringify({ question: redactResumeText(question).text, conversation, resume });
   if (new TextEncoder().encode(prompt + answerInstructions).length > 28_000) throw new Error(answerError);
   const configuration = await resolveActiveChatModel();
+  const startedAt = Date.now();
   const generation = streamText({
     model: getChatModel(configuration.provider, configuration.model, configuration.apiKey), system: answerInstructions, prompt, output: Output.json(),
     maxOutputTokens: 400, maxRetries: 0, abortSignal: signal,
@@ -84,35 +89,53 @@ export async function generateResumeResponse(
     } : {}),
     onError: () => {},
   });
-  let text = "", completed = false;
+  let text = "", completed = false, finishReason: string | undefined;
   for await (const part of generation.fullStream) {
     if (part.type === "error" || part.type === "abort") throw new Error(answerError);
-    if (part.type === "finish") completed = part.finishReason === "stop";
+    if (part.type === "finish") { finishReason = part.finishReason; completed = part.finishReason === "stop"; }
     if (part.type === "text-delta") { text += part.text; if (text.length > 16_384) throw new Error(answerError); }
   }
   const usage = await generation.totalUsage;
   if (!signal?.aborted) await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? null, usage.outputTokens ?? null);
+  console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "generation", outcome: completed ? "completed" : "incomplete", provider: configuration.provider, model: configuration.model, durationMs: Date.now() - startedAt, finishReason, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens }));
   let value: unknown;
   try { value = JSON.parse(text); } catch { value = undefined; }
+  if (!completed || value === undefined) {
+    console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome: completed ? "unreadable" : "incomplete" }));
+    return { answer: "I couldn’t complete the answer. Please try again.", suggestions: [] };
+  }
+  if (!value || typeof value !== "object" || !("answer" in value) || typeof value.answer !== "string" || !isSafeResumeText(value.answer)) {
+    console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome: "validation_failed" }));
+    return { answer: "I couldn’t verify the answer. Please try again.", suggestions: [] };
+  }
   const validated = validateResumeResponse(value, resume, [...conversation.filter(item => item.role === "user").map(item => item.content), question]);
   const evidenceAnswer = validated.answer === noResumeAnswer ? evidenceSentenceForQuestion(question, resume) : undefined;
   const response = evidenceAnswer ? { ...validated, answer: evidenceAnswer } : validated;
-  if (completed && !signal?.aborted && response.answer !== noResumeAnswer) await storeCompleted?.(response);
-  return response;
+  const outcome = response.answer === noResumeAnswer ? "model_insufficient_evidence" : "answered";
+  console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome }));
+  if (completed && !signal?.aborted && outcome === "answered") await storeCompleted?.(response);
+  return outcome === "model_insufficient_evidence" ? { answer: "I couldn’t find enough information in the résumé to answer that.", suggestions: [] } : response;
 }
 
 export async function generateResumeAnswer(question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal) {
   return (await generateResumeResponse(question, history, chunks, signal)).answer;
 }
 
-export function streamResumeAnswer(question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal, cache?: SemanticAnswerCache) {
+export function streamResumeAnswer(question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal, cache?: SemanticAnswerCache, requestId?: string) {
   return createUIMessageStreamResponse({ headers, stream: createUIMessageStream({
     onError: () => answerError,
     async execute({ writer }) {
       writer.write({ type: "start" });
       const cached = await cache?.lookup();
       if (cached) await recordUsageEvent({ eventType: "chat_request", outcome: "cache_hit" });
-      const response = cached ?? await generateResumeResponse(question, history, chunks, signal, cache?.store);
+      let response: ResumeResponse;
+      try {
+        response = cached ?? await generateResumeResponse(question, history, chunks, signal, cache?.store, requestId);
+      } catch {
+        console.error(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "generation", outcome: "failed" }));
+        throw new Error(answerError);
+      }
+      if (cached) console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome: "cache_hit" }));
       writer.write({ type: "text-start", id: "answer" });
       writer.write({ type: "text-delta", id: "answer", delta: response.answer });
       writer.write({ type: "text-end", id: "answer" });
