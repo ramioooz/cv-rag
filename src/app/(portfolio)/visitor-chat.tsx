@@ -2,7 +2,7 @@
 
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { defaultRehypePlugins, Streamdown } from "streamdown";
 import { starterQuestions, type SuggestionTopic } from "./chat-suggestions";
 import { PortfolioIcon } from "./icons";
@@ -50,45 +50,7 @@ function errorText(error: Error) {
 const answerElements = ["p", "ul", "ol", "li", "strong", "em", "br"];
 const answerComponents = { ul: "ul", ol: "ol", li: "li", strong: "strong", em: "em" } as const;
 const answerRehypePlugins = [defaultRehypePlugins.sanitize];
-const reducedMotionQuery = "(prefers-reduced-motion: reduce)";
-
-function subscribeToReducedMotion(onChange: () => void) {
-  const mediaQuery = window.matchMedia(reducedMotionQuery);
-  mediaQuery.addEventListener("change", onChange);
-  return () => mediaQuery.removeEventListener("change", onChange);
-}
-
-function AssistantAnswer({ content, reveal, follow }: {
-  content: string;
-  reveal: boolean;
-  follow: () => void;
-}) {
-  const [visibleLength, setVisibleLength] = useState(0);
-  const revealedLength = useRef(0);
-  const reducedMotion = useSyncExternalStore(
-    subscribeToReducedMotion,
-    () => window.matchMedia(reducedMotionQuery).matches,
-    () => false,
-  );
-
-  useEffect(() => {
-    if (!reveal || reducedMotion) return;
-    const wordEnds = Array.from(content.matchAll(/\S+\s*/gu), (match) => match.index + match[0].length);
-    let nextWord = wordEnds.findIndex((end) => end > revealedLength.current);
-    if (nextWord === -1) return;
-
-    const wordsPerTick = Math.ceil(wordEnds.length / 24);
-    const timer = window.setInterval(() => {
-      nextWord = Math.min(nextWord + wordsPerTick, wordEnds.length);
-      revealedLength.current = wordEnds[nextWord - 1];
-      setVisibleLength(revealedLength.current);
-      if (nextWord === wordEnds.length) window.clearInterval(timer);
-    }, 35);
-    return () => window.clearInterval(timer);
-  }, [content, reducedMotion, reveal]);
-
-  useLayoutEffect(follow, [follow, reducedMotion, reveal, visibleLength]);
-
+function AssistantAnswer({ content }: { content: string }) {
   return (
     <Streamdown
       className="chat-answer mt-1 wrap-anywhere text-stone-100"
@@ -98,7 +60,7 @@ function AssistantAnswer({ content, reveal, follow }: {
       skipHtml
       unwrapDisallowed
     >
-      {reveal && !reducedMotion ? content.slice(0, visibleLength) : content}
+      {content}
     </Streamdown>
   );
 }
@@ -227,7 +189,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
             <article key={message.id} className="rounded-lg border border-stone-700 p-3">
               <h3 className="text-sm font-semibold text-amber-200">{message.role === "user" ? "You" : "Portfolio assistant"}</h3>
               {message.role === "assistant"
-                ? <AssistantAnswer content={content} reveal={message.id === latest?.id} follow={scrollToLatest} />
+                ? <AssistantAnswer content={content} />
                 : <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">{content}</p>}
               {errors[message.id] && <p role="alert" className="mt-2 text-sm text-amber-200">{errors[message.id]}</p>}
               {message.id === latest?.id && (
