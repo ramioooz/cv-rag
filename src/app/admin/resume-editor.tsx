@@ -37,6 +37,22 @@ async function checkedJson(response: Response) {
   return data;
 }
 
+function uploadPdf(file: File, onProgress: (percent: number | null, processing: boolean) => void): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    const query = new URLSearchParams({ filename: file.name });
+    request.open("POST", `/api/admin/resume/upload?${query}`);
+    request.setRequestHeader("Content-Type", file.type || "application/pdf");
+    request.upload.onprogress = (event) => onProgress(event.lengthComputable && event.total > 0
+      ? Math.min(100, Math.floor(event.loaded * 100 / event.total)) : null, false);
+    request.upload.onload = () => onProgress(100, true);
+    request.onload = () => resolve(new Response(request.responseText, { status: request.status }));
+    request.onerror = () => reject(new Error("Could not upload the PDF. Check your connection and try again."));
+    request.onabort = () => reject(new Error("The upload was cancelled. Try again."));
+    request.send(file);
+  });
+}
+
 function WizardProgress({ current }: { current: WizardStep }) {
   const currentIndex = wizardSteps.findIndex(({ id }) => id === current);
   return (
@@ -82,6 +98,7 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
   const [stagedResume, setStagedResume] = useState<StagedResume | null>(null);
   const [selectedResumeFile, setSelectedResumeFile] = useState<File | null>(null);
   const [pending, setPending] = useState<"upload" | "review" | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<{ percent: number | null; processing: boolean } | null>(null);
   const [reviewStage, setReviewStage] = useState<PreparedReviewStage>("editing");
   const [wizardStep, setWizardStep] = useState<WizardStep>(active.activeResumeId ? "profile" : "upload");
   const [testerVisited, setTesterVisited] = useState(false);
@@ -130,16 +147,12 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
     const file = new FormData(form).get("resume");
     if (!(file instanceof File) || !file.size) return;
     setPending("upload");
+    setUploadProgress({ percent: null, processing: false });
     setPublishedMessage(false);
     setPrepareError("");
     setReviewError("");
     try {
-      const query = new URLSearchParams({ filename: file.name });
-      const response = await fetch(`/api/admin/resume/upload?${query}`, {
-        method: "POST",
-        headers: { "Content-Type": file.type || "application/pdf" },
-        body: file,
-      });
+      const response = await uploadPdf(file, (percent, processing) => setUploadProgress({ percent, processing }));
       const staged = await checkedJson(response);
       setStagedResume({ ingestionId: staged.ingestionId, filename: staged.filename });
       setSelectedResumeFile(null);
@@ -149,6 +162,7 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
     } catch (cause) {
       setPrepareError(cause instanceof Error ? cause.message : "Could not upload the PDF.");
     } finally {
+      setUploadProgress(null);
       setPending(null);
     }
   }
@@ -262,8 +276,17 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
                 disabled={pending !== null}
                 onChange={(event) => setSelectedResumeFile(event.currentTarget.files?.[0] ?? null)}
                 className="min-w-0 flex-1 text-sm text-stone-300 file:mr-3 file:rounded-lg file:border file:border-stone-600 file:bg-stone-950 file:px-4 file:py-2 file:text-base file:font-semibold file:text-stone-100 hover:file:border-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50" />
-              <button className={buttonStyle} disabled={pending !== null || !selectedResumeFile}>Upload CV</button>
+              <button className={buttonStyle} disabled={pending !== null || !selectedResumeFile}>{uploadProgress ? "Uploading…" : "Upload CV"}</button>
             </div>
+            {uploadProgress && <div className="space-y-2" role="status" aria-live="polite">
+              <div className="flex justify-between gap-3 text-sm text-stone-200">
+                <span>{uploadProgress.processing ? "Processing CV…" : "Uploading CV…"}</span>
+                {uploadProgress.percent !== null && <span>{uploadProgress.percent}%</span>}
+              </div>
+              <progress aria-label="CV upload progress" max={100} {...(uploadProgress.percent !== null ? { value: uploadProgress.percent } : {})}
+                className="h-2 w-full overflow-hidden rounded-full accent-amber-200" />
+              <p className="text-sm text-stone-400">{uploadProgress.processing ? "Please wait while your CV is processed." : "Please wait while your file uploads."}</p>
+            </div>}
           </form>
           <section className="space-y-3 rounded-lg border border-stone-700 bg-stone-900 p-4">
             <h3 className="flex items-center gap-2 font-semibold text-amber-200">
