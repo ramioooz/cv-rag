@@ -49,7 +49,7 @@ it("streams Gemini output while keeping resume and conversation data out of syst
   expect(payload.generationConfig.maxOutputTokens).toBe(400);
 });
 
-it("uses matching résumé evidence when the model returns the no-information fallback", async () => {
+it("answers affirmatively from matching experience evidence without truncating wrapped lines", async () => {
   vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
   const event = {
     candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify({ answer: "I don't have that information.", suggestions: [] }) }] }, finishReason: "STOP" }],
@@ -60,10 +60,11 @@ it("uses matching résumé evidence when the model returns the no-information fa
   })));
 
   const body = await streamResumeAnswer("Does Rami have experience in AWS cloud?", [], [{
-    content: "PROFILE\n\nSenior Software Engineer with a strong background in AWS cloud services, including Amazon EC2 and S3.",
+    content: "PROFILE\n\nSenior Software Engineer with a strong background in AWS cloud services (EC2, EKS, Lambda, API Gateway, RDS, S3, IAM,\nCloudWatch, SQS, SNS), including Amazon Bedrock and SageMaker.",
   }]).text();
 
-  expect(body).toContain("strong background in AWS cloud services");
+  expect(body).toContain("Yes. Rami has experience with AWS cloud services");
+  expect(body).toContain("CloudWatch, SQS, SNS).");
   expect(body).not.toContain("I don't have that information.");
 });
 

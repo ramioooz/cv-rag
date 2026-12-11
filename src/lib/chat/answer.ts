@@ -15,9 +15,14 @@ export const answerInstructions = responseInstructions;
 export const isSafeResumeAnswer = isSafeResumeText;
 const answerError = "Could not generate an answer. Try again.";
 const headers = { "Cache-Control": "no-store" };
+const genericSubjects = new Set("he she they you i we it this that the a an candidate owner person portfolio user".split(" "));
 const fallbackScaffolding = new Set("what which who whom whose how when where why does do did has have had is are was were can could would will should may might the a an and or of to in on at by for from with about he she they them you your yours his her hers their theirs we us our ours me my mine it its this that experience background skill skills technology technologies service services resume résumé profile answer information owner person's personal relevant professional expertise familiar using use used demonstrate demonstrated list listed tell describe share talk mention capable capability abilities".split(" "));
 
 function evidenceSentenceForQuestion(question: string, chunks: ResponseEvidence) {
+  const subject = question.trim().match(/^(?:does|do|did|can|could|has|have|is|are|was|were)\s+([\p{L}][\p{L}'’-]*)\s+/iu)?.[1];
+  const subjectName = subject && !genericSubjects.has(subject.toLowerCase())
+    ? `${subject[0].toLocaleUpperCase()}${subject.slice(1)}`
+    : undefined;
   const normalizedQuestion = question.trim().replace(/^(?:does|do|did|can|could|has|have|is|are|was|were)\s+[\p{L}][\p{L}'’-]*\s+/iu, "")
     .normalize("NFKC").toLowerCase().replace(/\bamazon\s+web\s+services\b/gu, "aws");
   const focusTerms = [...new Set((normalizedQuestion.match(/[\p{L}\p{N}]+/gu) ?? [])
@@ -25,12 +30,28 @@ function evidenceSentenceForQuestion(question: string, chunks: ResponseEvidence)
   if (!focusTerms.length) return;
 
   for (const chunk of chunks) {
-    const sentences = chunk.content.replace(/\r/gu, "").split(/(?<=[.!?])\s+|\n+/u);
+    const sentences = chunk.content.replace(/\s+/gu, " ").trim().split(/(?<=[.!?])\s+/u);
     for (const sentence of sentences) {
       const candidate = sentence.trim();
       const normalizedCandidate = candidate.normalize("NFKC").toLowerCase().replace(/\bamazon\s+web\s+services\b/gu, "aws");
       const candidateTerms = new Set(normalizedCandidate.match(/[\p{L}\p{N}]+/gu) ?? []);
       if (focusTerms.every((term) => candidateTerms.has(term)) && isSafeResumeText(candidate)) {
+        const experienceClaim = [
+          /\b(?:a\s+)?(?:strong\s+)?background in\s+([^,.;(]+)/iu,
+          /\bexperience (?:with|in)\s+([^,.;(]+)/iu,
+          /\bexperienced (?:with|in)\s+([^,.;(]+)/iu,
+          /\bworked with\s+([^,.;(]+)/iu,
+        ].map((pattern) => candidate.match(pattern)).find((match) => {
+          if (!match) return false;
+          const claimTerms = new Set(match[1].normalize("NFKC").toLowerCase().replace(/\bamazon\s+web\s+services\b/gu, "aws").match(/[\p{L}\p{N}]+/gu) ?? []);
+          return focusTerms.every((term) => claimTerms.has(term));
+        });
+        if (experienceClaim) {
+          const claimEnd = (experienceClaim.index ?? 0) + experienceClaim[0].length;
+          const examples = candidate.slice(claimEnd).match(/^\s*(\([^)]{1,200}\))/u)?.[1] ?? "";
+          const answerPrefix = subjectName ? `Yes. ${subjectName} has experience with` : "Yes. The résumé describes experience with";
+          return `${answerPrefix} ${experienceClaim[1].trim()}${examples ? ` ${examples}` : ""}.`;
+        }
         return `The résumé states: ${candidate}`;
       }
     }
