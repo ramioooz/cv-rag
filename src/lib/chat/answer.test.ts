@@ -49,6 +49,40 @@ it("streams Gemini output while keeping resume and conversation data out of syst
   expect(payload.generationConfig.maxOutputTokens).toBe(400);
 });
 
+it("uses matching résumé evidence when the model returns the no-information fallback", async () => {
+  vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
+  const event = {
+    candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify({ answer: "I don't have that information.", suggestions: [] }) }] }, finishReason: "STOP" }],
+    usageMetadata: { promptTokenCount: 42, candidatesTokenCount: 3, totalTokenCount: 45 },
+  };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(`data: ${JSON.stringify(event)}\n\n`, {
+    headers: { "Content-Type": "text/event-stream" },
+  })));
+
+  const body = await streamResumeAnswer("Does Rami have experience in AWS cloud?", [], [{
+    content: "PROFILE\n\nSenior Software Engineer with a strong background in AWS cloud services, including Amazon EC2 and S3.",
+  }]).text();
+
+  expect(body).toContain("strong background in AWS cloud services");
+  expect(body).not.toContain("I don't have that information.");
+});
+
+it("keeps the fallback when retrieved evidence does not cover the question", async () => {
+  vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
+  const event = {
+    candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify({ answer: "I don't have that information.", suggestions: [] }) }] }, finishReason: "STOP" }],
+  };
+  vi.stubGlobal("fetch", vi.fn(async () => new Response(`data: ${JSON.stringify(event)}\n\n`, {
+    headers: { "Content-Type": "text/event-stream" },
+  })));
+
+  const body = await streamResumeAnswer("Does Rami have a medical degree?", [], [{
+    content: "PROFILE\n\nSenior Software Engineer with a strong background in AWS cloud services, including Amazon EC2 and S3.",
+  }]).text();
+
+  expect(body).toContain("I don't have that information.");
+});
+
 it("hides upstream error details in the response stream", async () => {
   vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
   vi.stubGlobal("fetch", vi.fn(async () => Response.json({
