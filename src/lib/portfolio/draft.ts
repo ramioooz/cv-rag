@@ -140,7 +140,7 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
   });
   let generated: Awaited<ReturnType<typeof generate>>;
   try {
-    generated = await generate(4096);
+    generated = await generate(8192);
   } catch (error) {
     if (NoObjectGeneratedError.isInstance(error)) {
       const details = error as Error & {
