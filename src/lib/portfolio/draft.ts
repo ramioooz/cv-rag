@@ -114,35 +114,19 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
       providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions },
     } : {}),
   });
-  const generateWithRetry = async (additionalInstructions?: string) => {
-    try {
-      return await generate(4096, additionalInstructions);
-    } catch (error) {
-      if (!NoObjectGeneratedError.isInstance(error)) throw error;
-      try {
-        return await generate(error.finishReason === "length" ? 8192 : 4096, additionalInstructions);
-      } catch (retryError) {
-        if (NoObjectGeneratedError.isInstance(retryError)) {
-          throw new Error("The draft response could not be read as a profile after a retry. Try again. If this continues, select another draft model.");
-        }
-        throw retryError;
-      }
+  let generated: Awaited<ReturnType<typeof generate>>;
+  try {
+    generated = await generate(4096);
+  } catch (error) {
+    if (NoObjectGeneratedError.isInstance(error)) {
+      throw new Error("The model response could not be used as a profile. No profile changes were made. Generate the draft again to retry, or choose another model.");
     }
-  };
-  let generated = await generateWithRetry();
-  let draft = omitNullFields(generated.output);
+    throw error;
+  }
+  const draft = omitNullFields(generated.output);
   await recordProviderUsage(configuration.provider, configuration.model, generated.usage.inputTokens ?? null, generated.usage.outputTokens ?? null);
   if (!isPortfolioDraft(draft)) {
-    generated = await generateWithRetry([
-      "The previous response did not satisfy profile validation.",
-      "Recheck every field against schema length and collection limits. Exclude personal contact information and redaction markers, and include only HTTPS project URLs.",
-      "Preserve relevant profile details while meeting these requirements.",
-    ].join(" "));
-    draft = omitNullFields(generated.output);
-    await recordProviderUsage(configuration.provider, configuration.model, generated.usage.inputTokens ?? null, generated.usage.outputTokens ?? null);
-    if (!isPortfolioDraft(draft)) {
-      throw new Error("The draft did not meet the profile field or privacy checks after a retry. Review unusually long or private résumé content, then try again.");
-    }
+    throw new Error("The model response did not meet profile field or privacy requirements. No profile changes were made. Generate the draft again to retry, or choose another model.");
   }
   return draft;
 }

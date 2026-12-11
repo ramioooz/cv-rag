@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllEnvs(); vi.resetAllMocks(); });
 
-it("allows enough route time for a profile draft retry", () => {
+it("allows enough route time for one profile draft request", () => {
   expect(maxDuration).toBe(60);
 });
 
@@ -53,6 +53,19 @@ it("returns a specific, credential-safe draft generation error to administrators
   expect(body.error).toContain("429 RESOURCE_EXHAUSTED");
   expect(body.error).not.toContain("DUMMYSECRETKEY");
   expect(body.error).toContain("[redacted]");
+  expect(body.error).toContain("No profile changes were made");
+  expect(body.error).toContain("Generate the draft again to retry");
+});
+
+it("returns a clear manual-retry message when draft generation times out", async () => {
+  preparedDraft.mockRejectedValue(new DOMException("The operation was aborted due to timeout", "TimeoutError"));
+  const response = await POST(request({ action: "draft_prepared", ingestionId: "10000000-0000-4000-8000-000000000003" }));
+  const body = await response.json();
+
+  expect(response.status).toBe(503);
+  expect(body.error).toContain("Draft generation timed out");
+  expect(body.error).toContain("No profile changes were made");
+  expect(body.error).toContain("Generate the draft again to retry");
 });
 
 it.each(["draft_prepared", "publish_prepared"] as const)("blocks %s until provider setup is ready", async (action) => {
