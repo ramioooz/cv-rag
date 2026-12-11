@@ -71,6 +71,14 @@ function writeEnvValue(content, name, value) {
     : `${content.trimEnd()}\n${assignment}\n`;
 }
 
+function isPlaceholder(value) {
+  const normalized = value.trim();
+  return !normalized
+    || normalized.startsWith("#")
+    || /^<.*>$/.test(normalized)
+    || /^(?:placeholder|change[-_ ]?me|your[-_ ])/i.test(normalized);
+}
+
 function parseStatusEnv(content) {
   const values = Object.fromEntries(content.split(/\r?\n/).map((line) => {
     const match = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
@@ -131,15 +139,16 @@ async function main() {
   }
 
   const existingAdminPassword = envValue(content, "ADMIN_SECRET");
-  const generatedAdminPassword = !existingAdminPassword || Array.from(existingAdminPassword).length > 64;
+  const validAdminPassword = !isPlaceholder(existingAdminPassword) && Array.from(existingAdminPassword).length <= 64;
+  const generatedAdminPassword = !validAdminPassword;
   const sessionSecret = envValue(content, "ADMIN_SESSION_SECRET");
   const ipHashSalt = envValue(content, "IP_HASH_SALT");
   const values = {
     SUPABASE_URL: localSupabase.url,
     SUPABASE_SERVICE_ROLE_KEY: localSupabase.key,
     ADMIN_SECRET: generatedAdminPassword ? randomBytes(24).toString("base64url") : existingAdminPassword,
-    ADMIN_SESSION_SECRET: Buffer.byteLength(sessionSecret) >= 32 ? sessionSecret : randomBytes(32).toString("hex"),
-    IP_HASH_SALT: Buffer.byteLength(ipHashSalt) >= 32 ? ipHashSalt : randomBytes(32).toString("hex"),
+    ADMIN_SESSION_SECRET: !isPlaceholder(sessionSecret) && Buffer.byteLength(sessionSecret) >= 32 ? sessionSecret : randomBytes(32).toString("hex"),
+    IP_HASH_SALT: !isPlaceholder(ipHashSalt) && Buffer.byteLength(ipHashSalt) >= 32 ? ipHashSalt : randomBytes(32).toString("hex"),
   };
 
   for (const [name, value] of Object.entries(values)) content = writeEnvValue(content, name, value);
@@ -150,7 +159,7 @@ async function main() {
   if (generatedAdminPassword) {
     console.log(`Local admin password (save it now): ${values.ADMIN_SECRET}`);
   } else {
-    console.log("Your existing local admin password was preserved; missing or invalid secrets were generated.");
+    console.log("Your existing local admin password was preserved; missing or placeholder secrets were generated.");
   }
 
   console.log("Applying database migrations...");
