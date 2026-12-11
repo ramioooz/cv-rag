@@ -131,7 +131,7 @@ it("hides generated model text when structured output fails", async () => {
 it("returns a manual-retry message when a parsed draft exceeds profile limits", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."], piiRedactionEnabled: true }));
+  vi.stubGlobal("fetch", async () => Response.json({ contents: ["Experienced professional."], piiRedactionEnabled: true }));
   const invalidOutput = {
     name: "Maya Reed", summary: "x".repeat(2001), experience: [], education: [], projects: [], skills: [],
   };
@@ -144,7 +144,7 @@ it("returns a manual-retry message when a parsed draft exceeds profile limits", 
 it("does not expose invalid generated content when the model response violates profile limits", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."], piiRedactionEnabled: true }));
+  vi.stubGlobal("fetch", async () => Response.json({ contents: ["Experienced professional."], piiRedactionEnabled: true }));
   generate.mockResolvedValue({
     output: { name: "Maya Reed", summary: "x".repeat(2001), experience: [], education: [], projects: [], skills: [] },
     usage: { inputTokens: 10, outputTokens: 30 },
@@ -158,7 +158,7 @@ it("does not expose invalid generated content when the model response violates p
   }
   expect(caught).toBeInstanceOf(Error);
   expect(caught).toBeInstanceOf(PortfolioDraftGenerationError);
-  expect((caught as Error).message).toContain("The model response did not meet profile field or privacy requirements");
+  expect((caught as Error).message).toContain("The generated summary did not meet profile field requirements");
   expect((caught as Error).message).not.toContain("x".repeat(50));
   expect(generate).toHaveBeenCalledTimes(1);
 });
