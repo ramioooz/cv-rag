@@ -157,6 +157,41 @@ function removeDetectedPrivateText(value: unknown): unknown {
   return value;
 }
 
+const profileSummaryHeadings = /^(?:about(?: me)?|(?:[a-z]+ )*(?:summary|profile)|objective)\s*:?[ \t]*$/i;
+const resumeSectionHeadings = /^(?:about(?: me)?|(?:[a-z]+ )*(?:summary|profile)|objective|(?:(?:professional|work|relevant) )?experience|employment(?: history)?|education|(?:technical |core )?skills|technologies|(?:selected |personal )?projects|certifications?(?: (?:&|and) licenses)?|awards|publications|(?:volunteer|volunteering)(?: experience)?|languages|interests|contact(?: details| information)?|personal details)\s*:?[ \t]*$/i;
+
+function extractProfileSummary(chunks: readonly string[]) {
+  const passages: string[][] = [];
+  for (const chunk of chunks) {
+    const lines = chunk.split(/\r?\n/u).map((line) => line.trim());
+    const headingIndex = lines.findIndex((line) => profileSummaryHeadings.test(line));
+    if (headingIndex < 0) continue;
+    const sectionLines: string[] = [];
+    for (const line of lines.slice(headingIndex + 1)) {
+      if (resumeSectionHeadings.test(line)) break;
+      if (line) sectionLines.push(line);
+    }
+    if (sectionLines.length) passages.push(sectionLines.join(" ").split(/\s+/u));
+  }
+
+  if (!passages.length) return undefined;
+
+  // Résumé chunks overlap to preserve context; remove repeated boundary words
+  // when a labeled intro continues across chunks.
+  const words: string[] = [];
+  for (const passage of passages) {
+    let overlap = Math.min(words.length, passage.length, 40);
+    while (overlap > 0 && words.slice(-overlap).join(" ").toLocaleLowerCase()
+        !== passage.slice(0, overlap).join(" ").toLocaleLowerCase()) overlap -= 1;
+    words.push(...passage.slice(overlap));
+  }
+
+  const summary = words.join(" ").trim();
+  // Keep the source introduction only when it fits the profile field. Longer
+  // source material can still be synthesized by the model within the schema.
+  return summary && summary.length <= 2000 ? summary : undefined;
+}
+
 async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortSignal, requestId: string) {
   const safeChunks = chunks.map((content) => redactResumeText(content).text);
   if (!safeChunks.length) return null;
@@ -230,7 +265,12 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
       ...(safeNumber(providerError.statusCode) !== undefined && { statusCode: safeNumber(providerError.statusCode) }),
     }, { cause: error });
   }
-  const draft = omitNullFields(removeDetectedPrivateText(generated.output));
+  const cleanedOutput = removeDetectedPrivateText(generated.output);
+  const sourceSummary = extractProfileSummary(safeChunks);
+  const safeSourceSummary = sourceSummary ? removeDetectedPrivateText(sourceSummary) : undefined;
+  const draft = omitNullFields(typeof safeSourceSummary === "string" && cleanedOutput && typeof cleanedOutput === "object"
+    ? { ...cleanedOutput, summary: safeSourceSummary }
+    : cleanedOutput);
   await recordProviderUsage(configuration.provider, configuration.model, generated.usage.inputTokens ?? null, generated.usage.outputTokens ?? null);
   if (!isPortfolioDraft(draft)) {
     const invalidField = invalidDraftField(draft);
