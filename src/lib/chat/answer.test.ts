@@ -60,11 +60,12 @@ it("answers affirmatively from matching experience evidence without truncating w
   })));
 
   const body = await streamResumeAnswer("Does Rami have experience in AWS cloud?", [], [{
-    content: "PROFILE\n\nSenior Software Engineer with a strong background in AWS cloud services (EC2, EKS, Lambda, API Gateway, RDS, S3, IAM,\nCloudWatch, SQS, SNS), including Amazon Bedrock and SageMaker.",
+    content: "PROFILE\n\nSenior Software Engineer with a strong background in AWS cloud services (EC2, EKS, Lambda, API Gateway, RDS, S3, IAM,\nCloudWatch, SQS, SNS), including Amazon Bedrock and SageMaker for AI-enabled solutions.",
   }]).text();
 
   expect(body).toContain("Yes. Rami has experience with AWS cloud services");
-  expect(body).toContain("CloudWatch, SQS, SNS).");
+  expect(body).toContain("CloudWatch, SQS, SNS), including");
+  expect(body).toContain("including Amazon Bedrock and SageMaker for AI-enabled solutions.");
   expect(body).not.toContain("I don't have that information.");
 });
 

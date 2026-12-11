@@ -48,9 +48,11 @@ function evidenceSentenceForQuestion(question: string, chunks: ResponseEvidence)
         });
         if (experienceClaim) {
           const claimEnd = (experienceClaim.index ?? 0) + experienceClaim[0].length;
-          const examples = candidate.slice(claimEnd).match(/^\s*(\([^)]{1,200}\))/u)?.[1] ?? "";
+          const detailMatch = candidate.slice(claimEnd).match(/^\s*(\([^)]{1,200}\))(?:,\s*(including\s+[^.]{1,180}))?/iu);
+          const examples = detailMatch?.[1] ?? "";
+          const additionalDetails = detailMatch?.[2] ? `, ${detailMatch[2]}` : "";
           const answerPrefix = subjectName ? `Yes. ${subjectName} has experience with` : "Yes. The résumé describes experience with";
-          return `${answerPrefix} ${experienceClaim[1].trim()}${examples ? ` ${examples}` : ""}.`;
+          return `${answerPrefix} ${experienceClaim[1].trim()}${examples ? ` ${examples}` : ""}${additionalDetails}.`;
         }
         return `The résumé states: ${candidate}`;
       }
