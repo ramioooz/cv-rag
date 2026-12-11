@@ -46,7 +46,7 @@ it("streams Gemini output while keeping resume and conversation data out of syst
     conversation: history,
     resume: [{ id: "excerpt-0", content: source }],
   });
-  expect(payload.generationConfig.maxOutputTokens).toBe(400);
+  expect(payload.generationConfig.maxOutputTokens).toBe(1024);
 });
 
 it("answers affirmatively from matching experience evidence without truncating wrapped lines", async () => {

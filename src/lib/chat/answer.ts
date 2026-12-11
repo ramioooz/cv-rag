@@ -1,5 +1,5 @@
 import { type GoogleLanguageModelOptions } from "@ai-sdk/google";
-import { createUIMessageStream, createUIMessageStreamResponse, Output, streamText } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, jsonSchema, Output, streamText } from "ai";
 import { getChatModel } from "../ai/provider-registry";
 import { resolveActiveChatModel } from "../ai/provider-settings";
 import { recordProviderUsage } from "../ai/usage-limits";
@@ -13,6 +13,22 @@ import type { SemanticAnswerCache } from "./semantic-cache";
 export { noResumeAnswer } from "./response";
 export const answerInstructions = responseInstructions;
 export const isSafeResumeAnswer = isSafeResumeText;
+const responseSchema = jsonSchema({
+  type: "object", additionalProperties: false,
+  properties: {
+    answer: { type: "string" },
+    suggestions: { type: "array", items: {
+      type: "object", additionalProperties: false,
+      properties: {
+        question: { type: "string" }, focus: { type: "string" },
+        evidence: { type: "array", items: {
+          type: "object", additionalProperties: false,
+          properties: { id: { type: "string" }, quote: { type: "string" } }, required: ["id", "quote"],
+        } },
+      }, required: ["question", "focus", "evidence"],
+    } },
+  }, required: ["answer", "suggestions"],
+});
 const answerError = "Could not generate an answer. Try again.";
 const headers = { "Cache-Control": "no-store" };
 const genericSubjects = new Set("he she they you i we it this that the a an candidate owner person portfolio user".split(" "));
@@ -82,8 +98,8 @@ export async function generateResumeResponse(
   const configuration = await resolveActiveChatModel();
   const startedAt = Date.now();
   const generation = streamText({
-    model: getChatModel(configuration.provider, configuration.model, configuration.apiKey), system: answerInstructions, prompt, output: Output.json(),
-    maxOutputTokens: 400, maxRetries: 0, abortSignal: signal,
+    model: getChatModel(configuration.provider, configuration.model, configuration.apiKey), system: answerInstructions, prompt, output: Output.object({ schema: responseSchema }),
+    maxOutputTokens: 1024, maxRetries: 0, abortSignal: signal,
     ...(configuration.provider === "google" ? {
       providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions },
     } : {}),
