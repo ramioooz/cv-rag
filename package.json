@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "npx supabase@3 migration up",
+    "predev": "npm run setup:local",
+    "setup:local": "node scripts/setup-local.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
