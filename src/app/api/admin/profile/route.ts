@@ -99,7 +99,12 @@ export async function POST(request: NextRequest) {
       const actionable = message.includes("No profile changes were made")
         ? message
         : `${message} No profile changes were made. Generate the draft again to retry, or choose another model.`;
-      return fail(actionable, 503, { code: diagnostics.code, requestId: diagnostics.requestId });
+      return fail(actionable, 503, {
+        code: diagnostics.code,
+        requestId: diagnostics.requestId,
+        ...(error instanceof PortfolioDraftGenerationError && error.diagnostics.invalidField
+          ? { invalidField: error.diagnostics.invalidField } : {}),
+      });
     }
     return fail(detail, 503);
   }

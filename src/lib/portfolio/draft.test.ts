@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { generatePreparedPortfolioDraft } from "./draft";
+import { generatePreparedPortfolioDraft, PortfolioDraftGenerationError } from "./draft";
 
 function expectStrictObjectSchemas(value: unknown): void {
   if (Array.isArray(value)) {
@@ -99,9 +99,9 @@ it("returns a safe manual-retry message after one incomplete structured response
   });
   generate.mockRejectedValueOnce(incomplete);
   await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000)))
-    .rejects.toThrow("The model response could not be used as a profile. No profile changes were made. Generate the draft again to retry, or choose another model.");
+    .rejects.toMatchObject({ diagnostics: { code: "DRAFT_OUTPUT_TRUNCATED", finishReason: "length" } });
   expect(generate).toHaveBeenCalledTimes(1);
-  expect(generate.mock.calls[0][0].maxOutputTokens).toBe(4096);
+  expect(generate.mock.calls[0][0].maxOutputTokens).toBe(8192);
 });
 
 it("hides generated model text when structured output fails", async () => {
@@ -123,7 +123,7 @@ it("hides generated model text when structured output fails", async () => {
     caught = error;
   }
   expect(caught).toBeInstanceOf(Error);
-  expect((caught as Error).message).toContain("The model response could not be used as a profile");
+  expect((caught as Error).message).toContain("did not match the expected profile format");
   expect((caught as Error).message).not.toContain("private generated response");
   expect(generate).toHaveBeenCalledTimes(1);
 });
@@ -137,7 +137,7 @@ it("returns a manual-retry message when a parsed draft exceeds profile limits", 
   };
   generate.mockResolvedValueOnce({ output: invalidOutput, usage: { inputTokens: 10, outputTokens: 30 } });
   await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000)))
-    .rejects.toThrow("The model response did not meet profile field or privacy requirements. No profile changes were made. Generate the draft again to retry, or choose another model.");
+    .rejects.toMatchObject({ diagnostics: { code: "DRAFT_PROFILE_INVALID", invalidField: "summary", privacyCategories: [] } });
   expect(generate).toHaveBeenCalledTimes(1);
 });
 
@@ -157,6 +157,7 @@ it("does not expose invalid generated content when the model response violates p
     caught = error;
   }
   expect(caught).toBeInstanceOf(Error);
+  expect(caught).toBeInstanceOf(PortfolioDraftGenerationError);
   expect((caught as Error).message).toContain("The model response did not meet profile field or privacy requirements");
   expect((caught as Error).message).not.toContain("x".repeat(50));
   expect(generate).toHaveBeenCalledTimes(1);

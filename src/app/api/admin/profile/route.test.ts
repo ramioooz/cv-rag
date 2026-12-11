@@ -8,6 +8,7 @@ const { preparedDraft, activeDraft, readActive, publish, publishPrepared, readin
 }));
 vi.mock("../../../../lib/portfolio/draft", () => ({
   generatePreparedPortfolioDraft: preparedDraft, generatePortfolioDraft: activeDraft,
+  PortfolioDraftGenerationError: class PortfolioDraftGenerationError extends Error {},
 }));
 vi.mock("../../../../lib/portfolio/profile", () => ({
   isPortfolioProfile: () => true, publishPortfolioProfile: publish,
@@ -39,7 +40,7 @@ it("allows enough route time for one profile draft request", () => {
 it("creates the first profile draft only from prepared chunks in profile review", async () => {
   const response = await POST(request({ action: "draft_prepared", ingestionId: "10000000-0000-4000-8000-000000000003" }));
   expect(response.status).toBe(200);
-  expect(preparedDraft).toHaveBeenCalledWith("10000000-0000-4000-8000-000000000003", expect.any(AbortSignal));
+  expect(preparedDraft).toHaveBeenCalledWith("10000000-0000-4000-8000-000000000003", expect.any(AbortSignal), expect.any(String));
   expect(readActive).not.toHaveBeenCalled();
   expect(publish).not.toHaveBeenCalled();
 });
