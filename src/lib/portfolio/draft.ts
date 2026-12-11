@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { type GoogleLanguageModelOptions } from "@ai-sdk/google";
 import { generateText, jsonSchema, NoObjectGeneratedError, Output } from "ai";
 import { getChatModel } from "../ai/provider-registry";
@@ -69,6 +70,29 @@ const draftSchema = jsonSchema<unknown>({
   required: ["name", "title", "summary", "experience", "education", "projects", "skills"],
 });
 
+export type DraftGenerationDiagnostics = {
+  requestId: string;
+  code: "DRAFT_OUTPUT_TRUNCATED" | "DRAFT_OUTPUT_UNREADABLE" | "DRAFT_PROFILE_INVALID" | "DRAFT_PROVIDER_ERROR";
+  provider: string;
+  model: string;
+  finishReason?: string;
+  inputTokens?: number;
+  outputTokens?: number;
+  errorName?: string;
+  statusCode?: number;
+};
+
+export class PortfolioDraftGenerationError extends Error {
+  constructor(message: string, readonly diagnostics: DraftGenerationDiagnostics, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "PortfolioDraftGenerationError";
+  }
+}
+
+function safeNumber(value: unknown) {
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
+}
+
 function omitNullFields(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(omitNullFields);
   if (value && typeof value === "object") {
@@ -79,7 +103,7 @@ function omitNullFields(value: unknown): unknown {
   return value;
 }
 
-async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortSignal) {
+async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortSignal, requestId: string) {
   const safeChunks = chunks.map((content) => redactResumeText(content).text);
   if (!safeChunks.length) return null;
   if (hasInstructionOverride(safeChunks.join("\n"))) throw new Error("Invalid resume text.");
@@ -119,14 +143,46 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
     generated = await generate(4096);
   } catch (error) {
     if (NoObjectGeneratedError.isInstance(error)) {
-      throw new Error("The model response could not be used as a profile. No profile changes were made. Generate the draft again to retry, or choose another model.");
+      const details = error as Error & {
+        finishReason?: unknown;
+        usage?: { inputTokens?: unknown; outputTokens?: unknown };
+      };
+      const finishReason = typeof details.finishReason === "string" ? details.finishReason : undefined;
+      const inputTokens = safeNumber(details.usage?.inputTokens);
+      const outputTokens = safeNumber(details.usage?.outputTokens);
+      const truncated = finishReason === "length";
+      throw new PortfolioDraftGenerationError(
+        truncated
+          ? "The model response was cut off before a complete profile could be read."
+          : "The model response did not match the expected profile format.",
+        {
+          requestId,
+          code: truncated ? "DRAFT_OUTPUT_TRUNCATED" : "DRAFT_OUTPUT_UNREADABLE",
+          provider: configuration.provider,
+          model: configuration.model,
+          ...(finishReason && { finishReason }),
+          ...(inputTokens !== undefined && { inputTokens }),
+          ...(outputTokens !== undefined && { outputTokens }),
+        },
+      );
     }
-    throw error;
+    const providerError = error && typeof error === "object" ? error as { statusCode?: unknown } : {};
+    throw new PortfolioDraftGenerationError("The model provider request failed.", {
+      requestId,
+      code: "DRAFT_PROVIDER_ERROR",
+      provider: configuration.provider,
+      model: configuration.model,
+      ...(error instanceof Error && { errorName: error.name }),
+      ...(safeNumber(providerError.statusCode) !== undefined && { statusCode: safeNumber(providerError.statusCode) }),
+    }, { cause: error });
   }
   const draft = omitNullFields(generated.output);
   await recordProviderUsage(configuration.provider, configuration.model, generated.usage.inputTokens ?? null, generated.usage.outputTokens ?? null);
   if (!isPortfolioDraft(draft)) {
-    throw new Error("The model response did not meet profile field or privacy requirements. No profile changes were made. Generate the draft again to retry, or choose another model.");
+    throw new PortfolioDraftGenerationError(
+      "The model response did not meet profile field or privacy requirements.",
+      { requestId, code: "DRAFT_PROFILE_INVALID", provider: configuration.provider, model: configuration.model },
+    );
   }
   return draft;
 }
@@ -154,7 +210,7 @@ async function preparedResumeReadError(response: Response) {
   }
 }
 
-export async function generatePortfolioDraft(ingestionId: string, signal: AbortSignal) {
+export async function generatePortfolioDraft(ingestionId: string, signal: AbortSignal, requestId: string = randomUUID()) {
   const query = new URLSearchParams({
     select: "content",
     ingestion_id: "eq." + ingestionId,
@@ -163,7 +219,7 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
   const response = await supabaseRequest("/rest/v1/resume_chunks?" + query, { signal });
   if (!response.ok) throw new Error(await adminResponseError(response, "Could not read published résumé text."));
   const rows: { content: string }[] = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
-  const draft = await generatePortfolioDraftFromChunks(rows.map(({ content }) => content), signal);
+  const draft = await generatePortfolioDraftFromChunks(rows.map(({ content }) => content), signal, requestId);
   if (!draft) return null;
   const pii = await getPiiRedactionSettings();
   if (pii.active) return draft;
@@ -171,7 +227,7 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
   return Object.keys(contact).length ? { ...draft, contact } : draft;
 }
 
-export async function generatePreparedPortfolioDraft(ingestionId: string, signal: AbortSignal) {
+export async function generatePreparedPortfolioDraft(ingestionId: string, signal: AbortSignal, requestId: string = randomUUID()) {
   const response = await supabaseRequest("/rest/v1/rpc/read_prepared_resume_for_profile", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ p_ingestion_id: ingestionId }), signal,
@@ -183,7 +239,7 @@ export async function generatePreparedPortfolioDraft(ingestionId: string, signal
   const body: unknown = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
   if (!body || typeof body !== "object" || !("contents" in body) || !Array.isArray(body.contents)
       || body.contents.some((content) => typeof content !== "string")) throw new Error("Invalid prepared resume text.");
-  const draft = await generatePortfolioDraftFromChunks(body.contents, signal);
+  const draft = await generatePortfolioDraftFromChunks(body.contents, signal, requestId);
   if (!draft) return null;
   const settings = body as { piiRedactionEnabled?: unknown };
   if (settings.piiRedactionEnabled === true) return draft;
