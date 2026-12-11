@@ -51,17 +51,17 @@ it("generates a profile draft from approved prepared chunks", async () => {
   expect(generate).toHaveBeenCalledWith(expect.objectContaining({ prompt: JSON.stringify(["Software engineer at Example"]) }));
   const schema = generate.mock.calls[0][0].output.schema;
   expect(schema.properties.education).toMatchObject({ type: "array" });
-  expect(schema.properties.summary).toMatchObject({ type: ["string", "null"], maxLength: 2000 });
-  expect(schema.properties.experience).toMatchObject({ type: "array", maxItems: 30 });
-  expect(schema.properties.education).toMatchObject({ type: "array", maxItems: 30 });
-  expect(schema.properties.projects).toMatchObject({ type: "array", maxItems: 30 });
-  expect(schema.properties.skills).toMatchObject({ type: "array", maxItems: 80 });
+  expect(schema.properties.summary).toMatchObject({ type: ["string", "null"] });
+  expect(schema.properties.experience).toMatchObject({ type: "array" });
+  expect(schema.properties.education).toMatchObject({ type: "array" });
+  expect(schema.properties.projects).toMatchObject({ type: "array" });
+  expect(schema.properties.skills).toMatchObject({ type: "array" });
   const experience = schema.properties.experience as { items: { properties: Record<string, unknown> } };
   const experienceProperties = experience.items.properties;
-  expect(experienceProperties.role).toMatchObject({ type: "string", maxLength: 160 });
-  expect(experienceProperties.details).toMatchObject({ type: ["array", "null"], maxItems: 24 });
+  expect(experienceProperties.role).toMatchObject({ type: "string" });
+  expect(experienceProperties.details).toMatchObject({ type: ["array", "null"] });
   const details = experienceProperties.details as { items: { properties: Record<string, unknown> } };
-  expect(details.items.properties.text).toMatchObject({ type: "string", maxLength: 2000 });
+  expect(details.items.properties.text).toMatchObject({ type: "string" });
   expectStrictObjectSchemas(schema);
 });
 
