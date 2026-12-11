@@ -104,6 +104,8 @@ export async function POST(request: NextRequest) {
         requestId: diagnostics.requestId,
         ...(error instanceof PortfolioDraftGenerationError && error.diagnostics.invalidField
           ? { invalidField: error.diagnostics.invalidField } : {}),
+        ...(error instanceof PortfolioDraftGenerationError && error.diagnostics.privacyCategories?.length
+          ? { privacyCategories: error.diagnostics.privacyCategories.join(", ") } : {}),
       });
     }
     return fail(detail, 503);

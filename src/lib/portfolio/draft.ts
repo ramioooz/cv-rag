@@ -121,6 +121,17 @@ function privacyCategories(value: unknown): string[] {
   return [...categories];
 }
 
+function invalidFieldPrivacyCategories(value: unknown, fieldPath: string): string[] {
+  const match = /^([a-z]+)(?:\[(\d+)\])?$/.exec(fieldPath);
+  if (!match || !value || typeof value !== "object" || Array.isArray(value)) return [];
+  const fields = value as Record<string, unknown>;
+  const fieldValue = fields[match[1]];
+  const target = match[2] === undefined
+    ? fieldValue
+    : Array.isArray(fieldValue) ? fieldValue[Number(match[2])] : undefined;
+  return privacyCategories(target);
+}
+
 function omitNullFields(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(omitNullFields);
   if (value && typeof value === "object") {
@@ -207,11 +218,14 @@ async function generatePortfolioDraftFromChunks(chunks: string[], signal: AbortS
   const draft = omitNullFields(generated.output);
   await recordProviderUsage(configuration.provider, configuration.model, generated.usage.inputTokens ?? null, generated.usage.outputTokens ?? null);
   if (!isPortfolioDraft(draft)) {
+    const invalidField = invalidDraftField(draft);
     throw new PortfolioDraftGenerationError(
-      "The model response did not meet profile field or privacy requirements.",
+      invalidFieldPrivacyCategories(draft, invalidField).length
+        ? `The generated ${invalidField} included text that looks like private information.`
+        : `The generated ${invalidField} did not meet profile field requirements.`,
       {
         requestId, code: "DRAFT_PROFILE_INVALID", provider: configuration.provider, model: configuration.model,
-        invalidField: invalidDraftField(draft), privacyCategories: privacyCategories(draft),
+        invalidField, privacyCategories: invalidFieldPrivacyCategories(draft, invalidField),
       },
     );
   }

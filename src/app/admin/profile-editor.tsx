@@ -82,6 +82,7 @@ async function requestAction(body: object) {
     const diagnostics = [
       typeof result?.code === "string" ? `Code: ${result.code}` : null,
       typeof result?.invalidField === "string" ? `Field: ${result.invalidField}` : null,
+      typeof result?.privacyCategories === "string" ? `Detected: ${result.privacyCategories}` : null,
       typeof result?.requestId === "string" ? `Reference: ${result.requestId}` : null,
     ].filter(Boolean);
     throw new Error(diagnostics.length ? `${message} (${diagnostics.join(" · ")})` : message);
