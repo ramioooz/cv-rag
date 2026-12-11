@@ -47,7 +47,7 @@ async function run(commandName, args, label) {
 }
 
 function envValue(content, name) {
-  const pattern = new RegExp(`^\\s*${name}\\s*=\\s*(.*)$`, "gm");
+  const pattern = new RegExp(`^[\\t ]*${name}[\\t ]*=[\\t ]*(.*)$`, "gm");
   let value;
   for (const match of content.matchAll(pattern)) value = match[1].trim();
   if (value?.startsWith('"')) {
