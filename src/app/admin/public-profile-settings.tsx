@@ -319,15 +319,15 @@ function SourceRepositorySettings({ active, profileError }: {
     }
   }
 
-  return <ControlRow icon="repository" title="Starter repository link"
-    description="Show a link to the original starter repository and its star count beside View CV in the navigation.">
+  return <ControlRow icon="repository" title="Starter attribution"
+    description="Show the starter attribution link in the portfolio footer.">
     <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
       <div className="text-right">
         <p className="text-sm text-stone-300">{visible ? "Visible" : "Hidden"}</p>
         <Status pending={pending} error={error} fallback={!published && active !== null ? "Publish a profile before managing this setting." : undefined} />
         {active === null && <p role="alert" className="text-sm text-red-300">{profileError ?? "Could not load the active profile."}</p>}
       </div>
-      <SettingSwitch id="starter-repository-visible" label="Show starter repository link" checked={visible}
+      <SettingSwitch id="starter-repository-visible" label="Show starter attribution" checked={visible}
         disabled={!published || pending} onChange={(next) => void save(next)} />
     </div>
   </ControlRow>;
