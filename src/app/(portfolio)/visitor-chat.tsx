@@ -160,7 +160,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
   }
 
   return (
-    <section aria-labelledby="visitor-chat-title" className="mt-12 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
+    <section aria-labelledby="visitor-chat-title" className="min-w-0 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
       <h2 id="visitor-chat-title" className="flex items-center gap-3 text-xl font-semibold text-amber-200">
         <PortfolioIcon name="chat" className="size-6 shrink-0" />
