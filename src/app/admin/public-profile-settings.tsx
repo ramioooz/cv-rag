@@ -30,7 +30,7 @@ function SettingIcon({ name }: { name: "cv" | "contact" | "photo" | "repository"
       {name === "cv" && <><path d="M7 3.75h7l4 4v12.5H7z" /><path d="M14 3.75v4h4M9.5 12h6M9.5 15h6" /></>}
       {name === "contact" && <><circle cx="9" cy="8" r="3" /><path d="M3.5 19c.5-3.1 2.4-4.7 5.5-4.7 1.3 0 2.4.3 3.2.9M16 8h4M18 6v4M15.2 15.2l1.6 1.6 3.2-3.4" /></>}
       {name === "photo" && <><rect x="3.5" y="5" width="17" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="m5 17 4.3-4 2.7 2.3 2.2-2 4.8 4" /></>}
-      {name === "repository" && <><path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14" /></>}
+      {name === "repository" && <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>}
     </svg>
   </span>;
 }
@@ -307,27 +307,27 @@ function SourceRepositorySettings({ active, profileError }: {
       const result = await response.json().catch(() => null);
       if (!response.ok || result?.visible !== nextVisible) {
         throw new Error(result?.error ?? (response.status === 401
-          ? "Your session expired. Sign in again." : "Could not save the source repository link setting."));
+          ? "Your session expired. Sign in again." : "Could not save the website link setting."));
       }
       setSavedVisible(nextVisible);
       router.refresh();
     } catch (cause) {
       setVisible(previous);
-      setError(cause instanceof Error ? cause.message : "Could not save the source repository link setting.");
+      setError(cause instanceof Error ? cause.message : "Could not save the website link setting.");
     } finally {
       setPending(false);
     }
   }
 
-  return <ControlRow icon="repository" title="Starter attribution"
-    description="Show the starter attribution link in the portfolio footer.">
+  return <ControlRow icon="repository" title="CV-RAG website link"
+    description="Show the CV-RAG website link in the portfolio footer.">
     <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
       <div className="text-right">
         <p className="text-sm text-stone-300">{visible ? "Visible" : "Hidden"}</p>
         <Status pending={pending} error={error} fallback={!published && active !== null ? "Publish a profile before managing this setting." : undefined} />
         {active === null && <p role="alert" className="text-sm text-red-300">{profileError ?? "Could not load the active profile."}</p>}
       </div>
-      <SettingSwitch id="starter-repository-visible" label="Show starter attribution" checked={visible}
+      <SettingSwitch id="starter-repository-visible" label="Show CV-RAG website link" checked={visible}
         disabled={!published || pending} onChange={(next) => void save(next)} />
     </div>
   </ControlRow>;
