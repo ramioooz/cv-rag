@@ -1,4 +1,4 @@
-export const sourceRepositoryUrl = "https://github.com/ramioooz/rag-portfolio-starter";
+export const sourceRepositoryUrl = "https://github.com/ramioooz/portfolio-rag";
 
 export type SourceRepositoryStars =
   | { status: "available"; count: number }
@@ -7,7 +7,7 @@ export type SourceRepositoryStars =
 
 export async function readSourceRepositoryStars(): Promise<SourceRepositoryStars> {
   try {
-    const response = await fetch("https://api.github.com/repos/ramioooz/rag-portfolio-starter", {
+    const response = await fetch("https://api.github.com/repos/ramioooz/portfolio-rag", {
       headers: {
         Accept: "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
