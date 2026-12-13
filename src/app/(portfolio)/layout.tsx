@@ -1,7 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { readActiveResumeDownload } from "../../lib/resume/download";
-import { formatStarCount, readSourceRepositoryStars, sourceRepositoryUrl } from "../../lib/portfolio/source-repository";
 import { PortfolioIcon } from "./icons";
 import { readPortfolio, visibleSections } from "./sections";
 
@@ -13,7 +12,6 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
     && download.activeResumeId === state.activeResumeId
     ? download.activeResumeId : null;
   const repositoryLinkVisible = state?.repositoryLinkVisible !== false;
-  const stars = repositoryLinkVisible ? await readSourceRepositoryStars() : null;
   const name = state?.profile?.name ?? "Portfolio";
   return (
     <div className="flex min-h-screen flex-col bg-stone-950 text-stone-100">
@@ -74,7 +72,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
         <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-3 px-5 py-6 text-sm text-stone-500 md:grid-cols-[1fr_auto_1fr] sm:px-8">
           <p>© {new Date().getFullYear()} {name}</p>
           <div className="md:text-center">
-            {repositoryLinkVisible && <span className="inline-flex items-center gap-2">Powered by <a href={sourceRepositoryUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"><PortfolioIcon name="github" className="size-4" />CV-RAG <span className="inline-flex items-center gap-1" aria-label={stars?.status === "available" ? `${stars.count} ${stars.count === 1 ? "star" : "stars"}` : "Star count unavailable"}><span aria-hidden="true">★</span>{stars?.status === "available" && formatStarCount(stars.count)}</span></a></span>}
+            {repositoryLinkVisible && <span className="inline-flex items-center gap-2">Powered by <a href="https://cvrag.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"><PortfolioIcon name="globe" className="size-4" />CV-RAG <PortfolioIcon name="external" className="size-4" /></a></span>}
           </div>
           <div className="md:text-right"><Link href="/privacy" className="underline underline-offset-4 hover:text-stone-300">Privacy information</Link></div>
         </div>

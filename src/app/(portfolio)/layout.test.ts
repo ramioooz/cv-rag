@@ -10,7 +10,6 @@ let activeResumeId: string;
 let download: { activeResumeId: string; filename: string; storagePath: string | null; approved: boolean } | null;
 let unavailable: boolean;
 let repositoryVisible: boolean;
-let starRequests: number;
 
 async function navigation() {
   const html = renderToStaticMarkup(await PortfolioLayout({ children: "Portfolio content" }));
@@ -23,12 +22,10 @@ beforeEach(() => {
   download = { activeResumeId: id, filename: "original.pdf", storagePath: "private/original.pdf", approved: true };
   unavailable = false;
   repositoryVisible = true;
-  starRequests = 0;
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", async (input: URL | string) => {
     const url = new URL(input);
-    if (url.hostname === "api.github.com") { starRequests += 1; return Response.json({ stargazers_count: 128 }); }
     if (url.pathname.endsWith("read_active_portfolio_profile")) {
       return Response.json({
         status: "published", activeResumeId,
@@ -95,9 +92,8 @@ it("shows the starter attribution only in the footer when enabled", async () => 
   expect(nav).not.toContain("GitHub");
   expect(footer).toContain("Powered by");
   expect(footer).toContain("CV-RAG");
-  expect(footer).toContain("https://github.com/ramioooz/cv-rag");
-  expect(footer).toContain("128 stars");
-  expect(footer).toContain("★");
+  expect(footer).toContain("https://cvrag.com");
+  expect(footer).toMatch(/<a\b[^>]*href="https:\/\/cvrag\.com"[^>]*target="_blank"[^>]*rel="noopener noreferrer"/);
 });
 
 it("hides the footer attribution when the existing setting is disabled", async () => {
@@ -105,5 +101,4 @@ it("hides the footer attribution when the existing setting is disabled", async (
   const html = renderToStaticMarkup(await PortfolioLayout({ children: "Portfolio content" }));
   expect(html).not.toContain("CV-RAG");
   expect(html).toContain("Privacy information");
-  expect(starRequests).toBe(0);
 });
