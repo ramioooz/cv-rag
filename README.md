@@ -1,4 +1,4 @@
-# RAG Portfolio Starter
+# Portfolio RAG
 
 Build and deploy a personal portfolio with a résumé-grounded chat assistant.
 This starter combines a public portfolio, an admin workspace for publishing
@@ -98,8 +98,8 @@ and share improvements.
 1. **Get the code and install dependencies.**
 
    ```sh
-   git clone https://github.com/ramioooz/rag-portfolio-starter.git
-   cd rag-portfolio-starter
+   git clone https://github.com/ramioooz/portfolio-rag.git
+   cd portfolio-rag
    npm ci
    ```
 
