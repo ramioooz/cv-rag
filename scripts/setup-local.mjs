@@ -120,7 +120,7 @@ async function main() {
   try {
     await readFile(path.join(root, "supabase", "config.toml"));
   } catch {
-    throw new Error("Run this command from the Portfolio RAG repository. Its `supabase/config.toml` file was not found.");
+    throw new Error("Run this command from the CV-RAG repository. Its `supabase/config.toml` file was not found.");
   }
 
   await checkDocker();

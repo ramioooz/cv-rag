@@ -1,4 +1,4 @@
-# Portfolio RAG
+# CV-RAG
 
 Build and deploy a personal portfolio with a résumé-grounded chat assistant.
 This starter combines a public portfolio, an admin workspace for publishing
@@ -98,8 +98,8 @@ and share improvements.
 1. **Get the code and install dependencies.**
 
    ```sh
-   git clone https://github.com/ramioooz/portfolio-rag.git
-   cd portfolio-rag
+   git clone https://github.com/ramioooz/cv-rag.git
+   cd cv-rag
    npm ci
    ```
 
@@ -378,12 +378,12 @@ puts the container on a Docker network that a trusted reverse proxy can join.
 
 ```sh
 docker network create portfolio
-docker build -t portfolio-rag .
-docker run -d --name portfolio-rag --network portfolio \
-  --env-file .env.local portfolio-rag
+docker build -t cv-rag .
+docker run -d --name cv-rag --network portfolio \
+  --env-file .env.local cv-rag
 ```
 
-Point the proxy to `http://portfolio-rag:3000` on the private network.
+Point the proxy to `http://cv-rag:3000` on the private network.
 Configure TLS, set `APP_ORIGIN` to the public origin, overwrite the trusted
 client-IP header, and allow streaming responses as described above. A plain
 Node deployment uses `npm ci`, `npm run build`, and `npm start` with the same
