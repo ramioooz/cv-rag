@@ -2,9 +2,11 @@ import type { ReactNode } from "react";
 
 export type PortfolioIconName =
   | "experience" | "projects" | "education" | "skills" | "contact"
-  | "privacy" | "repository" | "github" | "cv" | "chevron" | "chat" | "send";
+  | "globe" | "external" | "privacy" | "repository" | "github" | "cv" | "chevron" | "chat" | "send";
 
 const paths: Record<PortfolioIconName, ReactNode> = {
+  globe: <><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>,
+  external: <><path d="M13 5h6v6M19 5l-9 9" /><path d="M19 14v5H5V5h5" /></>,
   experience: <><rect x="3" y="7" width="18" height="14" rx="2" /><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12h18M10 12v2h4v-2" /></>,
   projects: <><path d="m12 3 9 5-9 5-9-5 9-5Z" /><path d="m3 12 9 5 9-5M3 16l9 5 9-5" /></>,
   education: <><path d="m2 9 10-5 10 5-10 5L2 9Z" /><path d="M6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6" /></>,
