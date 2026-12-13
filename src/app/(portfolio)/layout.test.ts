@@ -94,8 +94,8 @@ it("shows the starter attribution only in the footer when enabled", async () => 
   expect(nav).not.toContain("Source repository");
   expect(nav).not.toContain("GitHub");
   expect(footer).toContain("Powered by");
-  expect(footer).toContain("RAG Portfolio Starter");
-  expect(footer).toContain("https://github.com/ramioooz/rag-portfolio-starter");
+  expect(footer).toContain("Portfolio RAG");
+  expect(footer).toContain("https://github.com/ramioooz/portfolio-rag");
   expect(footer).toContain("128 stars");
   expect(footer).toContain("★");
 });
@@ -103,7 +103,7 @@ it("shows the starter attribution only in the footer when enabled", async () => 
 it("hides the footer attribution when the existing setting is disabled", async () => {
   repositoryVisible = false;
   const html = renderToStaticMarkup(await PortfolioLayout({ children: "Portfolio content" }));
-  expect(html).not.toContain("RAG Portfolio Starter");
+  expect(html).not.toContain("Portfolio RAG");
   expect(html).toContain("Privacy information");
   expect(starRequests).toBe(0);
 });
