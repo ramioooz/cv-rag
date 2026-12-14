@@ -183,7 +183,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
           ref={conversation}
           role="log"
           aria-label="Chat conversation"
-          className="max-h-96 space-y-4 overflow-y-auto pe-2 [scrollbar-color:var(--color-stone-500)_var(--color-stone-900)] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+          className="max-h-[17rem] space-y-4 overflow-y-auto pe-2 [scrollbar-color:var(--color-stone-500)_var(--color-stone-900)] [scrollbar-gutter:stable] [scrollbar-width:thin] min-[701px]:max-h-[clamp(6rem,calc(100svh-30rem),17rem)]"
           onScroll={({ currentTarget: panel }) => {
             followLatest.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 48;
           }}
