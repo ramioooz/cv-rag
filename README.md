@@ -6,7 +6,7 @@ résumé content, and a backend built on Next.js and Supabase. Gemini is the
 default provider for chat and embeddings; provider keys are configured in the
 admin area and stored in Supabase Vault.
 
-![Three-screen layered preview with the portfolio homepage in front, chat on the left, and analytics on the right](docs/images/readme-layered-stack-banner.jpg)
+![Three-screen layered preview with the portfolio homepage in front, chat on the left, and analytics on the right](docs/images/readme-layered-stack-banner.png)
 
 ## Live demos
 
@@ -14,20 +14,20 @@ admin area and stored in Supabase Vault.
 
 ## Screenshots
 
-The screens below use a fictional profile and sample analytics figures.
+The images below use fictional profile details and sample analytics figures. The portfolio and chat previews are illustrative.
 
 ### Public portfolio
 
 A profile homepage with section navigation, résumé access, and visitor chat.
 
-![Sample portfolio homepage for Alex Demo with an illustrated portrait and glowing gold wave](docs/images/portfolio-home-demo.jpg)
+![Illustrative portfolio homepage for Alex Morgan with chat alongside the profile](docs/images/portfolio-home-demo.png)
 
 ### Portfolio chat
 
 The résumé-grounded chat lets visitors ask about experience, projects, and
 skills. Answers use the published profile content as their source.
 
-![Portfolio chat with a sample question and grounded answer](docs/images/portfolio-chat.jpeg)
+![Illustrative portfolio chat with a sample question and answer](docs/images/portfolio-chat.png)
 
 ### RAG Wizard
 
@@ -47,8 +47,8 @@ compare country totals, and inspect model usage and estimated costs.
 
 ### Public profile controls
 
-Choose whether the original CV, contact details, profile photo, and starter
-repository link appear to visitors.
+Choose whether the original CV, contact details, profile photo, and CV-RAG
+website link appear to visitors.
 
 ![Public profile visibility controls](docs/images/admin-profile-controls.jpg)
 
