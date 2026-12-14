@@ -142,7 +142,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
     if (panel && followLatest.current) panel.scrollTop = panel.scrollHeight;
   }, []);
 
-  useLayoutEffect(scrollToLatest, [messages, followUps.length, scrollToLatest]);
+  useLayoutEffect(scrollToLatest, [messages, followUps.length, waiting, scrollToLatest]);
 
   function sendQuestion(text: string) {
     if (!text || busy || !restored) return;
@@ -206,8 +206,8 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
               </article>
             );
           })}
+          {waiting && <p role="status" className="text-sm text-stone-300">Thinking…</p>}
         </div>
-        {waiting && <p role="status" className="mt-3 text-sm text-stone-300">Thinking…</p>}
 
         {status === "ready" && messages.length === 0 && (
           <QuestionSuggestions label="Starter questions" questions={starterQuestions(topics, displayName)} onSelect={selectQuestion} />
