@@ -1,8 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1120" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 930" role="img" aria-labelledby="title desc">
   <title id="title">Résumé publishing and retrieval</title>
   <desc id="desc">An administrator reviews and publishes résumé chunks and embeddings. A visitor question is embedded, searched, filtered and reranked to select context.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="#888581" stroke-width="1.5"/></marker>
+    <g id="icon-document" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h10l5 5v15H4zM14 2v5h5M7 12h9M7 16h9"/></g>
+    <g id="icon-chat" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h7"/></g>
+    <g id="icon-check" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></g>
+    <g id="icon-search" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></g>
+    <g id="icon-database" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v13c0 4 16 4 16 0V5M4 11c0 4 16 4 16 0"/></g>
+    <g id="icon-spark" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></g>
+    <g id="icon-filter" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></g>
+    <g id="icon-warning" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 21H2zM12 9v5M12 17v1"/></g>
     <style>
       .line { fill:none; stroke:#888581; stroke-width:2.5; marker-end:url(#arrow) }
       .box { fill:#f2f0eb; stroke:#888581; stroke-width:1.2 }
@@ -13,28 +21,28 @@
       .lane { font:600 22px system-ui,sans-serif; fill:#4a4a4a; text-anchor:middle }
     </style>
   </defs>
-  <rect width="1100" height="1120" fill="#fff"/>
+  <rect width="1100" height="930" fill="#fff"/>
   <text class="lane" x="275" y="47">Publish a résumé</text>
   <text class="lane" x="825" y="47">Answer a question</text>
-  <rect class="accent" x="70" y="75" width="410" height="100" rx="16"/><text class="heading green" x="275" y="117">Upload PDF</text><text class="detail green" x="275" y="148">Selectable text</text>
+  <rect class="accent" x="70" y="75" width="410" height="100" rx="16"/><use href="#icon-document" x="85" y="89" color="#527c6d"/><text class="heading green" x="275" y="117">Upload PDF</text><text class="detail green" x="275" y="148">Selectable text</text>
   <path class="line" d="M275 175v40"/>
-  <rect class="box" x="70" y="222" width="410" height="100" rx="16"/><text class="heading" x="275" y="264">Extract and chunk</text><text class="detail" x="275" y="295">Up to 400 words per chunk</text>
+  <rect class="box" x="70" y="222" width="410" height="100" rx="16"/><use href="#icon-document" x="85" y="236" color="#527c6d"/><text class="heading" x="275" y="264">Extract and chunk</text><text class="detail" x="275" y="295">Up to 400 words per chunk</text>
   <path class="line" d="M275 322v40"/>
-  <rect class="box" x="70" y="369" width="410" height="100" rx="16"/><text class="heading" x="275" y="411">Review and approve</text><text class="detail" x="275" y="442">Check text and private details</text>
+  <rect class="box" x="70" y="369" width="410" height="100" rx="16"/><use href="#icon-check" x="85" y="383" color="#527c6d"/><text class="heading" x="275" y="411">Review and approve</text><text class="detail" x="275" y="442">Check text and private details</text>
   <path class="line" d="M275 469v40"/>
-  <rect class="box" x="70" y="516" width="410" height="100" rx="16"/><text class="heading" x="275" y="558">Create embeddings</text><text class="detail" x="275" y="589">Test retrieval and review profile</text>
+  <rect class="box" x="70" y="516" width="410" height="100" rx="16"/><use href="#icon-spark" x="85" y="530" color="#527c6d"/><text class="heading" x="275" y="558">Create embeddings</text><text class="detail" x="275" y="589">Test retrieval and review profile</text>
   <path class="line" d="M275 616v40"/>
-  <rect class="accent" x="70" y="663" width="410" height="100" rx="16"/><text class="heading green" x="275" y="705">Publish to Supabase</text><text class="detail green" x="275" y="736">Reviewed chunks and vectors</text>
-  <rect class="accent" x="620" y="75" width="410" height="100" rx="16"/><text class="heading green" x="825" y="117">Visitor question</text><text class="detail green" x="825" y="148">With bounded conversation context</text>
+  <rect class="accent" x="70" y="663" width="410" height="100" rx="16"/><use href="#icon-database" x="85" y="677" color="#527c6d"/><text class="heading green" x="275" y="705">Publish to Supabase</text><text class="detail green" x="275" y="736">Reviewed chunks and vectors</text>
+  <rect class="accent" x="620" y="75" width="410" height="100" rx="16"/><use href="#icon-chat" x="635" y="89" color="#527c6d"/><text class="heading green" x="825" y="117">Visitor question</text><text class="detail green" x="825" y="148">With bounded conversation context</text>
   <path class="line" d="M825 175v40"/>
-  <rect class="box" x="620" y="222" width="410" height="100" rx="16"/><text class="heading" x="825" y="264">Embed query</text><text class="detail" x="825" y="295">Active embedding model</text>
+  <rect class="box" x="620" y="222" width="410" height="100" rx="16"/><use href="#icon-spark" x="635" y="236" color="#527c6d"/><text class="heading" x="825" y="264">Embed query</text><text class="detail" x="825" y="295">Active embedding model</text>
   <path class="line" d="M825 322v40"/>
-  <rect class="box" x="620" y="369" width="410" height="100" rx="16"/><text class="heading" x="825" y="411">Hybrid search</text><text class="detail" x="825" y="442">Vector and full-text candidates</text>
+  <rect class="box" x="620" y="369" width="410" height="100" rx="16"/><use href="#icon-search" x="635" y="383" color="#527c6d"/><text class="heading" x="825" y="411">Hybrid search</text><text class="detail" x="825" y="442">Vector and full-text candidates</text>
   <path class="line" d="M480 713H550V419h63"/>
   <path class="line" d="M825 469v40"/>
-  <rect class="box" x="620" y="516" width="410" height="100" rx="16"/><text class="heading" x="825" y="558">Filter and rerank</text><text class="detail" x="825" y="589">Similarity floor · relevance</text>
+  <rect class="box" x="620" y="516" width="410" height="100" rx="16"/><use href="#icon-filter" x="635" y="530" color="#527c6d"/><text class="heading" x="825" y="558">Filter and rerank</text><text class="detail" x="825" y="589">Similarity floor · relevance</text>
   <path class="line" d="M825 616v40"/>
-  <rect class="accent" x="620" y="663" width="410" height="100" rx="16"/><text class="heading green" x="825" y="705">Select evidence</text><text class="detail green" x="825" y="736">Up to five reviewed excerpts</text>
+  <rect class="accent" x="620" y="663" width="410" height="100" rx="16"/><use href="#icon-check" x="635" y="677" color="#527c6d"/><text class="heading green" x="825" y="705">Select evidence</text><text class="detail green" x="825" y="736">Up to five reviewed excerpts</text>
   <text class="detail" x="550" y="865">The wizard tests prepared content before the final publication step.</text>
   <text class="detail" x="550" y="900">The public chat reads the active published résumé.</text>
 </svg>

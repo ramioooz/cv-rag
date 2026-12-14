@@ -1,8 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1090" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-labelledby="title desc">
   <title id="title">Visitor chat query path</title>
   <desc id="desc">A visitor question is validated and rate limited, then retrieved résumé evidence is checked. A cached answer, grounded answer, fallback, or error is returned.</desc>
   <defs>
     <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="#888581" stroke-width="1.5"/></marker>
+    <g id="icon-document" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2h10l5 5v15H4zM14 2v5h5M7 12h9M7 16h9"/></g>
+    <g id="icon-chat" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18v13H9l-5 4v-4H3zM7 9h10M7 13h7"/></g>
+    <g id="icon-check" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></g>
+    <g id="icon-search" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></g>
+    <g id="icon-database" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v13c0 4 16 4 16 0V5M4 11c0 4 16 4 16 0"/></g>
+    <g id="icon-spark" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/></g>
+    <g id="icon-filter" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18l-7 8v7l-4 2v-9z"/></g>
     <style>
       .line { fill:none; stroke:#888581; stroke-width:2.5; marker-end:url(#arrow) }
       .box { fill:#f2f0eb; stroke:#888581; stroke-width:1.2 }
@@ -13,23 +20,23 @@
       .branch { font:18px system-ui,sans-serif; fill:#555; text-anchor:middle }
     </style>
   </defs>
-  <rect width="1000" height="1090" fill="#fff"/>
-  <rect class="accent" x="275" y="25" width="450" height="90" rx="16"/><text class="heading green" x="500" y="63">Visitor question</text><text class="detail green" x="500" y="94">POST /api/chat</text>
+  <rect width="1000" height="1000" fill="#fff"/>
+  <rect class="accent" x="275" y="25" width="450" height="90" rx="16"/><use href="#icon-chat" x="290" y="38" color="#527c6d"/><text class="heading green" x="500" y="63">Visitor question</text><text class="detail green" x="500" y="94">POST /api/chat</text>
   <path class="line" d="M500 115v39"/>
-  <rect class="box" x="275" y="160" width="450" height="90" rx="16"/><text class="heading" x="500" y="198">Validate and rate-limit</text><text class="detail" x="500" y="229">Invalid or limited requests return an error</text>
+  <rect class="box" x="275" y="160" width="450" height="90" rx="16"/><use href="#icon-check" x="290" y="173" color="#527c6d"/><text class="heading" x="500" y="198">Validate and rate-limit</text><text class="detail" x="500" y="229">Invalid or limited requests return an error</text>
   <path class="line" d="M500 250v39"/>
-  <rect class="box" x="275" y="295" width="450" height="90" rx="16"/><text class="heading" x="500" y="333">Retrieve résumé evidence</text><text class="detail" x="500" y="364">Embed query · hybrid search · rerank</text>
+  <rect class="box" x="275" y="295" width="450" height="90" rx="16"/><use href="#icon-search" x="290" y="308" color="#527c6d"/><text class="heading" x="500" y="333">Retrieve résumé evidence</text><text class="detail" x="500" y="364">Embed query · hybrid search · rerank</text>
   <path class="line" d="M500 385v39"/>
-  <rect class="box" x="275" y="430" width="450" height="90" rx="16"/><text class="heading" x="500" y="468">Check optional answer cache</text><text class="detail" x="500" y="499">After retrieval</text>
+  <rect class="box" x="275" y="430" width="450" height="90" rx="16"/><use href="#icon-database" x="290" y="443" color="#527c6d"/><text class="heading" x="500" y="468">Check optional answer cache</text><text class="detail" x="500" y="499">After retrieval</text>
   <path class="line" d="M725 475H850v67"/><text class="branch" x="805" y="461">Cache hit</text>
   <rect class="accent" x="735" y="550" width="230" height="90" rx="16"/><text class="heading green" x="850" y="588">Cached answer</text><text class="detail green" x="850" y="619">Return response</text>
   <path class="line" d="M500 520v39"/><text class="branch" x="575" y="547">Cache miss</text>
-  <rect class="box" x="275" y="565" width="450" height="90" rx="16"/><text class="heading" x="500" y="603">Usable evidence?</text><text class="detail" x="500" y="634">Reviewed, safe excerpts</text>
+  <rect class="box" x="275" y="565" width="450" height="90" rx="16"/><use href="#icon-filter" x="290" y="578" color="#527c6d"/><text class="heading" x="500" y="603">Usable evidence?</text><text class="detail" x="500" y="634">Reviewed, safe excerpts</text>
   <path class="line" d="M275 610H150v75"/><text class="branch" x="190" y="596">No</text>
   <rect class="box" x="35" y="693" width="230" height="90" rx="16"/><text class="heading" x="150" y="731">Safe fallback</text><text class="detail" x="150" y="762">Insufficient evidence</text>
   <path class="line" d="M500 655v39"/><text class="branch" x="540" y="682">Yes</text>
-  <rect class="box" x="275" y="700" width="450" height="90" rx="16"/><text class="heading" x="500" y="738">Generate and validate</text><text class="detail" x="500" y="769">Model uses retrieved excerpts</text>
+  <rect class="box" x="275" y="700" width="450" height="90" rx="16"/><use href="#icon-spark" x="290" y="713" color="#527c6d"/><text class="heading" x="500" y="738">Generate and validate</text><text class="detail" x="500" y="769">Model uses retrieved excerpts</text>
   <path class="line" d="M500 790v39"/>
-  <rect class="accent" x="275" y="835" width="450" height="90" rx="16"/><text class="heading green" x="500" y="873">Return response</text><text class="detail green" x="500" y="904">Validated answer or safe fallback</text>
-  <text class="detail" x="500" y="1010">Provider and retrieval failures return an error, not a fabricated answer.</text>
+  <rect class="accent" x="275" y="835" width="450" height="90" rx="16"/><use href="#icon-chat" x="290" y="848" color="#527c6d"/><text class="heading green" x="500" y="873">Return response</text><text class="detail green" x="500" y="904">Validated answer or safe fallback</text>
+  <text class="detail" x="500" y="970">Provider and retrieval failures return an error, not a fabricated answer.</text>
 </svg>
