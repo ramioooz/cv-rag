@@ -40,8 +40,8 @@ export default async function Home() {
       <section id="portfolio-hero" className={`relative isolate grid items-center gap-[clamp(2rem,6vw,6rem)] py-[clamp(2.5rem,7vw,6rem)] max-[700px]:gap-[1.65rem] max-[700px]:pt-[1.65rem] max-[700px]:pb-8 ${isPublished ? "min-[701px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`}>
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 -z-10 h-96 opacity-65 motion-reduce:hidden w-screen max-w-none -translate-x-1/2 bg-[url('/portfolio-hero-waves.svg')] bg-cover bg-center sm:h-[28rem]" />
         <div className="min-w-0 wrap-anywhere">
-          {profile?.title && <p className="mb-3 font-heading text-[clamp(1rem,2vw,1.25rem)] font-semibold tracking-[.08em] text-[#ffdc91] uppercase">{profile.title}</p>}
-          <h1 className="text-[clamp(2.5rem,6vw,5rem)] leading-[.94] font-medium tracking-[-.06em] max-[700px]:leading-[.98]">{profile?.name ?? "Portfolio"}</h1>
+          {profile?.title && <p className="mb-3 font-heading text-[clamp(1rem,2vw,1.125rem)] font-semibold tracking-[.08em] text-[#ffdc91] uppercase">{profile.title}</p>}
+          <h1 className="text-[clamp(2.5rem,6vw,4.5rem)] leading-[.94] font-medium tracking-[-.06em] max-[700px]:leading-[.98]">{profile?.name ?? "Portfolio"}</h1>
         </div>
         {isPublished && <VisitorChat chatModelLabel={chatModelLabel} displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />}
       </section>
