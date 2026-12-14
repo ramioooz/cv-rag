@@ -37,6 +37,7 @@ configured in the admin area and stored in Supabase Vault.
 - [Analytics and privacy](#analytics-and-privacy)
 - [Admin workflows](#admin-workflows)
 - [Limitations](#limitations)
+- [Contributing](#contributing)
 - [License](#license)
 
 ## What is this
@@ -517,6 +518,11 @@ form for the complete review and publication workflow.
 Résumé extraction requires a PDF with selectable text. Redaction and
 instruction detection may miss unfamiliar content. Review the source and
 extracted text before publishing.
+
+## Contributing
+
+Bug reports, documentation improvements, and code contributions are welcome.
+See the [contribution guide](CONTRIBUTING.md) for local checks and pull request review.
 
 ## License
 
