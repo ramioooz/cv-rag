@@ -51,6 +51,12 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                     <PortfolioIcon name="chevron" className="size-4 transition-transform group-open:rotate-180" />
                   </summary>
                   <ul className="absolute right-0 top-full z-30 mt-[.45rem] min-w-40 rounded-[.65rem] border border-[#443931] bg-[#1d1815] p-[.35rem] shadow-[0_.75rem_2rem_#0006]">
+                    {downloadId && <li>
+                      <a href={`/api/resume/download?ingestionId=${downloadId}&disposition=inline`} target="_blank" rel="noreferrer"
+                        className="flex items-center gap-3 rounded-md px-3 py-2 text-[#f6efe6] hover:bg-[#332719] hover:text-[#ffdc91] focus-visible:outline-2 focus-visible:outline-amber-200">
+                        <PortfolioIcon name="cv" className="size-4 shrink-0 text-[#ffdc91]" />View CV
+                      </a>
+                    </li>}
                     <li><Link className="flex items-center gap-3 rounded-md px-3 py-2 text-[#f6efe6] hover:bg-[#332719] hover:text-[#ffdc91] focus-visible:outline-2 focus-visible:outline-amber-200" href="/privacy">
                       <PortfolioIcon name="privacy" className="size-4 shrink-0 text-[#ffdc91]" />Privacy information
                     </Link></li>
@@ -58,14 +64,13 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                   </ul>
                 </details>
               </li>
-              {downloadId && <li>
-                <a href={`/api/resume/download?ingestionId=${downloadId}&disposition=inline`} target="_blank" rel="noreferrer"
-                  className={action}>
-                  View CV
-                </a>
-              </li>}
+              <li><Link href="/admin" className={`${action} gap-2`}>
+                <PortfolioIcon name="settings" className="size-4 shrink-0" />Admin
+              </Link></li>
               {state?.status === "published" && <li>
-                <Link href="/#visitor-chat-title" className={action}>Ask my CV</Link>
+                <Link href="/#visitor-chat-title" className={`${action} gap-2`}>
+                  <PortfolioIcon name="chat" className="size-4 shrink-0" />Ask my CV
+                </Link>
               </li>}
             </ul>
           </nav>

@@ -43,12 +43,16 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("opens the approved active CV in a new tab after Contact", async () => {
+it("opens the approved active CV as the first item in More", async () => {
   const nav = await navigation();
   expect(nav).toContain(`href="/api/resume/download?ingestionId=${id}&amp;disposition=inline"`);
   expect(nav).toMatch(/<a\b[^>]*\btarget="_blank"[^>]*>[\s\S]*?View CV<\/a>/);
   expect(nav).not.toContain('download=""');
   expect(nav.indexOf("View CV")).toBeGreaterThan(nav.indexOf("Contact</a>"));
+  const more = nav.match(/<summary[^>]*>\s*More[\s\S]*?<\/details>/)?.[0] ?? "";
+  expect(more.indexOf("View CV")).toBeGreaterThan(-1);
+  expect(more.indexOf("View CV")).toBeLessThan(more.indexOf("Privacy information"));
+  expect(nav).toMatch(/href="\/admin"[^>]*>[\s\S]*?Admin<\/a>/);
 });
 
 it("hides CV viewing when consent is disabled", async () => {
