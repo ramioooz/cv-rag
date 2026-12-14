@@ -23,22 +23,22 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
       </a>
       <header className="relative z-20">
         <div className="mx-auto flex min-h-20 w-[calc(100%-2rem)] max-w-6xl flex-wrap items-center justify-between gap-2 border-b border-[#443931] py-3 sm:w-[calc(100%-3rem)]">
-          <Link href="/" className="flex min-w-0 items-center gap-3 font-heading text-xl font-semibold wrap-anywhere">
-            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[.65rem] border border-[#624a30] bg-[#332719] text-xs text-[#ffdc91]">{initials}</span>
+          <Link href="/" className="flex min-w-0 items-center gap-[.7rem] font-heading text-base font-[650] max-[700px]:text-xl wrap-anywhere">
+            <span aria-hidden="true" className="grid size-[2.2rem] shrink-0 place-items-center rounded-[.65rem] border border-[#624a30] bg-[#332719] text-xs text-[#ffdc91]">{initials}</span>
             {name}
           </Link>
           <nav aria-label="Portfolio navigation" className="ml-auto max-w-full">
             <ul className="flex flex-wrap items-center justify-end gap-2 text-sm text-stone-300 sm:gap-3">
               {availableSections.length > 0 && <li>
                 <details name="portfolio-menu" className="group relative">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-[.35rem] rounded-lg px-3 text-[#f6efe6] hover:text-[#ffdc91] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
                     Explore
                     <PortfolioIcon name="chevron" className="size-4 transition-transform group-open:rotate-180" />
                   </summary>
-                  <ul className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-xl border border-stone-700 bg-stone-900 p-2 shadow-xl">
+                  <ul className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-[.65rem] border border-[#443931] bg-[#1d1815] p-1.5 shadow-xl">
                     {availableSections.map(({ slug, title }) => (
-                      <li key={slug}><Link className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href={`/${slug}`}>
-                        <PortfolioIcon name={slug} className="size-4 text-amber-200" />{title}
+                      <li key={slug}><Link className="flex items-center gap-3 rounded-md px-3 py-2 text-[#f6efe6] hover:bg-[#332719] hover:text-[#ffdc91] focus-visible:outline-2 focus-visible:outline-amber-200" href={`/${slug}`}>
+                        <PortfolioIcon name={slug} className="size-4 shrink-0 text-[#ffdc91]" />{title}
                       </Link></li>
                     ))}
                   </ul>
@@ -46,13 +46,13 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
               </li>}
               <li>
                 <details name="portfolio-menu" className="group relative">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-[.35rem] rounded-lg px-3 text-[#f6efe6] hover:text-[#ffdc91] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
                     More
                     <PortfolioIcon name="chevron" className="size-4 transition-transform group-open:rotate-180" />
                   </summary>
-                  <ul className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-xl border border-stone-700 bg-stone-900 p-2 shadow-xl">
-                    <li><Link className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href="/privacy">
-                      <PortfolioIcon name="privacy" className="size-4 text-amber-200" />Privacy information
+                  <ul className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-[.65rem] border border-[#443931] bg-[#1d1815] p-1.5 shadow-xl">
+                    <li><Link className="flex items-center gap-3 rounded-md px-3 py-2 text-[#f6efe6] hover:bg-[#332719] hover:text-[#ffdc91] focus-visible:outline-2 focus-visible:outline-amber-200" href="/privacy">
+                      <PortfolioIcon name="privacy" className="size-4 shrink-0 text-[#ffdc91]" />Privacy information
                     </Link></li>
 
                   </ul>

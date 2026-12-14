@@ -169,7 +169,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
           </h2>
           <p className="mt-1 text-sm text-[#b9afa4]">Explore my work in your own words.</p>
         </div>
-        {chatModelLabel && <span className="wrap-anywhere rounded-full border border-[#443931] px-3 py-1 text-sm text-[#b9afa4]">Powered by <strong className="text-[#ffdc91]">{chatModelLabel}</strong></span>}
+        {chatModelLabel && <span className="wrap-anywhere rounded-full border border-[#443931] px-2.5 py-1 text-xs text-[#b9afa4]">Powered by <strong className="text-[#ffdc91]">{chatModelLabel}</strong></span>}
       </header>
       <div className="px-4 pt-4 pb-5 sm:px-6">
         {messages.length > 0 && <div className="mb-3 text-right">
@@ -193,7 +193,8 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
             return content && (
               <article key={message.id} className={message.role === "user"
                 ? "ml-auto w-fit max-w-[92%] rounded-xl rounded-br-sm bg-[#3c2e20] px-4 py-3"
-                : "border-l border-[#624a30] pl-4"}>
+                : "relative pl-12"}>
+                {message.role === "assistant" && <span aria-hidden="true" className="absolute top-0 left-0 grid size-[2.2rem] place-items-center rounded-[.65rem] border border-[#624a30] bg-[#332719] text-[#ffdc91]">✦</span>}
                 <h3 className="text-sm font-semibold text-amber-200">{message.role === "user" ? "You" : "Portfolio assistant"}</h3>
                 {message.role === "assistant"
                   ? <AssistantAnswer content={content} />
