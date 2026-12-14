@@ -41,18 +41,16 @@ export default async function Home() {
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 -z-10 h-96 opacity-65 motion-reduce:hidden w-screen max-w-none -translate-x-1/2 bg-[url('/portfolio-hero-waves.svg')] bg-cover bg-center sm:h-[28rem]" />
         <div className="min-w-0 wrap-anywhere">
           {profile?.title && <p className="mb-3 font-heading text-base font-semibold tracking-[.08em] text-[#ffdc91] uppercase sm:text-xl">{profile.title}</p>}
-          <h1 className="text-[clamp(2.75rem,7.4vw,6rem)] leading-[.96] font-medium tracking-[-.06em]">{profile?.name ?? "Portfolio"}</h1>
+          <h1 className="text-[clamp(2.5rem,6vw,5rem)] leading-[.96] font-medium tracking-[-.06em]">{profile?.name ?? "Portfolio"}</h1>
         </div>
         {isPublished && <VisitorChat chatModelLabel={chatModelLabel} displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />}
       </section>
       {profile && (profile.summary || portrait) && (
-        <section aria-labelledby="portfolio-about" className={`mt-12 grid items-start gap-5 border-y border-[#443931] py-8 sm:gap-8 ${portrait ? "md:grid-cols-[minmax(9rem,1fr)_minmax(0,3fr)]" : "md:grid-cols-[auto_minmax(0,1fr)]"}`}>
-          <div>
-            <h2 id="portfolio-about" className="text-2xl font-semibold text-stone-200">About</h2>
-            {portrait && <Image src={`/api/portfolio/image?path=${encodeURIComponent(portrait)}`}
-              alt={`Portrait of ${profile.name}`} width={256} height={256} unoptimized
-              className="mt-4 aspect-square w-40 rounded-xl border border-stone-700 object-cover md:w-full" />}
-          </div>
+        <section aria-labelledby="portfolio-about" className={`mt-12 grid items-start gap-x-8 gap-y-4 border-y border-[#443931] py-8 ${portrait ? "md:grid-cols-[minmax(9rem,1fr)_minmax(0,3fr)]" : "md:grid-cols-[auto_minmax(0,1fr)]"}`}>
+          <h2 id="portfolio-about" className={`text-2xl font-semibold text-stone-200 ${portrait ? "md:col-span-2" : ""}`}>About</h2>
+          {portrait && <Image src={`/api/portfolio/image?path=${encodeURIComponent(portrait)}`}
+            alt={`Portrait of ${profile.name}`} width={256} height={256} unoptimized
+            className="aspect-square w-40 rounded-xl border border-stone-700 object-cover md:w-full" />}
           {profile.summary && <p className="min-w-0 whitespace-pre-line wrap-anywhere text-base leading-relaxed text-[#b9afa4]">{profile.summary}</p>}
         </section>
       )}
