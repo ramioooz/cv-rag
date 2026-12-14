@@ -67,6 +67,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
               </li>
               <li><Link href="/admin" target="_blank" rel="noopener noreferrer" className={`${action} gap-2`}>
                 <PortfolioIcon name="settings" className="size-4 shrink-0" />Admin
+                <PortfolioIcon name="external" className="size-4 shrink-0" />
               </Link></li>
               {state?.status === "published" && <li>
                 <AskChatLink className={`${action} gap-2`} />
