@@ -42,7 +42,7 @@ function ExperienceDetails({ details, summary }: { details?: ExperienceDetail[];
   if (!blocks.length) return null;
 
   return (
-    <div className="mt-3 space-y-3 leading-7 text-stone-300">
+    <div className="mt-3 space-y-3 max-w-[67ch] leading-relaxed text-[#b9afa4]">
       {blocks.map(({ kind, items }, index) => {
         if (kind === "paragraph") return <p key={index} className="whitespace-pre-line">{items[0]}</p>;
         const List = kind === "numbered" ? "ol" : "ul";
@@ -65,7 +65,7 @@ function SectionContent({ section, profile }: { section: Section; profile: Portf
           {(organization || period) && (
             <p className="mb-2 text-sm text-[#ffdc91]">{[period, organization].filter(Boolean).join(" · ")}</p>
           )}
-          <h2 className="text-xl font-semibold sm:text-2xl">{role}</h2>
+          <h2 className="text-xl leading-tight font-bold sm:text-2xl">{role}</h2>
           <ExperienceDetails details={details} summary={summary} />
         </article>
       ));
@@ -73,8 +73,8 @@ function SectionContent({ section, profile }: { section: Section; profile: Portf
     case "projects":
       content = profile.projects.length > 0 && profile.projects.map(({ name, description, url }, index) => (
         <article key={index} className={card}>
-          <h2 className="text-xl font-semibold sm:text-2xl">{name}</h2>
-          {description && <p className="mt-3 whitespace-pre-line leading-7 text-stone-300">{description}</p>}
+          <h2 className="text-xl leading-tight font-bold sm:text-2xl">{name}</h2>
+          {description && <p className="mt-4 whitespace-pre-line max-w-[67ch] leading-relaxed text-[#b9afa4]">{description}</p>}
           {url && <a className={publicLink + " mt-3 inline-block"} href={url} aria-label={"View project " + name}>View project</a>}
         </article>
       ));
@@ -82,9 +82,9 @@ function SectionContent({ section, profile }: { section: Section; profile: Portf
     case "education":
       content = profile.education && profile.education.length > 0 && profile.education.map(({ qualification, institution, period, details }, index) => (
         <article key={index} className={card}>
-          <h2 className="text-xl font-semibold sm:text-2xl">{qualification}</h2>
+          <h2 className="text-xl leading-tight font-bold sm:text-2xl">{qualification}</h2>
           {(institution || period) && <p className="mt-1 text-sm text-amber-200">{[institution, period].filter(Boolean).join(" · ")}</p>}
-          {details && <p className="mt-3 whitespace-pre-line leading-7 text-stone-300">{details}</p>}
+          {details && <p className="mt-4 whitespace-pre-line max-w-[67ch] leading-relaxed text-[#b9afa4]">{details}</p>}
         </article>
       ));
       break;
