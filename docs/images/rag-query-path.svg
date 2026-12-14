@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#94a3b8"/>
+    </marker>
+    <style>
+  .bg { fill: #f8fafc; }
+  .title { font-size: 27px; font-weight: 700; fill: #0f172a; letter-spacing: -0.02em; }
+  .subtitle { font-size: 14px; fill: #64748b; }
+  .lane { font-size: 11px; font-weight: 700; fill: #475569; letter-spacing: 0.12em; }
+  .box { fill: #ffffff; stroke: #e2e8f0; stroke-width: 1.5; }
+  .box-accent { fill: #eef2ff; stroke: #c7d2fe; }
+  .box-teal { fill: #f0fdfa; stroke: #99f6e4; }
+  .box-amber { fill: #fffbeb; stroke: #fde68a; }
+  .label { font-size: 15px; font-weight: 600; fill: #1e293b; }
+  .sub { font-size: 11px; fill: #64748b; }
+  .stage { font-size: 11px; font-weight: 700; fill: #ffffff; }
+  .arrow { stroke: #94a3b8; stroke-width: 2; fill: none; marker-end: url(#arrow); }
+  .icon { fill: none; stroke: #4f46e5; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-teal { fill: none; stroke: #0d9488; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-amber { fill: none; stroke: #d97706; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .note { font-size: 11px; fill: #64748b; font-style: italic; }
+</style>
+  </defs>
+
+<rect class="bg" width="1200" height="660" rx="18"/>
+<text class="title" x="40" y="52">Query path</text>
+<text class="subtitle" x="40" y="78">Visitor chat request lifecycle — from question to streamed answer</text>
+<rect class="box " x="40" y="120" width="190" height="100" rx="14"/>
+<circle cx="58" cy="138" r="11" fill="#4f46e5"/>
+<text class="stage" x="58" y="142" text-anchor="middle">1</text>
+<g transform="translate(121.0,136)"><circle cx="14" cy="9" r="5" class="icon"/><path d="M4 26c0-6 4.5-9 10-9s10 3 10 9" class="icon"/></g>
+<text class="label" x="135.0" y="186.0" text-anchor="middle">Visitor</text>
+<text class="sub" x="135.0" y="204.0" text-anchor="middle">asks a question</text>
+<rect class="box " x="270" y="120" width="190" height="100" rx="14"/>
+<circle cx="288" cy="138" r="11" fill="#4f46e5"/>
+<text class="stage" x="288" y="142" text-anchor="middle">2</text>
+<g transform="translate(351.0,136)"><rect x="4" y="4" width="20" height="8" rx="2" class="icon"/><rect x="4" y="16" width="20" height="8" rx="2" class="icon"/><circle cx="8" cy="8" r="1.4" class="icon"/><circle cx="8" cy="20" r="1.4" class="icon"/></g>
+<text class="label" x="365.0" y="186.0" text-anchor="middle">POST /api/chat</text>
+<text class="sub" x="365.0" y="204.0" text-anchor="middle">parse + validate</text>
+<rect class="box " x="500" y="120" width="190" height="100" rx="14"/>
+<circle cx="518" cy="138" r="11" fill="#4f46e5"/>
+<text class="stage" x="518" y="142" text-anchor="middle">3</text>
+<g transform="translate(581.0,136)"><path d="M14 3l9 3v7c0 6-4 10-9 12-5-2-9-6-9-12V6z" class="icon"/><path d="M9 14l3 3 6-6" class="icon"/></g>
+<text class="label" x="595.0" y="186.0" text-anchor="middle">Rate limit</text>
+<text class="sub" x="595.0" y="204.0" text-anchor="middle">per-client + budgets</text>
+<rect class="box " x="730" y="120" width="190" height="100" rx="14"/>
+<circle cx="748" cy="138" r="11" fill="#4f46e5"/>
+<text class="stage" x="748" y="142" text-anchor="middle">4</text>
+<g transform="translate(811.0,136)"><circle cx="12" cy="12" r="7" class="icon"/><line x1="17" y1="17" x2="24" y2="24" class="icon"/></g>
+<text class="label" x="825.0" y="186.0" text-anchor="middle">Retrieval</text>
+<text class="sub" x="825.0" y="204.0" text-anchor="middle">embed → hybrid → rerank</text>
+<rect class="box box-accent" x="730" y="360" width="190" height="100" rx="14"/>
+<circle cx="748" cy="378" r="11" fill="#4f46e5"/>
+<text class="stage" x="748" y="382" text-anchor="middle">5</text>
+<g transform="translate(811.0,376)"><path d="M7 3h10l5 5v17H7z" class="icon"/><path d="M17 3v5h5" class="icon"/><line x1="10" y1="14" x2="20" y2="14" class="icon"/><line x1="10" y1="18" x2="20" y2="18" class="icon"/></g>
+<text class="label" x="825.0" y="426.0" text-anchor="middle">Grounded prompt</text>
+<text class="sub" x="825.0" y="444.0" text-anchor="middle">top-5 reviewed chunks</text>
+<rect class="box box-accent" x="500" y="360" width="190" height="100" rx="14"/>
+<circle cx="518" cy="378" r="11" fill="#4f46e5"/>
+<text class="stage" x="518" y="382" text-anchor="middle">6</text>
+<g transform="translate(581.0,376)"><path d="M14 3l2.5 7 7 2.5-7 2.5L14 22l-2.5-7-7-2.5 7-2.5z" class="icon"/></g>
+<text class="label" x="595.0" y="426.0" text-anchor="middle">Chat model</text>
+<text class="sub" x="595.0" y="444.0" text-anchor="middle">Gemini default</text>
+<rect class="box box-accent" x="270" y="360" width="190" height="100" rx="14"/>
+<circle cx="288" cy="378" r="11" fill="#4f46e5"/>
+<text class="stage" x="288" y="382" text-anchor="middle">7</text>
+<g transform="translate(351.0,376)"><path d="M3 14h4l3-7 4 14 3-7h8" class="icon"/></g>
+<text class="label" x="365.0" y="426.0" text-anchor="middle">Stream</text>
+<text class="sub" x="365.0" y="444.0" text-anchor="middle">answer + suggestions</text>
+<rect class="box box-amber" x="500" y="520" width="190" height="90" rx="14"/>
+<g transform="translate(581.0,536)"><path d="M14 4l11 19H3z" class="icon-amber"/><line x1="14" y1="12" x2="14" y2="18" class="icon-amber"/><circle cx="14" cy="21" r="1.2" class="icon-amber"/></g>
+<text class="label" x="595.0" y="581.0" text-anchor="middle">Fallback</text>
+<text class="sub" x="595.0" y="599.0" text-anchor="middle">unsupported → safe answer</text>
+<line class="arrow" x1="230" y1="170" x2="270" y2="170"/>
+<line class="arrow" x1="460" y1="170" x2="500" y2="170"/>
+<line class="arrow" x1="690" y1="170" x2="730" y2="170"/>
+<line class="arrow" x1="825" y1="220" x2="825" y2="360"/>
+<line class="arrow" x1="730" y1="410" x2="690" y2="410"/>
+<line class="arrow" x1="500" y1="410" x2="460" y2="410"/>
+<line class="arrow" x1="595" y1="460" x2="595" y2="520"/>
+<text class="note" x="40" y="640">Rate-limit denial returns HTTP 429 before retrieval. Unsupported questions receive a safe fallback instead of invented facts.</text>
+</svg>

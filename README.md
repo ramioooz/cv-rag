@@ -57,22 +57,23 @@ credentials, database, domain, and provider accounts before launch.
 
 ## How it works
 
-```
-                        ┌──────────────────────────┐
-   Visitor browser ───► │  Next.js app (portfolio)  │
-                        │    /(portfolio) pages    │
-                        │    /admin workspace      │
-                        │    /api routes           │
-                        └──────┬───────────┬───────┘
-                               │           │
-                    ┌──────────▼──┐   ┌─────▼────────────┐
-                    │  Supabase   │   │  AI providers    │
-                    │  Postgres   │   │  chat + embeddings
-                    │  Storage    │   │  (Gemini default)│
-                    │  Vault      │   └──────────────────┘
-                    │  (RLS)      │
-                    └─────────────┘
-```
+The app is a Next.js portfolio with an admin workspace and a backend built on
+Supabase. Two diagrams show the two levels of the résumé-grounded chat:
+
+### Query path
+
+The visitor-facing request lifecycle — from a question to a streamed, grounded
+answer (or a safe fallback).
+
+![Query path diagram: visitor asks a question, POST /api/chat, rate limit, retrieval, grounded prompt, chat model, stream, fallback](docs/images/rag-query-path.svg)
+
+### Retrieval pipeline
+
+How a question becomes grounded context — the publish side (PDF → extract →
+chunk → review → embed → store) and the query side (question → embed → hybrid
+search → cosine floor → rerank → top-5).
+
+![Retrieval pipeline diagram: publish side and query side with Supabase vector store in the middle](docs/images/rag-retrieval-pipeline.svg)
 
 - **Portfolio pages** render published profile sections and are proxied for
   lightweight server-side request analytics.
