@@ -93,7 +93,7 @@ it.each(cases)("denies $name before costly work", async (spec) => {
   if (spec.name === "sign-in") {
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe(
-      "https://portfolio.test/admin/sign-in?next=%2Fadmin%2Fprovider-settings&error=rate-limited",
+      "https://portfolio.test/admin/sign-in?next=%2Fadmin&error=rate-limited",
     );
   } else {
     expect(response.status).toBe(429);
