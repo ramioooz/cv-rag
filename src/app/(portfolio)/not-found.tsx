@@ -8,7 +8,7 @@ export default function PortfolioNotFound() {
         <span aria-hidden="true" className="h-12 border-l border-[#443931]" />
         <p className="text-[#b9afa4]">This page could not be found.</p>
       </div>
-      <Link href="/" className="mt-8 inline-flex items-center gap-2 rounded-lg border border-amber-200 px-5 py-3 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200">
+      <Link href="/" className="mt-8 inline-flex items-center gap-2 rounded-lg border border-amber-200 px-5 py-3 text-[#ffdc91] hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200">
         Back to portfolio
       </Link>
     </section>
