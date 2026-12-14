@@ -65,7 +65,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                 </a>
               </li>}
               {state?.status === "published" && <li>
-                <a href="/#visitor-chat-title" className={action}>Ask my CV</a>
+                <Link href="/#visitor-chat-title" className={action}>Ask my CV</Link>
               </li>}
             </ul>
           </nav>
