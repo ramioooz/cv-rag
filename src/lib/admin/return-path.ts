@@ -1,4 +1,7 @@
+export const defaultAdminPath = "/admin";
+
 const allowedAdminPaths = new Set([
+  defaultAdminPath,
   "/admin/provider-settings",
   "/admin/rag-wizard",
   "/admin/public-profile-settings",
@@ -8,5 +11,5 @@ const allowedAdminPaths = new Set([
 export function safeAdminReturnPath(value: unknown): string {
   return typeof value === "string" && allowedAdminPaths.has(value)
     ? value
-    : "/admin/provider-settings";
+    : defaultAdminPath;
 }
