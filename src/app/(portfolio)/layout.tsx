@@ -21,7 +21,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
       <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-30 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
         Skip to content
       </a>
-      <header className="relative z-20">
+      <header className="relative z-20 subpixel-antialiased">
         <div className="mx-auto flex min-h-20 w-[calc(100%-2rem)] max-w-6xl flex-wrap items-center justify-between gap-2 border-b border-[#443931] py-3 sm:w-[calc(100%-3rem)]">
           <Link href="/" className="flex min-w-0 items-center gap-[.7rem] font-heading text-base font-[650] max-[700px]:text-xl wrap-anywhere">
             <span aria-hidden="true" className="grid size-[2.2rem] shrink-0 place-items-center rounded-[.65rem] border border-[#624a30] bg-[#332719] text-xs text-[#ffdc91]">{initials}</span>
