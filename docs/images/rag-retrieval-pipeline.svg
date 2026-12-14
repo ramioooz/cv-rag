@@ -1,104 +1,40 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 810" font-family="ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
-
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1120" role="img" aria-labelledby="title desc">
+  <title id="title">Résumé publishing and retrieval</title>
+  <desc id="desc">An administrator reviews and publishes résumé chunks and embeddings. A visitor question is embedded, searched, filtered and reranked to select context.</desc>
   <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
-      <path d="M 0 0 L 10 5 L 0 10 z" fill="#a8a29e"/>
-    </marker>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1l5 3-5 3" fill="none" stroke="#888581" stroke-width="1.5"/></marker>
     <style>
-  .bg { fill: #fdfcf9; }
-  .title { font-size: 40px; font-weight: 700; fill: #1c1917; letter-spacing: -0.02em; }
-  .subtitle { font-size: 20px; fill: #57534e; }
-  .lane { font-size: 16px; font-weight: 700; fill: #78716c; letter-spacing: 0.12em; }
-  .box-cream { fill: #f7f5f0; stroke: #ddd6cc; stroke-width: 2.5; }
-  .box-mint { fill: #e7f6ec; stroke: #9fd9b6; stroke-width: 2.5; }
-  .label { font-size: 30px; font-weight: 700; fill: #1c1917; }
-  .label-mint { fill: #14532d; }
-  .sub { font-size: 20px; fill: #57534e; }
-  .sub-mint { fill: #166534; }
-  .arrow { stroke: #a8a29e; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
-  .icon { fill: none; stroke: #44403c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-  .icon-mint { fill: none; stroke: #15803d; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-  .note { font-size: 18px; fill: #44403c; }
-</style>
+      .line { fill:none; stroke:#888581; stroke-width:2.5; marker-end:url(#arrow) }
+      .box { fill:#f2f0eb; stroke:#888581; stroke-width:1.2 }
+      .accent { fill:#e2f4ed; stroke:#499a7f; stroke-width:1.2 }
+      .heading { font:600 24px system-ui,sans-serif; fill:#393939; text-anchor:middle }
+      .detail { font:19px system-ui,sans-serif; fill:#5d5d5d; text-anchor:middle }
+      .green { fill:#075640 }
+      .lane { font:600 22px system-ui,sans-serif; fill:#4a4a4a; text-anchor:middle }
+    </style>
   </defs>
-
-<rect class="bg" width="1600" height="810" rx="22"/>
-<text class="title" x="50" y="66">Retrieval pipeline</text>
-<text class="subtitle" x="50" y="104">How a question becomes grounded context — publish side and query side</text>
-<text class="lane" x="50" y="136">PUBLISH SIDE</text>
-<text class="lane" x="50" y="472">QUERY SIDE</text>
-
-<rect class="box-cream" x="126" y="150" width="255" height="165" rx="22"/>
-<g transform="translate(254.0,170)"><path d="M7 3h10l5 5v17H7z" class="icon"/><path d="M17 3v5h5" class="icon"/><text x="14" y="20" text-anchor="middle" font-size="8" font-weight="700" fill="#44403c">PDF</text></g>
-<text class="label" x="253.5" y="250.0" text-anchor="middle">PDF upload</text>
-<text class="sub" x="253.5" y="278.0" text-anchor="middle">4 MiB · 25 pages</text>
-
-<rect class="box-cream" x="399" y="150" width="255" height="165" rx="22"/>
-<g transform="translate(518.0,170)"><path d="M7 3h10l5 5v17H7z" class="icon"/><path d="M17 3v5h5" class="icon"/><line x1="10" y1="14" x2="20" y2="14" class="icon"/><line x1="10" y1="18" x2="20" y2="18" class="icon"/></g>
-<text class="label" x="526.5" y="250.0" text-anchor="middle">Extract text</text>
-<text class="sub" x="526.5" y="278.0" text-anchor="middle">selectable text</text>
-
-<rect class="box-cream" x="672" y="150" width="255" height="165" rx="22"/>
-<g transform="translate(790.0,170)"><rect x="4" y="4" width="9" height="9" rx="2" class="icon"/><rect x="15" y="4" width="9" height="9" rx="2" class="icon"/><rect x="4" y="15" width="9" height="9" rx="2" class="icon"/><rect x="15" y="15" width="9" height="9" rx="2" class="icon"/></g>
-<text class="label" x="799.5" y="250.0" text-anchor="middle">Chunk</text>
-<text class="sub" x="799.5" y="278.0" text-anchor="middle">~400 words</text>
-
-<rect class="box-cream" x="945" y="150" width="255" height="165" rx="22"/>
-<g transform="translate(1062.0,170)"><path d="M5 14l5 5L19 8" class="icon"/><circle cx="14" cy="14" r="11" class="icon"/></g>
-<text class="label" x="1072.5" y="250.0" text-anchor="middle">Review + redact</text>
-<text class="sub" x="1072.5" y="278.0" text-anchor="middle">human approval</text>
-
-<rect class="box-cream" x="1218" y="150" width="255" height="165" rx="22"/>
-<g transform="translate(1335.0,170)"><circle cx="14" cy="14" r="4" class="icon"/><circle cx="14" cy="14" r="9" class="icon" stroke-dasharray="3 3"/><circle cx="14" cy="14" r="12" class="icon" stroke-dasharray="2 4"/></g>
-<text class="label" x="1345.5" y="250.0" text-anchor="middle">Embed</text>
-<text class="sub" x="1345.5" y="278.0" text-anchor="middle">chunk vectors</text>
-
-<rect class="box-mint" x="600" y="345" width="400" height="145" rx="22"/>
-<g transform="translate(786.0,363)"><ellipse cx="14" cy="7" rx="10" ry="4" class="icon-mint"/><path d="M4 7v14c0 2.2 4.5 4 10 4s10-1.8 10-4V7" class="icon-mint"/><path d="M4 14c0 2.2 4.5 4 10 4s10-1.8 10-4" class="icon-mint"/></g>
-<text class="label label-mint" x="800.0" y="425.0" text-anchor="middle">Supabase vector store</text>
-<text class="sub sub-mint" x="800.0" y="452.0" text-anchor="middle">chunks + embeddings + RLS</text>
-
-<rect class="box-cream" x="20" y="505" width="245" height="165" rx="22"/>
-<g transform="translate(133.0,525)"><circle cx="14" cy="14" r="11" class="icon"/><text x="14" y="19" text-anchor="middle" font-size="14" font-weight="700" fill="#44403c">?</text></g>
-<text class="label" x="142.5" y="605.0" text-anchor="middle">Question</text>
-<text class="sub" x="142.5" y="633.0" text-anchor="middle">visitor asks</text>
-
-<rect class="box-cream" x="282" y="505" width="245" height="165" rx="22"/>
-<g transform="translate(400.0,525)"><circle cx="14" cy="14" r="4" class="icon"/><circle cx="14" cy="14" r="9" class="icon" stroke-dasharray="3 3"/><circle cx="14" cy="14" r="12" class="icon" stroke-dasharray="2 4"/></g>
-<text class="label" x="404.5" y="605.0" text-anchor="middle">Embed query</text>
-<text class="sub" x="404.5" y="633.0" text-anchor="middle">same model</text>
-
-<rect class="box-cream" x="544" y="505" width="245" height="165" rx="22"/>
-<g transform="translate(662.0,525)"><circle cx="10" cy="10" r="6" class="icon"/><circle cx="18" cy="18" r="6" class="icon"/></g>
-<text class="label" x="666.5" y="605.0" text-anchor="middle">Hybrid search</text>
-<text class="sub" x="666.5" y="633.0" text-anchor="middle">vector + full-text</text>
-
-<rect class="box-cream" x="806" y="505" width="245" height="165" rx="22"/>
-<g transform="translate(924.0,525)"><path d="M4 20h20" class="icon"/><path d="M4 20V8l6 4 6-6 6 4" class="icon"/></g>
-<text class="label" x="928.5" y="605.0" text-anchor="middle">Cosine floor</text>
-<text class="sub" x="928.5" y="633.0" text-anchor="middle" font-size="16">RESUME_MIN_SIMILARITY</text>
-
-<rect class="box-cream" x="1068" y="505" width="245" height="165" rx="22"/>
-<g transform="translate(1186.0,525)"><path d="M6 6h12M6 12h9M6 18h6" class="icon"/><path d="M20 6l-3 3 3 3" class="icon"/></g>
-<text class="label" x="1190.5" y="605.0" text-anchor="middle">Rerank</text>
-<text class="sub" x="1190.5" y="633.0" text-anchor="middle">fusion + proximity</text>
-
-<rect class="box-mint" x="1330" y="505" width="245" height="165" rx="22"/>
-<g transform="translate(1448.0,525)"><path d="M14 3l2.5 7 7 2.5-7 2.5L14 22l-2.5-7-7-2.5 7-2.5z" class="icon-mint"/></g>
-<text class="label label-mint" x="1452.5" y="605.0" text-anchor="middle">Top-5 chunks</text>
-<text class="sub sub-mint" x="1452.5" y="633.0" text-anchor="middle">grounded context</text>
-
-<line class="arrow" x1="381" y1="232" x2="399" y2="232"/>
-<line class="arrow" x1="654" y1="232" x2="672" y2="232"/>
-<line class="arrow" x1="927" y1="232" x2="945" y2="232"/>
-<line class="arrow" x1="1200" y1="232" x2="1218" y2="232"/>
-<path class="arrow" d="M 1345.5 315 L 1345.5 331 L 800 331 L 800 345"/>
-<path class="arrow" d="M 800 490 L 800 502 L 666.5 502 L 666.5 505"/>
-<line class="arrow" x1="265" y1="587" x2="282" y2="587"/>
-<line class="arrow" x1="527" y1="587" x2="544" y2="587"/>
-<line class="arrow" x1="789" y1="587" x2="806" y2="587"/>
-<line class="arrow" x1="1051" y1="587" x2="1068" y2="587"/>
-<line class="arrow" x1="1313" y1="587" x2="1330" y2="587"/>
-
-<text class="note" x="50" y="786">Publish side writes reviewed chunks and embeddings to the store. Query side reads them: embed the question, hybrid-search, filter by cosine floor, rerank, and return the top-5 chunks.</text>
+  <rect width="1100" height="1120" fill="#fff"/>
+  <text class="lane" x="275" y="47">Publish a résumé</text>
+  <text class="lane" x="825" y="47">Answer a question</text>
+  <rect class="accent" x="70" y="75" width="410" height="100" rx="16"/><text class="heading green" x="275" y="117">Upload PDF</text><text class="detail green" x="275" y="148">Selectable text</text>
+  <path class="line" d="M275 175v40"/>
+  <rect class="box" x="70" y="222" width="410" height="100" rx="16"/><text class="heading" x="275" y="264">Extract and chunk</text><text class="detail" x="275" y="295">Up to 400 words per chunk</text>
+  <path class="line" d="M275 322v40"/>
+  <rect class="box" x="70" y="369" width="410" height="100" rx="16"/><text class="heading" x="275" y="411">Review and approve</text><text class="detail" x="275" y="442">Check text and private details</text>
+  <path class="line" d="M275 469v40"/>
+  <rect class="box" x="70" y="516" width="410" height="100" rx="16"/><text class="heading" x="275" y="558">Create embeddings</text><text class="detail" x="275" y="589">Test retrieval and review profile</text>
+  <path class="line" d="M275 616v40"/>
+  <rect class="accent" x="70" y="663" width="410" height="100" rx="16"/><text class="heading green" x="275" y="705">Publish to Supabase</text><text class="detail green" x="275" y="736">Reviewed chunks and vectors</text>
+  <rect class="accent" x="620" y="75" width="410" height="100" rx="16"/><text class="heading green" x="825" y="117">Visitor question</text><text class="detail green" x="825" y="148">With bounded conversation context</text>
+  <path class="line" d="M825 175v40"/>
+  <rect class="box" x="620" y="222" width="410" height="100" rx="16"/><text class="heading" x="825" y="264">Embed query</text><text class="detail" x="825" y="295">Active embedding model</text>
+  <path class="line" d="M825 322v40"/>
+  <rect class="box" x="620" y="369" width="410" height="100" rx="16"/><text class="heading" x="825" y="411">Hybrid search</text><text class="detail" x="825" y="442">Vector and full-text candidates</text>
+  <path class="line" d="M480 713H550V419h63"/>
+  <path class="line" d="M825 469v40"/>
+  <rect class="box" x="620" y="516" width="410" height="100" rx="16"/><text class="heading" x="825" y="558">Filter and rerank</text><text class="detail" x="825" y="589">Similarity floor · relevance</text>
+  <path class="line" d="M825 616v40"/>
+  <rect class="accent" x="620" y="663" width="410" height="100" rx="16"/><text class="heading green" x="825" y="705">Select evidence</text><text class="detail green" x="825" y="736">Up to five reviewed excerpts</text>
+  <text class="detail" x="550" y="865">The wizard tests prepared content before the final publication step.</text>
+  <text class="detail" x="550" y="900">The public chat reads the active published résumé.</text>
 </svg>
