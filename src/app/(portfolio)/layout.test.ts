@@ -52,7 +52,7 @@ it("opens the approved active CV as the first item in More", async () => {
   const more = nav.match(/<summary[^>]*>\s*More[\s\S]*?<\/details>/)?.[0] ?? "";
   expect(more.indexOf("View CV")).toBeGreaterThan(-1);
   expect(more.indexOf("View CV")).toBeLessThan(more.indexOf("Privacy information"));
-  expect(nav).toMatch(/href="\/admin"[^>]*>[\s\S]*?Admin<\/a>/);
+  expect(nav).toMatch(/<a\b(?=[^>]*href="\/admin")(?=[^>]*target="_blank")(?=[^>]*rel="noopener noreferrer")[^>]*>[\s\S]*?Admin<\/a>/);
 });
 
 it("hides CV viewing when consent is disabled", async () => {
