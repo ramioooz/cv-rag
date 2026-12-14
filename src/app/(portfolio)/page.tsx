@@ -37,7 +37,7 @@ export default async function Home() {
     : undefined;
   return (
     <>
-      <section className={`relative isolate grid items-center gap-8 sm:gap-12 ${isPublished ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`}>
+      <section id="portfolio-hero" className={`relative isolate grid items-center gap-[clamp(2rem,6vw,6rem)] py-[clamp(2.5rem,7vw,6rem)] max-[700px]:gap-[1.65rem] max-[700px]:pt-[1.65rem] max-[700px]:pb-8 ${isPublished ? "min-[701px]:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]" : ""}`}>
         <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-0 -z-10 h-96 opacity-65 motion-reduce:hidden w-screen max-w-none -translate-x-1/2 bg-[url('/portfolio-hero-waves.svg')] bg-cover bg-center sm:h-[28rem]" />
         <div className="min-w-0 wrap-anywhere">
           {profile?.title && <p className="mb-3 font-heading text-base font-semibold tracking-[.08em] text-[#ffdc91] uppercase sm:text-xl">{profile.title}</p>}
@@ -46,7 +46,7 @@ export default async function Home() {
         {isPublished && <VisitorChat chatModelLabel={chatModelLabel} displayName={profile?.name} topics={cards.map(({ slug }) => slug).filter((slug) => slug !== "contact")} />}
       </section>
       {profile && (profile.summary || portrait) && (
-        <section aria-labelledby="portfolio-about" className={`mt-12 grid items-start gap-x-8 gap-y-4 border-y border-[#443931] py-8 ${portrait ? "md:grid-cols-[minmax(9rem,1fr)_minmax(0,3fr)]" : "md:grid-cols-[auto_minmax(0,1fr)]"}`}>
+        <section aria-labelledby="portfolio-about" className={`grid items-start gap-x-8 gap-y-4 border-y border-[#443931] py-8 ${portrait ? "md:grid-cols-[minmax(9rem,1fr)_minmax(0,3fr)]" : "md:grid-cols-[auto_minmax(0,1fr)]"}`}>
           <h2 id="portfolio-about" className={`text-2xl font-bold ${portrait ? "md:col-span-2" : ""}`}>About</h2>
           {portrait && <Image src={`/api/portfolio/image?path=${encodeURIComponent(portrait)}`}
             alt={`Portrait of ${profile.name}`} width={256} height={256} unoptimized
