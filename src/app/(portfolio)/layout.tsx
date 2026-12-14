@@ -13,31 +13,37 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
     ? download.activeResumeId : null;
   const repositoryLinkVisible = state?.repositoryLinkVisible !== false;
   const name = state?.profile?.name ?? "Portfolio";
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => Array.from(part)[0]).join("").toUpperCase();
+  const availableSections = visibleSections(state?.profile);
+  const action = "inline-flex min-h-11 items-center whitespace-nowrap rounded-lg border border-[#82663f] px-3 text-sm font-medium text-[#ffdc91] transition-colors hover:bg-[#ffdc91] hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
   return (
-    <div className="flex min-h-screen flex-col bg-stone-950 text-stone-100">
+    <div className="flex min-h-screen flex-col bg-[#100e0d] text-[#f6efe6]">
       <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-30 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
         Skip to content
       </a>
-      <header className="sticky top-0 z-20 border-b border-stone-800 bg-stone-950">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 gap-y-4 px-5 py-4 sm:px-8">
-          <Link href="/" className="font-semibold text-amber-200">{name}</Link>
-          <nav aria-label="Portfolio navigation">
-            <ul className="flex flex-wrap items-center gap-2 text-sm text-stone-300 sm:gap-3">
-              <li>
+      <header className="relative z-20">
+        <div className="mx-auto flex min-h-20 w-[calc(100%-2rem)] max-w-6xl flex-wrap items-center justify-between gap-2 border-b border-[#443931] py-3 sm:w-[calc(100%-3rem)]">
+          <Link href="/" className="flex min-w-0 items-center gap-3 font-heading text-xl font-semibold wrap-anywhere">
+            <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-[.65rem] border border-[#624a30] bg-[#332719] text-xs text-[#ffdc91]">{initials}</span>
+            {name}
+          </Link>
+          <nav aria-label="Portfolio navigation" className="ml-auto max-w-full">
+            <ul className="flex flex-wrap items-center justify-end gap-2 text-sm text-stone-300 sm:gap-3">
+              {availableSections.length > 0 && <li>
                 <details name="portfolio-menu" className="group relative">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
                     Explore
                     <PortfolioIcon name="chevron" className="size-4 transition-transform group-open:rotate-180" />
                   </summary>
                   <ul className="absolute right-0 top-full z-30 mt-2 min-w-56 rounded-xl border border-stone-700 bg-stone-900 p-2 shadow-xl">
-                    {visibleSections(state?.profile).map(({ slug, title }) => (
+                    {availableSections.map(({ slug, title }) => (
                       <li key={slug}><Link className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-stone-800 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200" href={`/${slug}`}>
                         <PortfolioIcon name={slug} className="size-4 text-amber-200" />{title}
                       </Link></li>
                     ))}
                   </ul>
                 </details>
-              </li>
+              </li>}
               <li>
                 <details name="portfolio-menu" className="group relative">
                   <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg px-3 py-2 hover:text-amber-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 [&::-webkit-details-marker]:hidden">
@@ -52,24 +58,25 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                   </ul>
                 </details>
               </li>
-              <li aria-hidden="true" className="mx-1 hidden h-6 border-l border-stone-500 sm:block" />
               {downloadId && <li>
                 <a href={`/api/resume/download?ingestionId=${downloadId}&disposition=inline`} target="_blank" rel="noreferrer"
-                  className="inline-flex items-center whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200">
-                  <PortfolioIcon name="cv" className="mr-2 size-4" />
+                  className={action}>
                   View CV
                 </a>
+              </li>}
+              {state?.status === "published" && <li>
+                <a href="/#visitor-question" className={action}>Ask my CV</a>
               </li>}
             </ul>
           </nav>
         </div>
         {!state && <p className="mx-auto max-w-5xl px-5 pb-4 text-sm text-stone-300 sm:px-8">The portfolio profile is temporarily unavailable.</p>}
       </header>
-      <main id="portfolio-main" tabIndex={-1} className="mx-auto w-full max-w-5xl flex-1 scroll-mt-28 px-5 py-12 sm:scroll-mt-20 sm:px-8 sm:py-20">
+      <main id="portfolio-main" tabIndex={-1} className="mx-auto w-[calc(100%-2rem)] max-w-6xl flex-1 py-8 sm:w-[calc(100%-3rem)] sm:py-14">
         {children}
       </main>
-      <footer className="border-t border-stone-800">
-        <div className="mx-auto grid max-w-5xl grid-cols-1 items-center gap-3 px-5 py-6 text-sm text-stone-500 md:grid-cols-[1fr_auto_1fr] sm:px-8">
+      <footer>
+        <div className="mx-auto grid w-[calc(100%-2rem)] max-w-6xl grid-cols-1 items-center gap-3 border-t border-[#443931] py-6 text-sm text-[#b9afa4] sm:w-[calc(100%-3rem)] md:grid-cols-[1fr_auto_1fr]">
           <p>© {new Date().getFullYear()} {name}</p>
           <div className="md:text-center">
             {repositoryLinkVisible && <span className="inline-flex items-center gap-2">Powered by <a href="https://cvrag.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"><PortfolioIcon name="globe" className="size-4" />CV-RAG <PortfolioIcon name="external" className="size-4" /></a></span>}

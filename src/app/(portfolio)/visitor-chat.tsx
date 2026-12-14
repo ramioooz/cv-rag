@@ -160,60 +160,68 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
   }
 
   return (
-    <section aria-labelledby="visitor-chat-title" className="min-w-0 rounded-xl border border-stone-800 bg-stone-900 p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="visitor-chat-title" className="flex items-center gap-3 text-xl font-semibold text-amber-200">
-        <PortfolioIcon name="chat" className="size-6 shrink-0" />
-        Ask about my experience
-      </h2>
-      {chatModelLabel && <span className="rounded-full border border-stone-600 px-3 py-1 text-xs text-stone-400">Powered by <span className="font-semibold text-amber-200">{chatModelLabel}</span></span>}
-      </div>
-      <p className="mt-2 text-sm text-stone-300">Ask about professional experience, projects, or skills.</p>
-      {messages.length > 0 && <button type="button" disabled={busy} onClick={() => {
-        setMessages([]);
-        setErrors({});
-        clearError();
-      }} className="mt-3 text-xs text-stone-300 underline underline-offset-4 hover:text-amber-200 disabled:opacity-50">Clear conversation</button>}
-      <div
-        ref={conversation}
-        role="log"
-        aria-label="Chat conversation"
-        className="mt-4 max-h-96 space-y-3 overflow-y-auto pe-2 [scrollbar-color:var(--color-stone-500)_var(--color-stone-900)] [scrollbar-gutter:stable] [scrollbar-width:thin]"
-        onScroll={({ currentTarget: panel }) => {
-          followLatest.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 48;
-        }}
-      >
-        {messages.map((message) => {
-          const content = messageText(message);
-          return content && (
-            <article key={message.id} className="rounded-lg border border-stone-700 p-3">
-              <h3 className="text-sm font-semibold text-amber-200">{message.role === "user" ? "You" : "Portfolio assistant"}</h3>
-              {message.role === "assistant"
-                ? <AssistantAnswer content={content} />
-                : <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">{content}</p>}
-              {errors[message.id] && <p role="alert" className="mt-2 text-sm text-amber-200">{errors[message.id]}</p>}
-              {message.id === latest?.id && (
-                <QuestionSuggestions label="Follow-up questions" questions={followUps} onSelect={selectQuestion} />
-              )}
-            </article>
-          );
-        })}
-      </div>
-      {waiting && <p role="status" className="mt-3 text-sm text-stone-300">Thinking…</p>}
+    <section aria-labelledby="visitor-chat-title" className="min-w-0 overflow-hidden rounded-[1.35rem] border border-[#64513c] bg-[#1d1815] shadow-2xl">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#443931] px-4 py-5 sm:px-6">
+        <div>
+          <h2 id="visitor-chat-title" className="flex items-center gap-2 text-xl font-semibold">
+            <PortfolioIcon name="chat" className="size-5 shrink-0 text-[#ffdc91]" />
+            Ask my CV
+          </h2>
+          <p className="mt-1 text-sm text-[#b9afa4]">Explore my work in your own words.</p>
+        </div>
+        {chatModelLabel && <span className="wrap-anywhere rounded-full border border-[#443931] px-3 py-1 text-sm text-[#b9afa4]">Powered by <strong className="text-[#ffdc91]">{chatModelLabel}</strong></span>}
+      </header>
+      <div className="px-4 pt-4 pb-5 sm:px-6">
+        {messages.length > 0 && <div className="mb-3 text-right">
+          <button type="button" disabled={busy} onClick={() => {
+            setMessages([]);
+            setErrors({});
+            clearError();
+          }} className="text-sm text-[#b9afa4] underline underline-offset-4 hover:text-[#ffdc91] disabled:opacity-50">Clear conversation</button>
+        </div>}
+        <div
+          ref={conversation}
+          role="log"
+          aria-label="Chat conversation"
+          className="max-h-96 space-y-4 overflow-y-auto pe-2 [scrollbar-color:var(--color-stone-500)_var(--color-stone-900)] [scrollbar-gutter:stable] [scrollbar-width:thin]"
+          onScroll={({ currentTarget: panel }) => {
+            followLatest.current = panel.scrollHeight - panel.scrollTop - panel.clientHeight <= 48;
+          }}
+        >
+          {messages.map((message) => {
+            const content = messageText(message);
+            return content && (
+              <article key={message.id} className={message.role === "user"
+                ? "ml-auto w-fit max-w-[92%] rounded-xl rounded-br-sm bg-[#3c2e20] px-4 py-3"
+                : "border-l border-[#624a30] pl-4"}>
+                <h3 className="text-sm font-semibold text-amber-200">{message.role === "user" ? "You" : "Portfolio assistant"}</h3>
+                {message.role === "assistant"
+                  ? <AssistantAnswer content={content} />
+                  : <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">{content}</p>}
+                {errors[message.id] && <p role="alert" className="mt-2 text-sm text-amber-200">{errors[message.id]}</p>}
+                {message.id === latest?.id && (
+                  <QuestionSuggestions label="Follow-up questions" questions={followUps} onSelect={selectQuestion} />
+                )}
+              </article>
+            );
+          })}
+        </div>
+        {waiting && <p role="status" className="mt-3 text-sm text-stone-300">Thinking…</p>}
 
-      {status === "ready" && messages.length === 0 && (
-        <QuestionSuggestions label="Starter questions" questions={starterQuestions(topics, displayName)} onSelect={selectQuestion} />
-      )}
+        {status === "ready" && messages.length === 0 && (
+          <QuestionSuggestions label="Starter questions" questions={starterQuestions(topics, displayName)} onSelect={selectQuestion} />
+        )}
+      </div>
       <form onSubmit={(event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         sendQuestion(input.trim());
-      }} className="mt-4 space-y-2">
+      }} className="space-y-2 border-t border-[#443931] px-4 py-5 sm:px-6">
         <label htmlFor="visitor-question" className="block text-sm font-medium">Your question</label>
         <div className="flex flex-wrap gap-2">
           <input ref={questionInput} id="visitor-question" type="text" value={input} onChange={(event) => setInput(event.target.value)}
-            maxLength={500} required className="min-w-0 flex-1 basis-48 rounded-lg border border-stone-600 bg-stone-950 p-2" />
+            maxLength={500} required className="min-w-0 flex-1 scroll-mt-8 rounded-lg border border-[#443931] bg-[#100e0d] px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
           <button type="submit" disabled={!restored || busy || !input.trim()}
-            className="inline-flex items-center gap-2 rounded-lg bg-amber-200 px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
+            className="inline-flex items-center gap-2 rounded-lg bg-[#ffdc91] px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
             <PortfolioIcon name="send" className="size-4" />
             Send
           </button>
