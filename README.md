@@ -1,45 +1,113 @@
 # CV-RAG
 
-Build and deploy a personal portfolio with a résumé-grounded chat assistant.
-This starter combines a public portfolio, an admin workspace for publishing
-résumé content, and a backend built on Next.js and Supabase. Gemini is the
-default provider for chat and embeddings; provider keys are configured in the
-admin area and stored in Supabase Vault.
+[![CI](https://github.com/ramioooz/cv-rag/actions/workflows/ci.yml/badge.svg)](https://github.com/ramioooz/cv-rag/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+[![Node.js](https://img.shields.io/badge/node-%3E%3D22.12-339933)](https://nodejs.org/)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black)](https://nextjs.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6)](https://www.typescriptlang.org/)
+
+A personal portfolio with a résumé-grounded chat assistant: a public, responsive
+site with section navigation, résumé access, and visitor chat, plus an admin
+workspace for publishing reviewed résumé content. Built on Next.js and
+Supabase; Gemini is the default provider for chat and embeddings, with keys
+configured in the admin area and stored in Supabase Vault.
 
 ![Three-screen layered preview with the portfolio homepage in front, chat on the left, and analytics on the right](docs/images/readme-layered-stack-banner.png)
 
-## Live demos
+> **Live demo:** [rambo.ae](https://rambo.ae/)
 
-- [rambo.ae](https://rambo.ae/)
+## Table of contents
+
+- [What is this](#what-is-this)
+- [How it works](#how-it-works)
+- [Screenshots](#screenshots)
+- [Prerequisites](#prerequisites)
+- [Quickstart: local setup](#quickstart-local-setup)
+- [Configure providers](#configure-providers)
+- [Publish a résumé](#publish-a-résumé)
+- [Quality checks](#quality-checks)
+- [Deployment](#deployment)
+  - [Hosted Supabase](#hosted-supabase)
+  - [Vercel](#vercel)
+  - [Docker and other Node hosts](#docker-and-other-node-hosts)
+- [Operations](#operations)
+- [Release smoke checks](#release-smoke-checks)
+- [Troubleshooting](#troubleshooting)
+- [Environment variable reference](#environment-variable-reference)
+- [Analytics and privacy](#analytics-and-privacy)
+- [Admin workflows](#admin-workflows)
+- [Limitations](#limitations)
+- [License](#license)
+
+## What is this
+
+CV-RAG is a starter template you can clone, configure, and deploy as your own
+public portfolio:
+
+- **Public portfolio** — a responsive page with profile sections, résumé
+  download, and a visitor chat assistant.
+- **Admin workspace** — a guided résumé workflow (prepare → review → test →
+  publish), plus controls for public profile visibility, providers, typography,
+  budgets, privacy, analytics, and system maintenance.
+- **Backend** — Next.js App Router, Supabase (Postgres + Storage + Vault) for
+  persistence, and AI providers (Gemini by default) for chat and embeddings.
+
+This is a **starter template**. Replace the sample content and use your own
+credentials, database, domain, and provider accounts before launch.
+
+## How it works
+
+The app is a Next.js portfolio with an admin workspace and a backend built on
+Supabase. Two diagrams show the two levels of the résumé-grounded chat:
+
+### Query path
+
+The visitor-facing request lifecycle — from a question to a streamed, grounded
+answer (or a safe fallback).
+
+![Query path: validation, retrieval, optional cache, evidence check, and answer or fallback](docs/images/rag-query-path.svg)
+
+### Retrieval pipeline
+
+How a question becomes grounded context — the publish side (PDF → extract →
+chunk → review → embed → store) and the query side (question → embed → hybrid
+search → cosine floor → rerank → top-5).
+
+![Publishing and retrieval flows from résumé upload to selecting reviewed evidence](docs/images/rag-retrieval-pipeline.svg)
+
+- **Portfolio pages** render published profile sections and are proxied for
+  lightweight server-side request analytics.
+- **Admin workspace** (`/admin`) drives the résumé pipeline and settings. It
+  requires an `ADMIN_SECRET` session and never exposes provider keys to the
+  browser.
+- **API routes** under `/api` handle chat (streaming, grounded in reviewed
+  résumé chunks), résumé ingestion and publication, downloads, health checks,
+  and maintenance.
+- **Supabase** stores profiles, résumé chunks and embeddings, provider
+  configuration, analytics, rate limits, and secrets (in Vault).
+
+Rate limits protect public chat and selected admin operations. Shared provider
+budgets limit chat and embedding requests across deployments using the same
+database. See [Analytics and privacy](#analytics-and-privacy).
 
 ## Screenshots
 
-The images below use fictional profile details and sample analytics figures. The portfolio and chat previews are illustrative.
+The images below use fictional profile details and sample analytics figures.
+The portfolio and chat previews are illustrative.
 
 ### Public portfolio
-
-A profile homepage with section navigation, résumé access, and visitor chat.
 
 ![Illustrative portfolio homepage for Alex Morgan with chat alongside the profile](docs/images/portfolio-home-demo.png)
 
 ### Portfolio chat
 
-The résumé-grounded chat lets visitors ask about experience, projects, and
-skills. Answers use the published profile content as their source.
-
 ![Illustrative portfolio chat with a sample question and answer](docs/images/portfolio-chat.png)
 
 ### RAG Wizard
 
-Prepare a résumé, review extracted chunks, test retrieval, and edit the profile
-before publishing it.
-
 ![RAG Wizard profile review and publication step](docs/images/admin-rag-wizard.jpg)
 
 ### Analytics
-
-Review server-recorded page requests and provider usage, explore traffic trends,
-compare country totals, and inspect model usage and estimated costs.
 
 ![Analytics overview with sample figures](docs/images/admin-analytics-overview.jpg)
 
@@ -47,43 +115,17 @@ compare country totals, and inspect model usage and estimated costs.
 
 ### Public profile controls
 
-Choose whether the original CV, contact details, profile photo, and CV-RAG
-website link appear to visitors.
-
 ![Public profile visibility controls](docs/images/admin-profile-controls.jpg)
 
 ### Provider settings
-
-Select chat and embedding models, store provider keys securely, and test each
-connection before publishing.
 
 ![Provider and embedding model settings](docs/images/admin-provider-settings.jpg)
 
 ### System settings
 
-Set site-wide typography, résumé privacy behavior, shared provider request
-budgets, and access to destructive maintenance actions.
-
 ![System settings for typography and provider budgets](docs/images/admin-system-settings.jpg)
 
 ![Provider budgets and danger zone controls](docs/images/admin-system-settings-danger-zone.jpg)
-
-## What is included
-
-- Responsive portfolio pages with profile sections, résumé download, and chat.
-- A guided résumé workflow to prepare a PDF, review extracted text, test
-  retrieval, and publish the approved profile.
-- Admin controls for public profile visibility, providers, typography, budgets,
-  privacy, analytics, and system maintenance.
-- Server-recorded request analytics and rate limits, with no browser analytics
-  cookie or tracking script.
-- Supabase migrations, local Docker development, and deployment options for
-  Vercel, Docker, or another Node.js host.
-
-This is a starter template. Replace the sample portfolio content and use your
-own credentials, database, domain, and provider accounts before launch. Licensed
-under the [MIT License](LICENSE). If it helps your project, star the repository
-and share improvements.
 
 ## Prerequisites
 
@@ -93,108 +135,111 @@ and share improvements.
 | Working chat and résumé publishing | An API key for one chat provider and one embedding provider. Google Gemini is the default for both. |
 | Production deployment | A hosted [Supabase](https://supabase.com/) project and a hosting account. The Vercel guide below uses a [Vercel](https://vercel.com/) account and a GitHub repository you can import. A Vercel application or project ID is not needed for the Git import path. |
 
-## Local setup
+## Quickstart: local setup
 
-1. **Get the code and install dependencies.**
+**1. Get the code and install dependencies.**
 
-   ```sh
-   git clone https://github.com/ramioooz/cv-rag.git
-   cd cv-rag
-   npm ci
-   ```
+```sh
+git clone https://github.com/ramioooz/cv-rag.git
+cd cv-rag
+npm ci
+```
 
-2. **Start Docker Desktop or another Docker-compatible runtime.** Keep it
-   running, then start the app from the repository root:
+**2. Start Docker and run the app.**
 
-   ```sh
-   npm run dev
-   ```
+Start Docker Desktop or another Docker-compatible runtime, then run the setup
+script from the repository root:
 
-   Before Next.js starts, this command checks Docker, starts local Supabase,
-   creates `.env.local` with the local Supabase connection and any missing or
-   placeholder admin secrets, and applies database migrations. It preserves a
-   valid existing admin password and other settings. After migrations finish,
-   the terminal shows a sign-in block with the admin URL and password. The
-   password is also saved in `.env.local` as `ADMIN_SECRET`.
-   Then open [localhost:3000](http://localhost:3000).
+```sh
+npm run dev
+```
 
-   To prepare or repair local settings without starting Next.js, run:
+Before Next.js starts, this command:
 
-   ```sh
-   npm run setup:local
-   ```
+- checks Docker, and starts local Supabase;
+- creates `.env.local` with the local Supabase connection and any missing or
+  placeholder admin secrets;
+- applies database migrations.
 
-   If Docker is missing, stopped, or unable to start Supabase, the command
-   explains the issue and suggests the next step. `.env.local` is ignored by
-   Git. The portfolio can render before provider keys are configured.
+It preserves a valid existing admin password and other settings. After
+migrations finish, the terminal shows a sign-in block with the admin URL and
+password. The password is also saved in `.env.local` as `ADMIN_SECRET`. Then
+open [localhost:3000](http://localhost:3000).
 
-3. **Configure model providers.** Sign in at `/admin` using `ADMIN_SECRET`,
-   open **Provider Settings**, enter a key for the selected chat and embedding
-   providers, and run both connection tests. Keys are saved in Supabase Vault,
-   not `.env.local`. Google Gemini is the default for both. OpenAI and Voyage
-   can be selected independently for embeddings. `voyage-4-lite` supports 512
-   and 1024 dimensions and needs a separate unscoped [Atlas Model API key](https://www.mongodb.com/docs/voyageai/quickstart/).
-   Voyage defaults to 512 dimensions, which uses roughly half the vector storage
-   of 1024; the larger size remains selectable. Token-based API pricing is the
-   same for both, and lower dimensions may slightly reduce retrieval quality.
-   After changing the embedding model, rebuild and publish the résumé so its
-   stored vectors match the selected model.
+To prepare or repair local settings without starting Next.js, run:
 
-4. **Publish a test résumé.** Follow the [admin workflow](#admin-workflows)
-   with a synthetic, text-selectable PDF. The migrations create the private
-   `resumes` bucket for PDFs up to 4 MiB. Check a supported and unsupported
-   question in **Test chat**. When finished, run `npx supabase@3 stop`.
+```sh
+npm run setup:local
+```
 
-The example request budgets are 15 chat requests/minute and 500/day, plus 100
-embedding requests/minute and 1,000/day. Confirm your project's actual quotas
-in [Google AI Studio](https://aistudio.google.com/rate-limit); admin-saved
-budgets override these environment values.
+`.env.local` is ignored by Git. The portfolio can render before provider keys
+are configured.
 
-### Environment variable reference
+**3. Configure model providers** — see [Configure providers](#configure-providers).
+
+**4. Publish a test résumé** — see [Publish a résumé](#publish-a-résumé).
+
+### Environment variable quick reference
 
 The local setup command creates `.env.local`, fills in the local Supabase
-connection, and generates missing admin/request secrets. Set other values
-when using their features. The tracked [.env.example](.env.example) contains
-only local defaults and blank optional settings; never add hosted credentials.
+connection, and generates missing admin/request secrets. Set other values when
+using their features. The tracked [.env.example](.env.example) contains only
+local defaults and blank optional settings; never add hosted credentials.
 
-| Variable | Value |
-| --- | --- |
-| `SUPABASE_URL` | Local project API URL (`http://127.0.0.1:54321`); set the hosted URL only for production |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key generated by local Supabase setup; use the hosted project's key only in deployment settings |
-| `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD` | Shared chat requests per minute/day (suggested Gemini free-tier starting values: `15` / `500`) |
-| `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Shared embedding requests per minute/day (suggested Gemini free-tier starting values: `100` / `1000`) |
-| `ADMIN_SECRET` | Password for admin sign-in and optional direct ingestion |
-| `ADMIN_SESSION_SECRET` | Separate session-signing secret of at least 32 bytes |
-| `APP_ORIGIN` | Public origin when running behind a reverse proxy |
-| `IP_HASH_SALT` | Server-only HMAC key of at least 32 bytes for rate limiting and analytics source grouping |
-| `CHAT_TRUSTED_IP_HEADER` | Verified client IP header supplied by the proxy on non-Vercel production hosts |
-| `KEEP_ALIVE_SECRET` | Separate bearer secret for maintenance |
-| `RATE_LIMIT_RETENTION_DAYS` | Optional whole days from 1 to 365, default 7 |
-| `ANALYTICS_RETENTION_DAYS` | Optional whole days from 1 to 365, default 90 |
-| `RESUME_MIN_SIMILARITY` | Optional vector-candidate floor from 0 to 1, default 0; lexical candidates bypass it |
-| `SEMANTIC_CACHE_ENABLED` | Leave empty until cache calibration is verified |
-| `SEMANTIC_CACHE_MIN_SIMILARITY` | Optional cache cosine floor, default 0.95 |
-| `SEMANTIC_CACHE_CAPACITY` | Optional maximum cache rows, default 1,000 |
-| `PUBLIC_CHAT_ENABLED` | Set to `true` in production after a reviewed resume is published and verified |
+See the full [Environment variable reference](#environment-variable-reference).
 
-See the [Supabase guide](supabase/README.md) for privacy rules and database
-operations. Before deployment, complete the local workflow and run the quality
-checks below.
+## Configure providers
 
-### Analytics and privacy
+Sign in at `/admin` with `ADMIN_SECRET`, open **Provider Settings**, enter a
+key for the selected chat and embedding providers, and run both connection
+tests. Keys are saved in Supabase Vault, not `.env.local`.
 
-Analytics count server requests without a browser tracking script or cookie.
-The portfolio Proxy records allowlisted pages and ignores framework prefetches.
-Chat and embedding usage is grouped with page requests when a trusted client
-address is available. These are request counts, not unique people.
+- Google Gemini is the default for both chat and embeddings.
+- OpenAI and Voyage can be selected independently for embeddings.
+- `voyage-4-lite` supports 512 and 1024 dimensions and needs a separate unscoped
+  [Atlas Model API key](https://www.mongodb.com/docs/voyageai/quickstart/).
+- Voyage defaults to 512 dimensions, which uses roughly half the vector
+  storage of 1024; the larger size remains selectable. Token-based API pricing
+  is the same for both, and lower dimensions may slightly reduce retrieval
+  quality.
 
-Source groups use a keyed IP-derived value that rotates every 30 days. Raw IPs
-are not stored. Shared addresses can share a group. Vercel supplies country via
-`x-vercel-ip-country`; other hosts show `Unknown` unless hosting metadata is
-added. Local development shows `Localhost`. The site footer links to the full
-privacy explanation.
+After changing the embedding model, rebuild and publish the résumé so its stored
+vectors match the selected model.
+
+> The example request budgets are 15 chat requests/minute and 500/day, plus 100
+> embedding requests/minute and 1,000/day. Confirm your project's actual
+> quotas in [Google AI Studio](https://aistudio.google.com/rate-limit);
+> admin-saved budgets override these environment values.
+
+## Publish a résumé
+
+1. Open `/admin` and sign in with `ADMIN_SECRET`.
+2. In the RAG Wizard, upload a PDF with selectable text, up to 4 MiB and
+   25 pages, then select **Prepare chunks**.
+3. Review the extracted chunks, correct the text, and remove remaining private
+   details. For a first upload, select **Approve chunks & continue** and wait
+   for embeddings to be prepared.
+4. Use **Test chat** to inspect answers, retrieved chunks, and similarity
+   scores. Adjust the optional threshold or limit to diagnose retrieval. For a
+   first upload, select **Approve test & continue** to review the profile.
+5. Generate or enter the profile, review the fields, and publish the résumé and
+   profile. A replacement leaves the existing published content live until the
+   new content is ready.
+6. Check **Ingestion history** for the active résumé and recent attempts.
+   Restoring earlier content requires preparing and publishing its PDF again.
+   Sign out when finished.
+
+When finished with the local test workflow, stop Supabase with
+`npx supabase@3 stop`.
+
+For an existing object in the private `resumes` bucket, the optional
+`POST /api/ingest` accepts the `x-admin-secret` header and a JSON body such as
+`{"path":"imports/resume.pdf"}`. It prepares a preview. Use the admin upload
+form for the complete review and publication workflow.
 
 ## Quality checks
+
+Run these before every deployment:
 
 ```sh
 npm test
@@ -208,42 +253,20 @@ Live verification requires configured provider credentials.
 
 ### Retrieval and request limits
 
-Search combines semantic and full-text results and supplies up to five reviewed
-résumé excerpts to each answer. Unsupported questions should receive a fallback
-rather than invented résumé facts. Publishing a résumé makes separate embedding
-requests.
+Search combines semantic and full-text results and supplies up to five
+reviewed résumé excerpts to each answer. Unsupported questions should receive
+a fallback rather than invented résumé facts. Publishing a résumé makes
+separate embedding requests.
 
 Shared provider budgets limit chat and embedding requests across deployments
-using the same database. Check your actual model quotas in Google AI Studio and
-set the four budget variables conservatively. The app does not check billing or
-switch providers automatically. Per-client request limits protect public chat
-and admin operations; requests over the limit return HTTP 429. On Vercel the
-app uses Vercel's client-IP header. On another host, configure a trusted proxy
-and `CHAT_TRUSTED_IP_HEADER` before enabling public chat.
+using the same database. Check your actual model quotas in Google AI Studio
+and set the four budget variables conservatively. The app does not check
+billing or switch providers automatically.
 
-See the [Supabase guide](supabase/README.md) for the privacy model, résumé
-handling, cache policy, and usage estimates.
-
-## Admin workflows
-
-1. Open `/admin` and sign in with `ADMIN_SECRET`.
-2. Choose **Resume PDF** and select **Prepare preview**. Use a PDF with
-   selectable text, up to 4 MiB and 25 pages.
-3. Review every extracted chunk, correct text, and remove remaining private
-   details. Select **Approve reviewed text and publish**. Publication replaces
-   the active resume only after the reviewed chunks and their embeddings are
-   ready. A failed publication leaves the active resume available.
-4. Use **Test chat** to inspect answers, retrieved chunks, and similarity
-   scores. Adjust the optional threshold or limit to diagnose retrieval.
-5. Check **Ingestion history** for the active resume and recent attempts.
-   Restoring earlier content requires preparing and publishing its PDF again.
-   Sign out when finished.
-
-For an existing object in the private `resumes` bucket, the optional
-`POST /api/ingest` accepts the `x-admin-secret` header and a JSON body such as
-`{"path":"imports/resume.pdf"}`. It prepares a preview. Use the admin upload
-form for the complete review and publication workflow.
-[Direct ingestion and privacy rules](supabase/README.md#prepare-a-resume-preview-from-private-storage)
+Per-client request limits protect public chat and admin operations; requests
+over the limit return HTTP 429. On Vercel the app uses Vercel's client-IP
+header. On another host, configure a trusted proxy and
+`CHAT_TRUSTED_IP_HEADER` before enabling public chat.
 
 ## Deployment
 
@@ -251,9 +274,9 @@ form for the complete review and publication workflow.
 
 After local verification, prepare the Supabase project the deployment will use.
 Enable the Data API and automatic row-level security, and turn off automatic
-exposure of new tables. Copy the hosted project URL and backend `sb_secret_` key
-from its Connect dialog or API Keys settings into the deployment environment.
-Keep the local database URL and key in `.env.local`.
+exposure of new tables. Copy the hosted project URL and backend `sb_secret_`
+key from its Connect dialog or API Keys settings into the deployment
+environment. Keep the local database URL and key in `.env.local`.
 [Supabase project setup](https://supabase.com/docs/guides/getting-started) ·
 [Supabase API keys](https://supabase.com/docs/guides/api/api-keys)
 
@@ -275,8 +298,8 @@ account. You do not need a Vercel project ID: Vercel creates the project when
 you import the repository. Apply the [personal-copy settings](#personal-copy-settings)
 before the first deployment.
 
-1. **Prepare the database.** Complete [local setup](#local-setup), then apply
-   the [hosted Supabase migrations](#hosted-supabase).
+1. **Prepare the database.** Complete [local setup](#quickstart-local-setup),
+   then apply the [hosted Supabase migrations](#hosted-supabase).
 2. **Import your repository.** In Vercel, select **Create New → Project →
    Import Git Repository**. Connect GitHub, grant access if the repository is
    private, then import your fork or copy.
@@ -364,13 +387,6 @@ secrets. Never commit these credentials. The workflow validates the project
 reference and pooler hostname, checks that it is releasing the latest `main`,
 and runs health checks after deployment. Keep `ci.yml` for pull request checks.
 
-### Source repository workflows
-
-`ci.yml` checks pull requests. `cd.yml` is the optional production pipeline
-described above. `maintenance.yml` is separate and needs your own
-`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET` repository secrets if you enable
-scheduled cleanup.
-
 ### Docker and other Node hosts
 
 Build the image and pass the server configuration at runtime. This example
@@ -390,16 +406,26 @@ Node deployment uses `npm ci`, `npm run build`, and `npm start` with the same
 runtime variables and proxy settings.
 [Next.js self-hosting](https://nextjs.org/docs/app/guides/self-hosting)
 
-### Optional monitoring and maintenance
+### Source repository workflows
 
-`GET /api/health/live` checks whether the app responds. `GET /api/health/ready`
-checks the database and returns HTTP 503 when unavailable. Point an uptime
-monitor at the readiness endpoint if you want alerts.
+`ci.yml` checks pull requests. `cd.yml` is the optional production pipeline
+described above. `maintenance.yml` is separate and needs your own
+`KEEP_ALIVE_URL` and `KEEP_ALIVE_SECRET` repository secrets if you enable
+scheduled cleanup.
 
-To enable scheduled cleanup, set `KEEP_ALIVE_SECRET` in the deployment and add
-`KEEP_ALIVE_URL` (the HTTPS `/api/maintenance/prune-rate-limits` URL) plus the
-same secret to your repository actions. Run the **Supabase maintenance** workflow
-once to confirm it works. [Maintenance details](supabase/README.md#scheduled-maintenance)
+## Operations
+
+**Health checks.** `GET /api/health/live` checks whether the app responds.
+`GET /api/health/ready` checks the database and returns HTTP 503 when
+unavailable. Point an uptime monitor at the readiness endpoint if you want
+alerts.
+
+**Scheduled cleanup.** To enable scheduled cleanup, set `KEEP_ALIVE_SECRET` in
+the deployment and add `KEEP_ALIVE_URL` (the HTTPS
+`/api/maintenance/prune-rate-limits` URL) plus the same secret to your
+repository actions. Run the **Supabase maintenance** workflow once to confirm
+it works.
+[Maintenance details](supabase/README.md#scheduled-maintenance)
 
 ## Release smoke checks
 
@@ -419,8 +445,80 @@ and retrieval against the approved resume.
 - Cause a failed preparation or publication and confirm the previous active
   resume remains searchable. Verify maintenance with a manual workflow run.
 
+## Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| --- | --- | --- |
+| `npm run dev` says Docker is missing/stopped | Local Supabase cannot start | Start Docker Desktop (or your Docker-compatible runtime) and re-run `npm run dev`. |
+| Chat answers come back empty or ungrounded | Provider not configured | Sign in at `/admin`, complete Provider Settings, run both connection tests. |
+| Chat answers fall back to "not sure" | Retrieval floor too strict, or no reviewed résumé | Verify a résumé is published, then relax `RESUME_MIN_SIMILARITY` (default 0) or check chunk review. |
+| `HTTP 429` on chat | Budget/rate limit hit | Check Google AI Studio quotas and the four `PROVIDER_*_RPM/RPD` values in Admin/System settings; they override `.env.local`. |
+| Changes to environment variables do not take effect | Vercel does not redeploy on env-only changes | Redeploy from Project Settings after editing environment variables. |
+| `.env.local` is missing values | Setup script skipped a step | Run `npm run setup:local` to prepare or repair local settings. |
+
+See [Supabase guide](supabase/README.md) for privacy rules, database
+operations, and cache policy.
+
+## Environment variable reference
+
+| Variable | Value |
+| --- | --- |
+| `SUPABASE_URL` | Local project API URL (`http://127.0.0.1:54321`); set the hosted URL only for production |
+| `SUPABASE_SERVICE_ROLE_KEY` | Server-only key generated by local Supabase setup; use the hosted project's key only in deployment settings |
+| `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD` | Shared chat requests per minute/day (suggested Gemini free-tier starting values: `15` / `500`) |
+| `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Shared embedding requests per minute/day (suggested Gemini free-tier starting values: `100` / `1000`) |
+| `ADMIN_SECRET` | Password for admin sign-in and optional direct ingestion |
+| `ADMIN_SESSION_SECRET` | Separate session-signing secret of at least 32 bytes |
+| `APP_ORIGIN` | Public origin when running behind a reverse proxy |
+| `IP_HASH_SALT` | Server-only HMAC key of at least 32 bytes for rate limiting and analytics source grouping |
+| `CHAT_TRUSTED_IP_HEADER` | Verified client IP header supplied by the proxy on non-Vercel production hosts |
+| `KEEP_ALIVE_SECRET` | Separate bearer secret for maintenance |
+| `RATE_LIMIT_RETENTION_DAYS` | Optional whole days from 1 to 365, default 7 |
+| `ANALYTICS_RETENTION_DAYS` | Optional whole days from 1 to 365, default 90 |
+| `RESUME_MIN_SIMILARITY` | Optional vector-candidate floor from 0 to 1, default 0; lexical candidates bypass it |
+| `SEMANTIC_CACHE_ENABLED` | Leave empty until cache calibration is verified |
+| `SEMANTIC_CACHE_MIN_SIMILARITY` | Optional cache cosine floor, default 0.95 |
+| `SEMANTIC_CACHE_CAPACITY` | Optional maximum cache rows, default 1,000 |
+| `PUBLIC_CHAT_ENABLED` | Set to `true` in production after a reviewed resume is published and verified |
+
+## Analytics and privacy
+
+Analytics count server requests without a browser tracking script or cookie.
+The portfolio Proxy records allowlisted pages and ignores framework prefetches.
+Chat and embedding usage is grouped with page requests when a trusted client
+address is available. These are request counts, not unique people.
+
+Source groups use a keyed IP-derived value that rotates every 30 days. Raw IPs
+are not stored. Shared addresses can share a group. Vercel supplies country via
+`x-vercel-ip-country`; other hosts show `Unknown` unless hosting metadata is
+added. Local development shows `Localhost`. The site footer links to the full
+privacy explanation.
+
+## Admin workflows
+
+The admin workspace (`/admin`) is the control center for publishing and
+operating the résumé-grounded assistant:
+
+- **Résumé (RAG Wizard)** — prepare, review, test, and publish. See
+  [Publish a résumé](#publish-a-résumé).
+- **Test chat** — inspect answers, retrieved chunks, and similarity scores.
+- **Ingestion history** — review the active resume and recent attempts.
+- **Public profile, providers, system settings, analytics** — site-wide
+  controls for visibility, models, budgets, typography, and privacy.
+
+For an existing object in the private `resumes` bucket, the optional
+`POST /api/ingest` accepts the `x-admin-secret` header and a JSON body such as
+`{"path":"imports/resume.pdf"}`. It prepares a preview. Use the admin upload
+form for the complete review and publication workflow.
+[Direct ingestion and privacy rules](supabase/README.md#prepare-a-resume-preview-from-private-storage)
+
 ## Limitations
 
 Résumé extraction requires a PDF with selectable text. Redaction and
 instruction detection may miss unfamiliar content. Review the source and
 extracted text before publishing.
+
+## License
+
+Licensed under the [MIT License](LICENSE). If it helps your project, star the
+repository and share improvements.

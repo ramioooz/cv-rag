@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 750" role="img" aria-labelledby="title desc">
+  <title id="title">Résumé publishing and retrieval</title>
+  <desc id="desc">An administrator reviews a résumé, creates embeddings and publishes to Supabase. Visitor questions are embedded and used for hybrid search and ranking against published evidence.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#21845a"/></marker>
+    <style>
+      .arrow { fill:none; stroke:#21845a; stroke-width:3; marker-end:url(#arrow) }
+      .icon { fill:none; stroke:#185c3c; stroke-width:3; stroke-linecap:round; stroke-linejoin:round }
+      .title { font:700 24px system-ui,sans-serif; fill:#12482f }
+      .label { font:600 23px system-ui,sans-serif; text-anchor:middle; fill:#222 }
+      .sub { font:18px system-ui,sans-serif; text-anchor:middle; fill:#555 }
+    </style>
+  </defs>
+  <rect width="1500" height="750" fill="#fff"/>
+  <rect x="20" y="25" width="1460" height="205" rx="46" fill="#eaf7ef"/>
+  <text class="title" x="55" y="83">PUBLISH</text><text class="sub" x="115" y="115">Prepare résumé</text>
+  <path class="arrow" d="M365 92h83"/><path class="arrow" d="M610 92h83"/><path class="arrow" d="M855 92h83"/><path class="arrow" d="M1100 92h83"/>
+  <g transform="translate(300 76)"><path class="icon" d="M-15-24h20l10 10v38h-30zM5-24v10h10M-9-4H9M-9 4H9"/></g>
+  <g transform="translate(545 76)"><path class="icon" d="M-18-18h30v36h-30zM-10-9H4M-10-2H2M-10 5h9M8 14l5 5 9-11"/></g>
+  <g transform="translate(790 76)"><circle class="icon" r="8"/><circle class="icon" r="18" stroke-dasharray="3 5"/></g>
+  <g transform="translate(1035 76)"><path class="icon" d="M-20 0 19-18 6 21 0 5zM19-18 0 5"/></g>
+  <g transform="translate(1280 76)"><ellipse class="icon" cy="-16" rx="20" ry="7"/><path class="icon" d="M-20-16v30c0 10 40 10 40 0v-30M-20 0c0 10 40 10 40 0"/></g>
+  <text class="label" x="300" y="144">PDF</text><text class="sub" x="300" y="176">Extract and chunk</text>
+  <text class="label" x="545" y="144">Review</text><text class="sub" x="545" y="176">Approve chunks</text>
+  <text class="label" x="790" y="144">Embed</text><text class="sub" x="790" y="176">Test and review</text>
+  <text class="label" x="1035" y="144">Publish</text><text class="sub" x="1035" y="176">Approve profile</text>
+  <text class="label" x="1280" y="144">Supabase</text><text class="sub" x="1280" y="176">Chunks and vectors</text>
+  <path class="arrow" d="M1280 230v106H790v91"/>
+  <rect x="20" y="435" width="1460" height="205" rx="46" fill="#f3f1ed"/>
+  <text class="title" x="55" y="493">RETRIEVE</text><text class="sub" x="115" y="525">Find evidence</text>
+  <path class="arrow" d="M365 502h83"/><path class="arrow" d="M610 502h83"/><path class="arrow" d="M855 502h83"/><path class="arrow" d="M1100 502h83"/>
+  <g transform="translate(300 486)"><path class="icon" d="M-20-17h40v28H-3l-13 10V11h-4zM-11-7h22M-11 1h15"/></g>
+  <g transform="translate(545 486)"><circle class="icon" r="8"/><circle class="icon" r="18" stroke-dasharray="3 5"/></g>
+  <g transform="translate(790 486)"><circle class="icon" cx="-4" cy="-4" r="15"/><path class="icon" d="m8 8 13 13"/></g>
+  <g transform="translate(1035 486)"><path class="icon" d="M-19 20v-14h8v14M-5 20v-24h8v24M9 20v-34h8v34"/></g>
+  <g transform="translate(1280 486)"><path class="icon" d="M-15-22H8l8 8v36h-31zM8-22v8h8M-9-3H9M-9 5H3"/><path class="icon" d="m0 13 5 5 11-12"/></g>
+  <text class="label" x="300" y="554">Question</text><text class="sub" x="300" y="586">Visitor asks</text>
+  <text class="label" x="545" y="554">Embed</text><text class="sub" x="545" y="586">Active model</text>
+  <text class="label" x="790" y="554">Search</text><text class="sub" x="790" y="586">Hybrid retrieval</text>
+  <text class="label" x="1035" y="554">Rank</text><text class="sub" x="1035" y="586">Filter and rerank</text>
+  <text class="label" x="1280" y="554">Evidence</text><text class="sub" x="1280" y="586">Up to five excerpts</text>
+  <text class="sub" x="750" y="705">Prepared content is tested before publication. Visitor chat uses the active published résumé.</text>
+</svg>
