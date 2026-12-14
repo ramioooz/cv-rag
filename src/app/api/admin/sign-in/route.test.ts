@@ -58,7 +58,7 @@ describe("admin sign-in", () => {
     const response = await POST(request(longPassword));
 
     expect(response.headers.get("location")).toBe(
-      "https://portfolio.example/admin/sign-in?next=%2Fadmin%2Frag-wizard&error=invalid",
+      "https://portfolio.example/admin/sign-in?next=%2Fadmin&error=invalid",
     );
   });
 
@@ -69,18 +69,21 @@ describe("admin sign-in", () => {
     expect(response.headers.get("set-cookie")).toMatch(/HttpOnly/i);
     expect(response.headers.get("set-cookie")).toMatch(/Secure/i);
     expect(response.headers.get("set-cookie")).toMatch(/SameSite=Strict/i);
-    expect(response.headers.get("location")).toBe("https://portfolio.example/admin/rag-wizard");
+    expect(response.headers.get("location")).toBe("https://portfolio.example/admin");
   });
 
   it("returns to approved local admin routes and rejects external destinations", async () => {
     const localResponse = await POST(request("test-password", "https://portfolio.example", "/admin/system-settings"));
     expect(localResponse.headers.get("location")).toBe("https://portfolio.example/admin/system-settings");
 
+    const wizardResponse = await POST(request("test-password", "https://portfolio.example", "/admin/rag-wizard"));
+    expect(wizardResponse.headers.get("location")).toBe("https://portfolio.example/admin/rag-wizard");
+
     const externalResponse = await POST(request("test-password", "https://portfolio.example", "https://other.example/path"));
-    expect(externalResponse.headers.get("location")).toBe("https://portfolio.example/admin/rag-wizard");
+    expect(externalResponse.headers.get("location")).toBe("https://portfolio.example/admin");
 
     const malformedResponse = await POST(request("test-password", "https://portfolio.example", "/outside/../admin/system-settings"));
-    expect(malformedResponse.headers.get("location")).toBe("https://portfolio.example/admin/rag-wizard");
+    expect(malformedResponse.headers.get("location")).toBe("https://portfolio.example/admin");
   });
 
   it("returns failed sign-in attempts to the sign-in page with a safe error code", async () => {
@@ -94,7 +97,7 @@ describe("admin sign-in", () => {
     const limitedResponse = await POST(request("test-password"));
     expect(limitedResponse.status).toBe(303);
     expect(limitedResponse.headers.get("location")).toBe(
-      "https://portfolio.example/admin/sign-in?next=%2Fadmin%2Frag-wizard&error=rate-limited",
+      "https://portfolio.example/admin/sign-in?next=%2Fadmin&error=rate-limited",
     );
     expect(limitedResponse.headers.get("retry-after")).toBe("300");
 
@@ -102,7 +105,7 @@ describe("admin sign-in", () => {
     const unavailableResponse = await POST(request("test-password"));
     expect(unavailableResponse.status).toBe(303);
     expect(unavailableResponse.headers.get("location")).toBe(
-      "https://portfolio.example/admin/sign-in?next=%2Fadmin%2Frag-wizard&error=unavailable",
+      "https://portfolio.example/admin/sign-in?next=%2Fadmin&error=unavailable",
     );
   });
 });
