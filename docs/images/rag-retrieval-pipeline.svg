@@ -6,99 +6,99 @@
     </marker>
     <style>
   .bg { fill: #fdfcf9; }
-  .title { font-size: 36px; font-weight: 700; fill: #1c1917; letter-spacing: -0.02em; }
-  .subtitle { font-size: 18px; fill: #57534e; }
-  .lane { font-size: 15px; font-weight: 700; fill: #78716c; letter-spacing: 0.12em; }
+  .title { font-size: 40px; font-weight: 700; fill: #1c1917; letter-spacing: -0.02em; }
+  .subtitle { font-size: 20px; fill: #57534e; }
+  .lane { font-size: 16px; font-weight: 700; fill: #78716c; letter-spacing: 0.12em; }
   .box-cream { fill: #f7f5f0; stroke: #ddd6cc; stroke-width: 2.5; }
   .box-mint { fill: #e7f6ec; stroke: #9fd9b6; stroke-width: 2.5; }
-  .label { font-size: 26px; font-weight: 700; fill: #1c1917; }
+  .label { font-size: 30px; font-weight: 700; fill: #1c1917; }
   .label-mint { fill: #14532d; }
-  .sub { font-size: 17px; fill: #57534e; }
+  .sub { font-size: 20px; fill: #57534e; }
   .sub-mint { fill: #166534; }
   .arrow { stroke: #a8a29e; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
   .icon { fill: none; stroke: #44403c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
   .icon-mint { fill: none; stroke: #15803d; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-  .note { font-size: 17px; fill: #44403c; }
+  .note { font-size: 18px; fill: #44403c; }
 </style>
   </defs>
 
 <rect class="bg" width="1600" height="810" rx="22"/>
 <text class="title" x="50" y="66">Retrieval pipeline</text>
-<text class="subtitle" x="50" y="100">How a question becomes grounded context — publish side and query side</text>
-<text class="lane" x="50" y="132">PUBLISH SIDE</text>
+<text class="subtitle" x="50" y="104">How a question becomes grounded context — publish side and query side</text>
+<text class="lane" x="50" y="136">PUBLISH SIDE</text>
 <text class="lane" x="50" y="472">QUERY SIDE</text>
 
-<rect class="box-cream" x="147" y="140" width="245" height="150" rx="20"/>
-<g transform="translate(254.0,152)"><path d="M7 3h10l5 5v17H7z" class="icon"/><path d="M17 3v5h5" class="icon"/><text x="14" y="20" text-anchor="middle" font-size="8" font-weight="700" fill="#44403c">PDF</text></g>
-<text class="label" x="269.5" y="232.0" text-anchor="middle">PDF upload</text>
-<text class="sub" x="269.5" y="258.0" text-anchor="middle">4 MiB · 25 pages</text>
+<rect class="box-cream" x="126" y="150" width="255" height="165" rx="22"/>
+<g transform="translate(254.0,170)"><path d="M7 3h10l5 5v17H7z" class="icon"/><path d="M17 3v5h5" class="icon"/><text x="14" y="20" text-anchor="middle" font-size="8" font-weight="700" fill="#44403c">PDF</text></g>
+<text class="label" x="253.5" y="250.0" text-anchor="middle">PDF upload</text>
+<text class="sub" x="253.5" y="278.0" text-anchor="middle">4 MiB · 25 pages</text>
 
-<rect class="box-cream" x="412" y="140" width="245" height="150" rx="20"/>
-<g transform="translate(518.0,152)"><path d="M7 3h10l5 5v17H7z" class="icon"/><path d="M17 3v5h5" class="icon"/><line x1="10" y1="14" x2="20" y2="14" class="icon"/><line x1="10" y1="18" x2="20" y2="18" class="icon"/></g>
-<text class="label" x="534.5" y="232.0" text-anchor="middle">Extract text</text>
-<text class="sub" x="534.5" y="258.0" text-anchor="middle">selectable text</text>
+<rect class="box-cream" x="399" y="150" width="255" height="165" rx="22"/>
+<g transform="translate(518.0,170)"><path d="M7 3h10l5 5v17H7z" class="icon"/><path d="M17 3v5h5" class="icon"/><line x1="10" y1="14" x2="20" y2="14" class="icon"/><line x1="10" y1="18" x2="20" y2="18" class="icon"/></g>
+<text class="label" x="526.5" y="250.0" text-anchor="middle">Extract text</text>
+<text class="sub" x="526.5" y="278.0" text-anchor="middle">selectable text</text>
 
-<rect class="box-cream" x="676" y="140" width="245" height="150" rx="20"/>
-<g transform="translate(782.0,152)"><rect x="4" y="4" width="9" height="9" rx="2" class="icon"/><rect x="15" y="4" width="9" height="9" rx="2" class="icon"/><rect x="4" y="15" width="9" height="9" rx="2" class="icon"/><rect x="15" y="15" width="9" height="9" rx="2" class="icon"/></g>
-<text class="label" x="798.5" y="232.0" text-anchor="middle">Chunk</text>
-<text class="sub" x="798.5" y="258.0" text-anchor="middle">~400 words</text>
+<rect class="box-cream" x="672" y="150" width="255" height="165" rx="22"/>
+<g transform="translate(790.0,170)"><rect x="4" y="4" width="9" height="9" rx="2" class="icon"/><rect x="15" y="4" width="9" height="9" rx="2" class="icon"/><rect x="4" y="15" width="9" height="9" rx="2" class="icon"/><rect x="15" y="15" width="9" height="9" rx="2" class="icon"/></g>
+<text class="label" x="799.5" y="250.0" text-anchor="middle">Chunk</text>
+<text class="sub" x="799.5" y="278.0" text-anchor="middle">~400 words</text>
 
-<rect class="box-cream" x="941" y="140" width="245" height="150" rx="20"/>
-<g transform="translate(1047.0,152)"><path d="M5 14l5 5L19 8" class="icon"/><circle cx="14" cy="14" r="11" class="icon"/></g>
-<text class="label" x="1063.5" y="232.0" text-anchor="middle">Review + redact</text>
-<text class="sub" x="1063.5" y="258.0" text-anchor="middle">human approval</text>
+<rect class="box-cream" x="945" y="150" width="255" height="165" rx="22"/>
+<g transform="translate(1062.0,170)"><path d="M5 14l5 5L19 8" class="icon"/><circle cx="14" cy="14" r="11" class="icon"/></g>
+<text class="label" x="1072.5" y="250.0" text-anchor="middle">Review + redact</text>
+<text class="sub" x="1072.5" y="278.0" text-anchor="middle">human approval</text>
 
-<rect class="box-cream" x="1206" y="140" width="245" height="150" rx="20"/>
-<g transform="translate(1312.0,152)"><circle cx="14" cy="14" r="4" class="icon"/><circle cx="14" cy="14" r="9" class="icon" stroke-dasharray="3 3"/><circle cx="14" cy="14" r="12" class="icon" stroke-dasharray="2 4"/></g>
-<text class="label" x="1328.5" y="232.0" text-anchor="middle">Embed</text>
-<text class="sub" x="1328.5" y="258.0" text-anchor="middle">chunk vectors</text>
+<rect class="box-cream" x="1218" y="150" width="255" height="165" rx="22"/>
+<g transform="translate(1335.0,170)"><circle cx="14" cy="14" r="4" class="icon"/><circle cx="14" cy="14" r="9" class="icon" stroke-dasharray="3 3"/><circle cx="14" cy="14" r="12" class="icon" stroke-dasharray="2 4"/></g>
+<text class="label" x="1345.5" y="250.0" text-anchor="middle">Embed</text>
+<text class="sub" x="1345.5" y="278.0" text-anchor="middle">chunk vectors</text>
 
-<rect class="box-mint" x="605" y="330" width="390" height="130" rx="20"/>
-<g transform="translate(784.0,342)"><ellipse cx="14" cy="7" rx="10" ry="4" class="icon-mint"/><path d="M4 7v14c0 2.2 4.5 4 10 4s10-1.8 10-4V7" class="icon-mint"/><path d="M4 14c0 2.2 4.5 4 10 4s10-1.8 10-4" class="icon-mint"/></g>
-<text class="label label-mint" x="800.0" y="402.0" text-anchor="middle">Supabase vector store</text>
-<text class="sub sub-mint" x="800.0" y="428.0" text-anchor="middle">chunks + embeddings + RLS</text>
+<rect class="box-mint" x="600" y="345" width="400" height="145" rx="22"/>
+<g transform="translate(786.0,363)"><ellipse cx="14" cy="7" rx="10" ry="4" class="icon-mint"/><path d="M4 7v14c0 2.2 4.5 4 10 4s10-1.8 10-4V7" class="icon-mint"/><path d="M4 14c0 2.2 4.5 4 10 4s10-1.8 10-4" class="icon-mint"/></g>
+<text class="label label-mint" x="800.0" y="425.0" text-anchor="middle">Supabase vector store</text>
+<text class="sub sub-mint" x="800.0" y="452.0" text-anchor="middle">chunks + embeddings + RLS</text>
 
-<rect class="box-cream" x="15" y="505" width="245" height="150" rx="20"/>
-<g transform="translate(122.0,517)"><circle cx="14" cy="14" r="11" class="icon"/><text x="14" y="19" text-anchor="middle" font-size="14" font-weight="700" fill="#44403c">?</text></g>
-<text class="label" x="137.5" y="587.0" text-anchor="middle">Question</text>
-<text class="sub" x="137.5" y="615.0" text-anchor="middle">visitor asks</text>
+<rect class="box-cream" x="20" y="505" width="245" height="165" rx="22"/>
+<g transform="translate(133.0,525)"><circle cx="14" cy="14" r="11" class="icon"/><text x="14" y="19" text-anchor="middle" font-size="14" font-weight="700" fill="#44403c">?</text></g>
+<text class="label" x="142.5" y="605.0" text-anchor="middle">Question</text>
+<text class="sub" x="142.5" y="633.0" text-anchor="middle">visitor asks</text>
 
-<rect class="box-cream" x="280" y="505" width="245" height="150" rx="20"/>
-<g transform="translate(387.0,517)"><circle cx="14" cy="14" r="4" class="icon"/><circle cx="14" cy="14" r="9" class="icon" stroke-dasharray="3 3"/><circle cx="14" cy="14" r="12" class="icon" stroke-dasharray="2 4"/></g>
-<text class="label" x="402.5" y="587.0" text-anchor="middle">Embed query</text>
-<text class="sub" x="402.5" y="615.0" text-anchor="middle">same model</text>
+<rect class="box-cream" x="282" y="505" width="245" height="165" rx="22"/>
+<g transform="translate(400.0,525)"><circle cx="14" cy="14" r="4" class="icon"/><circle cx="14" cy="14" r="9" class="icon" stroke-dasharray="3 3"/><circle cx="14" cy="14" r="12" class="icon" stroke-dasharray="2 4"/></g>
+<text class="label" x="404.5" y="605.0" text-anchor="middle">Embed query</text>
+<text class="sub" x="404.5" y="633.0" text-anchor="middle">same model</text>
 
-<rect class="box-cream" x="545" y="505" width="245" height="150" rx="20"/>
-<g transform="translate(652.0,517)"><circle cx="10" cy="10" r="6" class="icon"/><circle cx="18" cy="18" r="6" class="icon"/></g>
-<text class="label" x="667.5" y="587.0" text-anchor="middle">Hybrid search</text>
-<text class="sub" x="667.5" y="615.0" text-anchor="middle">vector + full-text</text>
+<rect class="box-cream" x="544" y="505" width="245" height="165" rx="22"/>
+<g transform="translate(662.0,525)"><circle cx="10" cy="10" r="6" class="icon"/><circle cx="18" cy="18" r="6" class="icon"/></g>
+<text class="label" x="666.5" y="605.0" text-anchor="middle">Hybrid search</text>
+<text class="sub" x="666.5" y="633.0" text-anchor="middle">vector + full-text</text>
 
-<rect class="box-cream" x="810" y="505" width="245" height="150" rx="20"/>
-<g transform="translate(917.0,517)"><path d="M4 20h20" class="icon"/><path d="M4 20V8l6 4 6-6 6 4" class="icon"/></g>
-<text class="label" x="932.5" y="587.0" text-anchor="middle">Cosine floor</text>
-<text class="sub" x="932.5" y="615.0" text-anchor="middle" font-size="15">RESUME_MIN_SIMILARITY</text>
+<rect class="box-cream" x="806" y="505" width="245" height="165" rx="22"/>
+<g transform="translate(924.0,525)"><path d="M4 20h20" class="icon"/><path d="M4 20V8l6 4 6-6 6 4" class="icon"/></g>
+<text class="label" x="928.5" y="605.0" text-anchor="middle">Cosine floor</text>
+<text class="sub" x="928.5" y="633.0" text-anchor="middle" font-size="16">RESUME_MIN_SIMILARITY</text>
 
-<rect class="box-cream" x="1075" y="505" width="245" height="150" rx="20"/>
-<g transform="translate(1182.0,517)"><path d="M6 6h12M6 12h9M6 18h6" class="icon"/><path d="M20 6l-3 3 3 3" class="icon"/></g>
-<text class="label" x="1197.5" y="587.0" text-anchor="middle">Rerank</text>
-<text class="sub" x="1197.5" y="615.0" text-anchor="middle">fusion + proximity</text>
+<rect class="box-cream" x="1068" y="505" width="245" height="165" rx="22"/>
+<g transform="translate(1186.0,525)"><path d="M6 6h12M6 12h9M6 18h6" class="icon"/><path d="M20 6l-3 3 3 3" class="icon"/></g>
+<text class="label" x="1190.5" y="605.0" text-anchor="middle">Rerank</text>
+<text class="sub" x="1190.5" y="633.0" text-anchor="middle">fusion + proximity</text>
 
-<rect class="box-mint" x="1340" y="505" width="245" height="150" rx="20"/>
-<g transform="translate(1447.0,517)"><path d="M14 3l2.5 7 7 2.5-7 2.5L14 22l-2.5-7-7-2.5 7-2.5z" class="icon-mint"/></g>
-<text class="label label-mint" x="1462.5" y="587.0" text-anchor="middle">Top-5 chunks</text>
-<text class="sub sub-mint" x="1462.5" y="615.0" text-anchor="middle">grounded context</text>
+<rect class="box-mint" x="1330" y="505" width="245" height="165" rx="22"/>
+<g transform="translate(1448.0,525)"><path d="M14 3l2.5 7 7 2.5-7 2.5L14 22l-2.5-7-7-2.5 7-2.5z" class="icon-mint"/></g>
+<text class="label label-mint" x="1452.5" y="605.0" text-anchor="middle">Top-5 chunks</text>
+<text class="sub sub-mint" x="1452.5" y="633.0" text-anchor="middle">grounded context</text>
 
-<line class="arrow" x1="392" y1="215" x2="412" y2="215"/>
-<line class="arrow" x1="657" y1="215" x2="676" y2="215"/>
-<line class="arrow" x1="921" y1="215" x2="941" y2="215"/>
-<line class="arrow" x1="1186" y1="215" x2="1206" y2="215"/>
-<path class="arrow" d="M 1328.5 290 L 1328.5 310 L 800 310 L 800 330"/>
-<path class="arrow" d="M 800 460 L 800 480 L 667.5 480 L 667.5 505"/>
-<line class="arrow" x1="260" y1="580" x2="280" y2="580"/>
-<line class="arrow" x1="525" y1="580" x2="545" y2="580"/>
-<line class="arrow" x1="790" y1="580" x2="810" y2="580"/>
-<line class="arrow" x1="1055" y1="580" x2="1075" y2="580"/>
-<line class="arrow" x1="1320" y1="580" x2="1340" y2="580"/>
+<line class="arrow" x1="381" y1="232" x2="399" y2="232"/>
+<line class="arrow" x1="654" y1="232" x2="672" y2="232"/>
+<line class="arrow" x1="927" y1="232" x2="945" y2="232"/>
+<line class="arrow" x1="1200" y1="232" x2="1218" y2="232"/>
+<path class="arrow" d="M 1345.5 315 L 1345.5 331 L 800 331 L 800 345"/>
+<path class="arrow" d="M 800 490 L 800 502 L 666.5 502 L 666.5 505"/>
+<line class="arrow" x1="265" y1="587" x2="282" y2="587"/>
+<line class="arrow" x1="527" y1="587" x2="544" y2="587"/>
+<line class="arrow" x1="789" y1="587" x2="806" y2="587"/>
+<line class="arrow" x1="1051" y1="587" x2="1068" y2="587"/>
+<line class="arrow" x1="1313" y1="587" x2="1330" y2="587"/>
 
 <text class="note" x="50" y="786">Publish side writes reviewed chunks and embeddings to the store. Query side reads them: embed the question, hybrid-search, filter by cosine floor, rerank, and return the top-5 chunks.</text>
 </svg>
