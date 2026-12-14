@@ -103,8 +103,8 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
   const [restored, setRestored] = useState(false);
 
   useEffect(() => {
-    if (window.location.hash === "#visitor-question") {
-      questionInput.current?.focus();
+    if (window.location.hash === "#visitor-chat-title") {
+      document.getElementById("visitor-chat-title")?.focus();
     }
   }, []);
 
