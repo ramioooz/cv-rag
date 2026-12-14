@@ -65,7 +65,7 @@ Supabase. Two diagrams show the two levels of the résumé-grounded chat:
 The visitor-facing request lifecycle — from a question to a streamed, grounded
 answer (or a safe fallback).
 
-![Query path diagram: visitor asks a question, POST /api/chat, rate limit, retrieval, grounded prompt, chat model, stream, fallback](docs/images/rag-query-path.svg)
+![Query path: validation, retrieval, optional cache, evidence check, and answer or fallback](docs/images/rag-query-path.svg)
 
 ### Retrieval pipeline
 
@@ -73,7 +73,7 @@ How a question becomes grounded context — the publish side (PDF → extract �
 chunk → review → embed → store) and the query side (question → embed → hybrid
 search → cosine floor → rerank → top-5).
 
-![Retrieval pipeline diagram: publish side and query side with Supabase vector store in the middle](docs/images/rag-retrieval-pipeline.svg)
+![Publishing and retrieval flows from résumé upload to selecting reviewed evidence](docs/images/rag-retrieval-pipeline.svg)
 
 - **Portfolio pages** render published profile sections and are proxied for
   lightweight server-side request analytics.
@@ -86,8 +86,9 @@ search → cosine floor → rerank → top-5).
 - **Supabase** stores profiles, résumé chunks and embeddings, provider
   configuration, analytics, rate limits, and secrets (in Vault).
 
-Every request is rate-limited and budgeted per shared provider budgets, so
-runaway usage is bounded. See [Analytics and privacy](#analytics-and-privacy).
+Rate limits protect public chat and selected admin operations. Shared provider
+budgets limit chat and embedding requests across deployments using the same
+database. See [Analytics and privacy](#analytics-and-privacy).
 
 ## Screenshots
 
@@ -213,17 +214,20 @@ vectors match the selected model.
 ## Publish a résumé
 
 1. Open `/admin` and sign in with `ADMIN_SECRET`.
-2. Choose **Resume PDF** and select **Prepare preview**. Use a PDF with
-   selectable text, up to 4 MiB and 25 pages.
-3. Review every extracted chunk, correct text, and remove remaining private
-   details. Select **Approve reviewed text and publish**. Publication replaces
-   the active resume only after the reviewed chunks and their embeddings are
-   ready. A failed publication leaves the active resume available.
+2. In the RAG Wizard, upload a PDF with selectable text, up to 4 MiB and
+   25 pages, then select **Prepare chunks**.
+3. Review the extracted chunks, correct the text, and remove remaining private
+   details. For a first upload, select **Approve chunks & continue** and wait
+   for embeddings to be prepared.
 4. Use **Test chat** to inspect answers, retrieved chunks, and similarity
-   scores. Adjust the optional threshold or limit to diagnose retrieval.
-5. Check **Ingestion history** for the active resume and recent attempts.
+   scores. Adjust the optional threshold or limit to diagnose retrieval. For a
+   first upload, select **Approve test & continue** to review the profile.
+5. Generate or enter the profile, review the fields, and publish the résumé and
+   profile. A replacement leaves the existing published content live until the
+   new content is ready.
+6. Check **Ingestion history** for the active résumé and recent attempts.
    Restoring earlier content requires preparing and publishing its PDF again.
-6. Sign out when finished.
+   Sign out when finished.
 
 When finished with the local test workflow, stop Supabase with
 `npx supabase@3 stop`.
