@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { readActiveResumeDownload } from "../../lib/resume/download";
 import { PortfolioIcon } from "./icons";
+import AskChatLink from "./ask-chat-link";
 import { readPortfolio, visibleSections } from "./sections";
 
 export default async function PortfolioLayout({ children }: { children: ReactNode }) {
@@ -68,9 +69,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
                 <PortfolioIcon name="settings" className="size-4 shrink-0" />Admin
               </Link></li>
               {state?.status === "published" && <li>
-                <Link href="/#visitor-chat-title" className={`${action} gap-2`}>
-                  <PortfolioIcon name="chat" className="size-4 shrink-0" />Ask my CV
-                </Link>
+                <AskChatLink className={`${action} gap-2`} />
               </li>}
             </ul>
           </nav>
