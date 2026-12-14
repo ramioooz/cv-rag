@@ -163,7 +163,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
     <section aria-labelledby="visitor-chat-title" className="min-w-0 overflow-hidden rounded-[1.35rem] border border-[#64513c] bg-[#1d1815] shadow-2xl">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-[#443931] px-4 py-5 sm:px-6">
         <div>
-          <h2 id="visitor-chat-title" className="flex items-center gap-2 text-xl font-semibold">
+          <h2 id="visitor-chat-title" tabIndex={-1} className="flex scroll-mt-8 items-center gap-2 text-xl font-semibold">
             <PortfolioIcon name="chat" className="size-5 shrink-0 text-[#ffdc91]" />
             Ask my CV
           </h2>
@@ -219,7 +219,7 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
         <label htmlFor="visitor-question" className="block text-sm font-medium">Your question</label>
         <div className="flex flex-wrap gap-2">
           <input ref={questionInput} id="visitor-question" type="text" value={input} onChange={(event) => setInput(event.target.value)}
-            maxLength={500} required className="min-w-0 flex-1 scroll-mt-8 rounded-lg border border-[#443931] bg-[#100e0d] px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
+            maxLength={500} required className="min-w-0 flex-1 rounded-lg border border-[#443931] bg-[#100e0d] px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200" />
           <button type="submit" disabled={!restored || busy || !input.trim()}
             className="inline-flex items-center gap-2 rounded-lg bg-[#ffdc91] px-4 py-2 font-semibold text-stone-950 hover:bg-amber-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200 disabled:opacity-50">
             <PortfolioIcon name="send" className="size-4" />
