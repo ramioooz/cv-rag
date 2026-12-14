@@ -42,7 +42,7 @@ function ExperienceDetails({ details, summary }: { details?: ExperienceDetail[];
   if (!blocks.length) return null;
 
   return (
-    <div className="mt-3 space-y-3 max-w-[67ch] leading-relaxed text-[#b9afa4]">
+    <div className="mt-3 space-y-3 max-w-[67ch] text-[#b9afa4]">
       {blocks.map(({ kind, items }, index) => {
         if (kind === "paragraph") return <p key={index} className="whitespace-pre-line">{items[0]}</p>;
         const List = kind === "numbered" ? "ol" : "ul";
@@ -63,9 +63,9 @@ function SectionContent({ section, profile }: { section: Section; profile: Portf
       content = profile.experience.length > 0 && profile.experience.map(({ role, organization, period, summary, details }, index) => (
         <article key={index} className={card}>
           {(organization || period) && (
-            <p className="mb-2 text-sm text-[#ffdc91]">{[period, organization].filter(Boolean).join(" · ")}</p>
+            <p className="mb-2 text-[.875rem] text-[#ffdc91]">{[period, organization].filter(Boolean).join(" · ")}</p>
           )}
-          <h2 className="text-xl leading-tight font-bold sm:text-2xl">{role}</h2>
+          <h2 className="text-[1.5rem] leading-[1.2] font-bold">{role}</h2>
           <ExperienceDetails details={details} summary={summary} />
         </article>
       ));
@@ -73,8 +73,8 @@ function SectionContent({ section, profile }: { section: Section; profile: Portf
     case "projects":
       content = profile.projects.length > 0 && profile.projects.map(({ name, description, url }, index) => (
         <article key={index} className={card}>
-          <h2 className="text-xl leading-tight font-bold sm:text-2xl">{name}</h2>
-          {description && <p className="mt-4 whitespace-pre-line max-w-[67ch] leading-relaxed text-[#b9afa4]">{description}</p>}
+          <h2 className="text-[1.5rem] leading-[1.2] font-bold">{name}</h2>
+          {description && <p className="mt-4 whitespace-pre-line max-w-[67ch] text-[#b9afa4]">{description}</p>}
           {url && <a className={publicLink + " mt-3 inline-block"} href={url} aria-label={"View project " + name}>View project</a>}
         </article>
       ));
@@ -82,9 +82,9 @@ function SectionContent({ section, profile }: { section: Section; profile: Portf
     case "education":
       content = profile.education && profile.education.length > 0 && profile.education.map(({ qualification, institution, period, details }, index) => (
         <article key={index} className={card}>
-          <h2 className="text-xl leading-tight font-bold sm:text-2xl">{qualification}</h2>
+          <h2 className="text-[1.5rem] leading-[1.2] font-bold">{qualification}</h2>
           {(institution || period) && <p className="mt-1 text-sm text-amber-200">{[institution, period].filter(Boolean).join(" · ")}</p>}
-          {details && <p className="mt-4 whitespace-pre-line max-w-[67ch] leading-relaxed text-[#b9afa4]">{details}</p>}
+          {details && <p className="mt-4 whitespace-pre-line max-w-[67ch] text-[#b9afa4]">{details}</p>}
         </article>
       ));
       break;
@@ -117,11 +117,11 @@ export default async function SectionPage({ params }: Props) {
   const { section, profile } = await readSection(params);
   return (
     <article>
-      <Link href="/" className="mb-5 inline-flex items-center gap-2 text-sm font-medium text-amber-200 hover:text-amber-100 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200">
+      <Link href="/" className="mb-5 inline-flex items-center gap-2 text-[#ffdc91] underline underline-offset-[.25em] hover:text-amber-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber-200">
         Back to portfolio
       </Link>
       <h1 className="text-[clamp(2.6rem,6vw,5.25rem)] leading-[1.06] font-medium tracking-[-.06em] wrap-anywhere">{section.title}</h1>
-      <p className="mt-4 max-w-2xl leading-7 text-[#b9afa4]">{section.description}</p>
+      <p className="mt-4 max-w-2xl text-[#b9afa4]">{section.description}</p>
       <div className={`mt-8 grid max-w-[52rem] gap-4 ${section.slug === "experience" ? "border-l border-[#7d6240] pl-3 sm:pl-6" : ""}`}>
         <SectionContent section={section.slug} profile={profile} />
       </div>

@@ -17,13 +17,13 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
   const availableSections = visibleSections(state?.profile);
   const action = "inline-flex min-h-11 items-center whitespace-nowrap rounded-[.55rem] border border-[#82663f] px-[.95rem] text-[.9rem] leading-[1.6] max-[550px]:px-[.6rem] text-[#ffdc91] transition-colors hover:bg-[#ffdc91] hover:text-[#20170d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
   return (
-    <div className="flex min-h-screen flex-col bg-[#100e0d] text-[#f6efe6]">
+    <div className="flex min-h-screen flex-col bg-[#100e0d] text-base leading-[1.6] text-[#f6efe6] subpixel-antialiased">
       <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-30 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
         Skip to content
       </a>
-      <header className="relative z-20 subpixel-antialiased">
+      <header className="relative z-20">
         <div className="mx-auto flex min-h-20 w-[calc(100%-2rem)] max-w-6xl flex-wrap items-center justify-between gap-2 border-b border-[#443931] py-3 sm:w-[calc(100%-3rem)]">
-          <Link href="/" className="flex min-w-0 items-center gap-[.7rem] font-heading text-base font-[650] max-[700px]:text-xl wrap-anywhere">
+          <Link href="/" className="flex min-w-0 items-center gap-[.7rem] font-heading text-base/[1.6] font-[650] max-[700px]:text-[1.25rem] wrap-anywhere">
             <span aria-hidden="true" className="grid size-[2.2rem] shrink-0 place-items-center rounded-[.65rem] border border-[#624a30] bg-[#332719] text-xs text-[#ffdc91]">{initials}</span>
             {name}
           </Link>
@@ -76,7 +76,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
         {children}
       </main>
       <footer>
-        <div className="mx-auto grid w-[calc(100%-2rem)] max-w-6xl grid-cols-1 items-center gap-3 border-t border-[#443931] py-6 text-sm text-[#b9afa4] sm:w-[calc(100%-3rem)] md:grid-cols-[1fr_auto_1fr]">
+        <div className="mx-auto grid w-[calc(100%-2rem)] max-w-6xl grid-cols-1 items-center gap-3 border-t border-[#443931] py-6 text-[.875rem] text-[#b9afa4] sm:w-[calc(100%-3rem)] md:grid-cols-[1fr_auto_1fr]">
           <p>© {new Date().getFullYear()} {name}</p>
           <div className="md:text-center">
             {repositoryLinkVisible && <span className="inline-flex items-center gap-2">Powered by <a href="https://cvrag.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg border border-amber-200 px-3 py-2 font-medium text-amber-200 hover:bg-amber-200 hover:text-stone-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200"><PortfolioIcon name="globe" className="size-4" />CV-RAG <PortfolioIcon name="external" className="size-4" /></a></span>}
