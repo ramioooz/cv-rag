@@ -4,7 +4,7 @@ import AdminPage from "./page";
 
 vi.mock("next/navigation", () => ({ redirect: vi.fn() }));
 
-it("redirects the admin root to Provider Settings", () => {
+it("redirects the admin root to RAG Wizard", () => {
   AdminPage();
-  expect(redirect).toHaveBeenCalledWith("/admin/provider-settings");
+  expect(redirect).toHaveBeenCalledWith("/admin/rag-wizard");
 });
