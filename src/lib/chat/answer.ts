@@ -1,5 +1,6 @@
+import { setTimeout as delay } from "node:timers/promises";
 import { type GoogleLanguageModelOptions } from "@ai-sdk/google";
-import { createUIMessageStream, createUIMessageStreamResponse, jsonSchema, Output, streamText } from "ai";
+import { createUIMessageStream, createUIMessageStreamResponse, jsonSchema, Output, streamText, type UIMessageChunk } from "ai";
 import { getChatModel } from "../ai/provider-registry";
 import { resolveActiveChatModel } from "../ai/provider-settings";
 import { recordProviderUsage } from "../ai/usage-limits";
@@ -168,8 +169,34 @@ export async function generateResumeAnswer(question: string, history: ChatHistor
   return (await generateResumeResponse(question, history, chunks, signal)).answer;
 }
 
+const wordSegmenter = new Intl.Segmenter(undefined, { granularity: "word" });
+const wordDelayMs = 24;
+const maxUpdatesPerSegment = 32;
+
+function paceAnswerText(signal?: AbortSignal): TransformStream<UIMessageChunk, UIMessageChunk> {
+  return new TransformStream({
+    async transform(chunk, controller) {
+      if (chunk.type !== "text-delta" || signal?.aborted) {
+        controller.enqueue(chunk);
+        return;
+      }
+
+      const words = Array.from(wordSegmenter.segment(chunk.delta)).filter(word => word.isWordLike);
+      const wordsPerUpdate = Math.max(1, Math.ceil(words.length / maxUpdatesPerSegment));
+      let offset = 0;
+      for (let index = wordsPerUpdate; index < words.length && !signal?.aborted; index += wordsPerUpdate) {
+        const end = words[index].index;
+        controller.enqueue({ ...chunk, delta: chunk.delta.slice(offset, end) });
+        offset = end;
+        await delay(wordDelayMs, undefined, { signal }).catch(() => {});
+      }
+      controller.enqueue({ ...chunk, delta: chunk.delta.slice(offset) });
+    },
+  });
+}
+
 export function streamResumeAnswer(question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal, cache?: SemanticAnswerCache, requestId?: string) {
-  return createUIMessageStreamResponse({ headers, stream: createUIMessageStream({
+  const stream = createUIMessageStream({
     onError: () => answerError,
     async execute({ writer }) {
       writer.write({ type: "start" });
@@ -196,5 +223,6 @@ export function streamResumeAnswer(question: string, history: ChatHistory, chunk
       writer.write({ type: "data-suggestions", data: response.suggestions });
       writer.write({ type: "finish", finishReason: "stop" });
     },
-  }) });
+  });
+  return createUIMessageStreamResponse({ headers, stream: stream.pipeThrough(paceAnswerText(signal)) });
 }

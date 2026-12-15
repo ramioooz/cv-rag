@@ -88,15 +88,24 @@ async function chat(content: string) {
   return response.text();
 }
 
+function answerText(body: string) {
+  return body.split("\n")
+    .filter(line => line.startsWith("data: {"))
+    .map(line => JSON.parse(line.slice(6)))
+    .filter(event => event.type === "text-delta")
+    .map(event => event.delta)
+    .join("");
+}
+
 function callsTo(endpoint: string) {
   return send.mock.calls.filter(([url]) => new URL(url).pathname.endsWith(endpoint));
 }
 
 it("reuses a completed answer for equivalent first-turn wording with one embedding per request", async () => {
   mockServices(null);
-  expect(await chat("What are your skills?")).toContain('"delta":"Built TypeScript APIs."');
+  expect(answerText(await chat("What are your skills?"))).toBe("Built TypeScript APIs.");
   const cached = await chat("Can you summarize your skills?");
-  expect(cached).toContain('"delta":"Built TypeScript APIs."');
+  expect(answerText(cached)).toBe("Built TypeScript APIs.");
   expect(cached).toContain('"type":"data-suggestions"');
   expect(cached).toContain("Which SQL queries were optimized?");
 
@@ -122,7 +131,7 @@ it("reuses a completed answer for equivalent first-turn wording with one embeddi
 it("withholds unsafe cached content and does not store a truncated replacement", async () => {
   mockServices("Contact alex@example.test.", "MAX_TOKENS");
   const body = await chat("What are your skills?");
-  expect(body).not.toContain("alex@example.test");
+  expect(answerText(body)).not.toContain("alex@example.test");
   expect(callsTo("/lookup_semantic_answer")).toHaveLength(1);
   expect(callsTo(":streamGenerateContent")).toHaveLength(1);
   expect(callsTo("/touch_semantic_answer")).toHaveLength(0);
