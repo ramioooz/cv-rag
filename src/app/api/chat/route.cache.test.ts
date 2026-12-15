@@ -64,7 +64,10 @@ function mockServices(initialAnswer: string | null, finishReason = "STOP") {
         savedAnswer = JSON.parse(String(options?.body)).p_answer;
         return Response.json(true);
       case "gemini-3.1-flash-lite:streamGenerateContent": {
-        const draft = {answer:"Built TypeScript APIs.",suggestions:[{question:"Which SQL queries were optimized?",focus:"SQL",evidence:[{id:chunk.id,quote:"Optimized SQL queries."}]}]};
+        const draft = { elements: [
+          { text: "Built TypeScript APIs.", suggestions: [] },
+          { text: "", suggestions: [{ question: "Which SQL queries were optimized?", focus: "SQL", evidence: [{ id: chunk.id, quote: "Optimized SQL queries." }] }] },
+        ] };
         const event = { candidates: [{ content: { role: "model", parts: [{ text: JSON.stringify(draft) }] }, finishReason }] };
         return new Response(`data: ${JSON.stringify(event)}\n\n`, {
           headers: { "Content-Type": "text/event-stream" },

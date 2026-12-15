@@ -7,17 +7,17 @@ import { recordUsageEvent } from "../analytics/metering";
 import { redactResumeText } from "../resume/redaction";
 import { hasInstructionOverride } from "../security/untrusted-text";
 import { boundedHistory, type ChatHistory } from "./query";
-import { isSafeResumeText, noResumeAnswer, responseInstructions, validateResumeResponse, type ResponseEvidence, type ResumeResponse } from "./response";
+import { isSafeAnswerSegment, isSafeResumeText, noResumeAnswer, responseInstructions, validateResumeResponse, type ResponseEvidence, type ResumeResponse } from "./response";
 import type { SemanticAnswerCache } from "./semantic-cache";
 
 export { noResumeAnswer } from "./response";
 export const answerInstructions = responseInstructions;
 export const isSafeResumeAnswer = isSafeResumeText;
-const responseSchema = jsonSchema({
+const answerSegmentSchema = jsonSchema<{ text: string; suggestions: unknown[] }>({
   type: "object", additionalProperties: false,
   properties: {
-    answer: { type: "string" },
-    suggestions: { type: "array", items: {
+    text: { type: "string", description: "One self-contained answer sentence. Use separate elements for separate sentences. Empty only for follow-up suggestions." },
+    suggestions: { type: "array", description: "Empty for answer sentences. Use the final element for follow-up suggestions.", items: {
       type: "object", additionalProperties: false,
       properties: {
         question: { type: "string" }, focus: { type: "string" },
@@ -27,7 +27,7 @@ const responseSchema = jsonSchema({
         } },
       }, required: ["question", "focus", "evidence"],
     } },
-  }, required: ["answer", "suggestions"],
+  }, required: ["text", "suggestions"],
 });
 const answerError = "Could not generate an answer. Try again.";
 const headers = { "Cache-Control": "no-store" };
@@ -80,6 +80,7 @@ export async function generateResumeResponse(
   question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal,
   storeCompleted?: (response: ResumeResponse) => Promise<void>,
   requestId?: string,
+  onAnswerDelta?: (delta: string) => void,
 ): Promise<ResumeResponse> {
   let bytes = 0;
   const resume = chunks.map(({ id, content }, index) => ({ id: id ?? `excerpt-${index}`, content: redactResumeText(content).text }))
@@ -97,34 +98,64 @@ export async function generateResumeResponse(
   if (new TextEncoder().encode(prompt + answerInstructions).length > 28_000) throw new Error(answerError);
   const configuration = await resolveActiveChatModel();
   const startedAt = Date.now();
+  let providerFailed = false;
   const generation = streamText({
-    model: getChatModel(configuration.provider, configuration.model, configuration.apiKey), system: answerInstructions, prompt, output: Output.object({ schema: responseSchema }),
+    model: getChatModel(configuration.provider, configuration.model, configuration.apiKey), system: answerInstructions, prompt, output: Output.array({ element: answerSegmentSchema, maxItems: 6 }),
     maxOutputTokens: 1024, maxRetries: 0, abortSignal: signal,
     ...(configuration.provider === "google" ? {
       providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions },
     } : {}),
-    onError: () => {},
+    onError: () => { providerFailed = true; },
   });
-  let text = "", completed = false, finishReason: string | undefined;
-  for await (const part of generation.fullStream) {
-    if (part.type === "error" || part.type === "abort") throw new Error(answerError);
-    if (part.type === "finish") { finishReason = part.finishReason; completed = part.finishReason === "stop"; }
-    if (part.type === "text-delta") { text += part.text; if (text.length > 16_384) throw new Error(answerError); }
+  let answer = "";
+  const suggestions: unknown[] = [];
+  let suggestionsOnlySeen = false;
+  let rejected = false;
+  let segments = 0;
+  let sentAnswer = false;
+  for await (const segment of generation.elementStream) {
+    segments += 1;
+    if (rejected || signal?.aborted) continue;
+    if (!segment || typeof segment.text !== "string" || !Array.isArray(segment.suggestions) || suggestionsOnlySeen) {
+      rejected = true;
+      continue;
+    }
+    const text = segment.text.trim();
+    suggestions.push(...segment.suggestions.slice(0, 6 - suggestions.length));
+    if (!text) {
+      suggestionsOnlySeen = true;
+      continue;
+    }
+    if (answer === noResumeAnswer
+        || (text === noResumeAnswer && answer) || !isSafeAnswerSegment(text, answer)) {
+      rejected = true;
+      continue;
+    }
+    const delta = answer ? "\n\n" + text : text;
+    answer += delta;
+    if (onAnswerDelta && answer !== noResumeAnswer) {
+      onAnswerDelta(delta);
+      sentAnswer = true;
+    }
   }
-  const usage = await generation.totalUsage;
+  if (providerFailed || signal?.aborted) throw new Error(answerError);
+  const [usage, finishReason] = await Promise.all([generation.totalUsage, generation.finishReason]);
+  const completed = finishReason === "stop";
+  const output = completed ? await Promise.resolve(generation.output).catch(() => undefined) : undefined;
   if (!signal?.aborted) await recordProviderUsage(configuration.provider, configuration.model, usage.inputTokens ?? null, usage.outputTokens ?? null);
   console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "generation", outcome: completed ? "completed" : "incomplete", provider: configuration.provider, model: configuration.model, durationMs: Date.now() - startedAt, finishReason, inputTokens: usage.inputTokens, outputTokens: usage.outputTokens }));
-  let value: unknown;
-  try { value = JSON.parse(text); } catch { value = undefined; }
-  if (!completed || value === undefined) {
+
+  if (!output || output.length !== segments) {
     console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome: completed ? "unreadable" : "incomplete" }));
+    if (sentAnswer) throw new Error(answerError);
     return { answer: "I couldn’t complete the answer. Please try again.", suggestions: [] };
   }
-  if (!value || typeof value !== "object" || !("answer" in value) || typeof value.answer !== "string" || !isSafeResumeText(value.answer)) {
+  if (rejected || !answer) {
     console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome: "validation_failed" }));
+    if (sentAnswer) throw new Error(answerError);
     return { answer: "I couldn’t verify the answer. Please try again.", suggestions: [] };
   }
-  const validated = validateResumeResponse(value, resume, [...conversation.filter(item => item.role === "user").map(item => item.content), question]);
+  const validated = validateResumeResponse({ answer, suggestions }, resume, [...conversation.filter(item => item.role === "user").map(item => item.content), question]);
   const evidenceAnswer = validated.answer === noResumeAnswer ? evidenceSentenceForQuestion(question, resume) : undefined;
   const response = evidenceAnswer ? { ...validated, answer: evidenceAnswer } : validated;
   const outcome = response.answer === noResumeAnswer ? "model_insufficient_evidence" : "answered";
@@ -145,15 +176,22 @@ export function streamResumeAnswer(question: string, history: ChatHistory, chunk
       const cached = await cache?.lookup();
       if (cached) await recordUsageEvent({ eventType: "chat_request", outcome: "cache_hit" });
       let response: ResumeResponse;
+      let textStarted = false;
+      function writeAnswerDelta(delta: string) {
+        if (!textStarted) {
+          writer.write({ type: "text-start", id: "answer" });
+          textStarted = true;
+        }
+        writer.write({ type: "text-delta", id: "answer", delta });
+      }
       try {
-        response = cached ?? await generateResumeResponse(question, history, chunks, signal, cache?.store, requestId);
+        response = cached ?? await generateResumeResponse(question, history, chunks, signal, cache?.store, requestId, writeAnswerDelta);
       } catch {
         console.error(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "generation", outcome: "failed" }));
         throw new Error(answerError);
       }
       if (cached) console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome: "cache_hit" }));
-      writer.write({ type: "text-start", id: "answer" });
-      writer.write({ type: "text-delta", id: "answer", delta: response.answer });
+      if (!textStarted) writeAnswerDelta(response.answer);
       writer.write({ type: "text-end", id: "answer" });
       writer.write({ type: "data-suggestions", data: response.suggestions });
       writer.write({ type: "finish", finishReason: "stop" });
