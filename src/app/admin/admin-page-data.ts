@@ -2,7 +2,6 @@ import "server-only";
 import { adminErrorDetail } from "../../lib/admin/error-detail";
 import { readActivePortfolioProfile, readActiveResumeChunks, type ActivePortfolioProfile, type ActiveResumeChunk } from "../../lib/portfolio/profile";
 import { readActiveResumeDownload } from "../../lib/resume/download";
-import { getPiiRedactionSettings } from "../../lib/resume/pii-settings";
 
 type AdminPageDataOptions = { includeChunks?: boolean };
 
@@ -27,9 +26,5 @@ export async function loadAdminPageData({ includeChunks = false }: AdminPageData
     else if (chunksResult.status === "rejected") chunksError = adminErrorDetail(chunksResult.reason, "Could not load the published résumé chunks.");
   }
 
-  let activePiiRedactionEnabled = true;
-  try { activePiiRedactionEnabled = (await getPiiRedactionSettings()).active; }
-  catch { /* Fail closed in the editor if the privacy setting cannot be loaded. */ }
-
-  return { active, activeError, download, downloadError, chunks, chunksError, activePiiRedactionEnabled };
+  return { active, activeError, download, downloadError, chunks, chunksError };
 }

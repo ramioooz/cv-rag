@@ -6,6 +6,7 @@ import { resolveActiveChatModel } from "../ai/provider-settings";
 import { recordProviderUsage } from "../ai/usage-limits";
 import { redactResumeText } from "../resume/redaction";
 import { hasInstructionOverride } from "../security/untrusted-text";
+import type { ContactResponse } from "./contact-response";
 import { boundedHistory, type ChatHistory } from "./query";
 import { isSafeAnswerSegment, isSafeResumeText, noResumeAnswer, responseInstructions, validateResumeResponse, type ResponseEvidence, type ResumeResponse } from "./response";
 
@@ -79,7 +80,9 @@ export async function generateResumeResponse(
   onAnswerDelta?: (delta: string) => void,
 ): Promise<ResumeResponse> {
   let bytes = 0;
-  const resume = chunks.map(({ id, content }, index) => ({ id: id ?? `excerpt-${index}`, content: redactResumeText(content).text }))
+  const resume = chunks.map(({ id, content }, index) => ({ id: id ?? `excerpt-${index}`, content: redactResumeText(content).text.replace(
+      /^\s*(?:location|city|based in|home address)\s*[:–-][^\n]+/gimu, "[redacted contact location]",
+    ) }))
     .filter(({ content }) => {
       if (hasInstructionOverride(content)) return false;
       bytes += new TextEncoder().encode(content).length;
@@ -187,6 +190,20 @@ function paceAnswerText(signal?: AbortSignal): TransformStream<UIMessageChunk, U
       controller.enqueue({ ...chunk, delta: chunk.delta.slice(offset) });
     },
   });
+}
+
+export function streamContactAnswer(response: ContactResponse) {
+  const stream = createUIMessageStream({
+    execute({ writer }) {
+      writer.write({ type: "start" });
+      writer.write({ type: "text-start", id: "answer" });
+      writer.write({ type: "text-delta", id: "answer", delta: response.text });
+      writer.write({ type: "text-end", id: "answer" });
+      if (response.linkToContact) writer.write({ type: "data-contact-link", data: true });
+      writer.write({ type: "finish", finishReason: "stop" });
+    },
+  });
+  return createUIMessageStreamResponse({ headers, stream });
 }
 
 export function streamResumeAnswer(question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal, requestId?: string) {

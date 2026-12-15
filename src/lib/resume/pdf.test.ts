@@ -30,10 +30,9 @@ it("extracts real PDF text and preserves the section heading", async () => {
   const pdf = pdfWithLines("Skills", "TypeScript and SQL", "alex@example.test");
   await expect(extractResumeChunks(pdf)).resolves.toEqual({
     chunks: [{
-      content: "Skills\n\nTypeScript and SQL\n[redacted email]",
+      content: "Skills\n\nTypeScript and SQL\nalex@example.test",
       metadata: { section: "Skills", page: 1, slug: "skills-1" },
     }],
-    redactions: ["email"],
   });
 });
 

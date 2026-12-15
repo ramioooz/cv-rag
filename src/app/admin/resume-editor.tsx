@@ -11,8 +11,6 @@ import type { EmbeddingConfiguration } from "../../lib/ai/provider-registry";
 
 type Preview = {
   ingestionId: string;
-  redactions: string[];
-  piiRedactionEnabled: boolean;
   chunks: { content: string; metadata: { section?: string; page: number; slug: string } }[];
 };
 type StagedResume = { ingestionId: string; filename: string };
@@ -78,13 +76,12 @@ function WizardProgress({ current }: { current: WizardStep }) {
   );
 }
 
-export default function ResumeEditor({ firstUpload = false, active, embeddingConfiguration, chatConfiguration, chatModelLabel, activePiiRedactionEnabled = true, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
+export default function ResumeEditor({ firstUpload = false, active, embeddingConfiguration, chatConfiguration, chatModelLabel, activeChunks, activeChunksAvailable = true, activeChunksError, activeResumeFilename, activeResumeStoragePath, publicPdfApproved }: {
   firstUpload?: boolean;
   active: ActivePortfolioProfile;
   embeddingConfiguration: EmbeddingConfiguration;
   chatConfiguration: { provider: string; model: string };
   chatModelLabel: string;
-  activePiiRedactionEnabled?: boolean;
   activeChunks: ActiveResumeChunk[];
   activeChunksAvailable?: boolean;
   activeChunksError?: string;
@@ -312,10 +309,7 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
           <>
             <div className="space-y-3 rounded-xl border border-stone-700 bg-stone-900 p-4 sm:p-5">
               <h2 id="resume-chunks-title" className="text-xl font-semibold text-amber-200">Review chunks</h2>
-              <p>Review the chunks and remove any remaining private information before approving them for testing.</p>
-              <p className="text-sm text-stone-300">{preview.redactions.length
-                ? `Automatically redacted: ${preview.redactions.join(", ")}.`
-                : "No recognizable private details were flagged automatically."}</p>
+              <p>Review the extracted text before approving it for testing. Keep contact details you want to review in the profile draft.</p>
               <div className="flex items-center gap-3 rounded-lg border border-stone-700 bg-stone-950/70 p-3">
                 <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-lg border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
                   <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 16l9 5 9-5"/></svg>
@@ -404,14 +398,13 @@ export default function ResumeEditor({ firstUpload = false, active, embeddingCon
         {publishedMessage && isFirstUploadFlow && <p role="status" className="text-emerald-300">The résumé and portfolio profile are published.</p>}
         {preview && isFirstUploadFlow && profileVisited ? (
           <ProfileEditor active={null} chatConfiguration={chatConfiguration} chatModelLabel={chatModelLabel} preparedIngestionId={preview.ingestionId} publicPdfApproved={true}
-            preparedPiiRedactionEnabled={preview.piiRedactionEnabled}
             transitionPending={pending === "review"} onBackToTesting={() => void review("back_to_testing")}
             onComplete={() => {
               setPublishedMessage(true);
               router.refresh();
             }} />
         ) : hasActiveResume && !isFirstUploadFlow ? (
-          <ProfileEditor active={active} chatConfiguration={chatConfiguration} chatModelLabel={chatModelLabel} activePiiRedactionEnabled={activePiiRedactionEnabled} publicPdfApproved={publicPdfApproved}
+          <ProfileEditor active={active} chatConfiguration={chatConfiguration} chatModelLabel={chatModelLabel} publicPdfApproved={publicPdfApproved}
             onBackToTesting={() => setWizardStep("tester")} onComplete={() => router.refresh()} />
         ) : <p>Complete chunk review and testing before editing the profile.</p>}
         {reviewError && <p role="alert" className="mt-3 text-red-300">{reviewError}</p>}

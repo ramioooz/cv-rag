@@ -1,7 +1,6 @@
 import { getDocumentProxy } from "unpdf";
 import { hasInstructionOverride, UnsafeInstructionError } from "../security/untrusted-text";
 import { chunkResumePages } from "./chunks";
-import { redactResumeText } from "./redaction";
 
 const maxResumePages = 25;
 
@@ -94,7 +93,7 @@ async function extractPageText(page: Page) {
   return output.join("\n").trim();
 }
 
-export async function extractResumeChunks(bytes: Uint8Array, options: { redactPii?: boolean } = {}) {
+export async function extractResumeChunks(bytes: Uint8Array) {
   const document = await getDocumentProxy(bytes, {
     isEvalSupported: false,
     maxImageSize: 16_777_216,
@@ -106,21 +105,7 @@ export async function extractResumeChunks(bytes: Uint8Array, options: { redactPi
     const text = await Promise.all(Array.from({ length: document.numPages }, async (_, index) =>
       extractPageText(await document.getPage(index + 1))));
     if (hasInstructionOverride(text.join("\n"))) throw new UnsafeInstructionError();
-    const categories = new Set<string>();
-    function sanitize(value: string) {
-      if (options.redactPii === false) return value;
-      const result = redactResumeText(value);
-      result.categories.forEach((category) => categories.add(category));
-      return result.text;
-    }
-
-    // Redact before splitting so a match cannot be divided at a chunk boundary.
-    const chunks = chunkResumePages(text.map(sanitize)).map(({ content, metadata }) => ({
-      content: sanitize(content),
-      // Chunk metadata uses a known heading, a page number, and a derived slug.
-      metadata: { ...metadata, ...(metadata.section && { section: sanitize(metadata.section) }) },
-    }));
-    return { chunks, redactions: [...categories] };
+    return { chunks: chunkResumePages(text) };
   } finally {
     await document.destroy();
   }

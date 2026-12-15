@@ -58,29 +58,22 @@ live resume in place and makes no embedding requests.
 
 ### Resume privacy policy
 
-Preparation processes PDF text locally. It removes recognizable email
-addresses, phone numbers, street addresses, labeled birth dates, and
-personal identification numbers before creating preview chunks. It keeps
-professional names, roles, employers, skills, credentials, and employment
-or education dates. Chunk metadata is limited to the detected section, page
-number, and derived slug. The source PDF stays in private storage.
+Preparation processes PDF text locally and keeps contact values in the
+reviewable chunks. The source PDF stays in private storage unless the owner
+approves access to the original CV. The configured embedding provider receives
+the approved chunk text. Profile drafting extracts supported contact fields for
+the owner to review.
 
-Pattern matching can miss unfamiliar labels, non-English addresses, unusual
-obfuscation, and text split across PDF pages or columns. It can also flag
-professional text that resembles an identifier. Review the preview before
-publishing, and use a source PDF with private information removed whenever
-possible.
+The public portfolio only renders contact values selected in the RAG Wizard.
+Visitor chat reads the immediate, service-only **Redact contact details in
+chat** setting. It either withholds contact details or replies from the
+published contact fields. The Contact link is available only when the public
+portfolio has a visible contact field. The model-based answer path continues
+to screen evidence and stream checked answer segments.
 
-The admin preview lists automatically flagged categories and lets you correct
-the text before you approve publication. Publication embeds and stores that
-same text. Prepare the PDF again if its preview predates the review migration
-or if another resume was published while you were reviewing it.
-
-Chat retrieval skips resumes published before the review requirement. Reprepare
-and approve an older resume to make it searchable. The chat connection uses the
-stream protocol, but holds answer text until a complete answer passes the
-local privacy check. This catches recognizable details split across provider
-events at the cost of waiting longer for the first visible text.
+Prepare the original PDF again if you want to recover contact values from
+chunks created with the earlier preparation redaction. Reprepare and approve
+older résumés published before the review requirement to make them searchable.
 
 ### Instruction-like text in PDFs and chat
 

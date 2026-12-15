@@ -4,8 +4,7 @@ import { requireAdminPageAccess } from "../../../../lib/admin/page-access";
 
 export default async function PublicProfileSettingsPage() {
   await requireAdminPageAccess("/admin/public-profile-settings");
-  const { active, activeError, download, downloadError, activePiiRedactionEnabled } = await loadAdminPageData();
+  const { active, activeError, download, downloadError } = await loadAdminPageData();
 
-  return <PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError}
-    piiRedactionEnabled={activePiiRedactionEnabled} />;
+  return <PublicProfileSettings active={active} download={download} profileError={activeError} downloadError={downloadError} />;
 }

@@ -106,7 +106,8 @@ The portfolio and chat previews are illustrative.
 
 ### RAG Wizard
 
-![RAG Wizard profile review and publication step](docs/images/admin-rag-wizard.jpg)
+Review the generated profile and select **Show on website** for each extracted
+contact detail you want to publish.
 
 ### Analytics
 
@@ -116,7 +117,8 @@ The portfolio and chat previews are illustrative.
 
 ### Public profile controls
 
-![Public profile visibility controls](docs/images/admin-profile-controls.jpg)
+Use Public profile settings to control the profile photo, original CV access,
+and the footer link. The contact settings link opens the RAG Wizard.
 
 ### Provider settings
 
@@ -124,7 +126,7 @@ The portfolio and chat previews are illustrative.
 
 ### System settings
 
-![System settings for typography and provider budgets](docs/images/admin-system-settings.jpg)
+System Settings includes typography, chat contact redaction, and provider budgets.
 
 ![Provider budgets and danger zone controls](docs/images/admin-system-settings-danger-zone.jpg)
 
@@ -217,18 +219,33 @@ vectors match the selected model.
 1. Open `/admin` and sign in with `ADMIN_SECRET`.
 2. In the RAG Wizard, upload a PDF with selectable text, up to 4 MiB and
    25 pages, then select **Prepare chunks**.
-3. Review the extracted chunks, correct the text, and remove remaining private
-   details. For a first upload, select **Approve chunks & continue** and wait
-   for embeddings to be prepared.
+3. Review and correct the extracted text. Keep the contact details you want
+   available in the profile draft. For a first upload, select **Approve chunks
+   & continue** and wait for embeddings to be prepared.
 4. Use **Test chat** to inspect answers, retrieved chunks, and similarity
    scores. Adjust the optional threshold or limit to diagnose retrieval. For a
    first upload, select **Approve test & continue** to review the profile.
-5. Generate or enter the profile, review the fields, and publish the résumé and
-   profile. A replacement leaves the existing published content live until the
-   new content is ready.
+5. Generate or enter the profile. For every email, phone number, or city/region
+   in the draft, select **Show on website** to include it in the public Contact
+   section. New fields start hidden. Publish the résumé and profile. A replacement
+   leaves the existing published content live until the new content is ready.
 6. Check **Ingestion history** for the active résumé and recent attempts.
    Restoring earlier content requires preparing and publishing its PDF again.
    Sign out when finished.
+
+### Contact details in visitor chat
+
+**Redact contact details in chat** is enabled by default in **System Settings**.
+With it enabled, chat withholds contact details and links to `/contact` only if a
+contact field is visible on the public profile. If every field is hidden, the
+portfolio omits Contact and the chat reply has no link. With the setting
+disabled, chat can return the contact fields published on the website. Settings
+changes apply to new replies immediately.
+
+The original CV download has its own visibility setting. If you publish the
+original file, readers can see any contact details it contains. Previously
+redacted chunks may need to be prepared again from the original PDF to recover
+values for a new profile draft.
 
 When finished with the local test workflow, stop Supabase with
 `npx supabase@3 stop`.
@@ -434,9 +451,12 @@ resumes first. On the live deployment, check the public pages, admin access,
 and retrieval against the approved resume.
 
 - Open the portfolio pages. Check that `/admin` redirects before sign-in.
-- Sign in, upload a PDF, verify the preview removes recognizable private
-  details, publish, and check history and **Test chat**. Sign out and confirm
+- Sign in, upload a PDF, verify contact details are available in the profile
+  draft, publish, and check history and **Test chat**. Sign out and confirm
   protected requests require a session again.
+- Publish one contact field and keep another hidden. Ask about each with chat
+  redaction enabled and disabled. Hide all fields and check that the Contact
+  section and chat link disappear.
 - Ask a supported question and an unsupported question in visitor chat.
   Check that the grounded answer and fallback render over the stream.
 - Submit a question over 500 characters and verify rejection. From one
@@ -511,9 +531,10 @@ form for the complete review and publication workflow.
 
 ## Limitations
 
-Résumé extraction requires a PDF with selectable text. Redaction and
-instruction detection may miss unfamiliar content. Review the source and
-extracted text before publishing.
+Résumé extraction requires a PDF with selectable text. Chat redaction and
+instruction detection may miss unfamiliar content. Review your source PDF and
+extracted text before publication. Approved résumé chunks are sent to the
+configured embedding provider.
 
 ## Contributing
 

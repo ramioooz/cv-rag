@@ -18,9 +18,6 @@ vi.mock("server-only", () => ({}));
 vi.mock("../../lib/admin/provider-readiness", () => ({
   getProviderSetupReadiness: async () => ({ chat: true, embedding: true, ready: true }),
 }));
-vi.mock("../../lib/resume/prepared-pii-settings", () => ({
-  getPreparedPiiRedactionEnabled: async () => false,
-}));
 
 const id = "11111111-1111-4111-8111-111111111111";
 const secret = "test-session-secret-at-least-32-bytes";

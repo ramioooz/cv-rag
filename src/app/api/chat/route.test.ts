@@ -4,7 +4,10 @@ import { recordUsageEvent } from "../../../lib/analytics/metering";
 
 const { retrieve, answer } = vi.hoisted(() => ({ retrieve: vi.fn(), answer: vi.fn() }));
 vi.mock("../../../lib/chat/retrieval", () => ({ retrieveResumeContext: retrieve }));
-vi.mock("../../../lib/chat/answer", () => ({ streamResumeAnswer: answer }));
+vi.mock("../../../lib/chat/answer", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../../lib/chat/answer")>(),
+  streamResumeAnswer: answer,
+}));
 
 const send = vi.fn();
 const valid = JSON.stringify({ messages: [{ role: "user", content: "What did you build?" }] });
@@ -52,6 +55,43 @@ it("admits a valid request before retrieving context and streaming", async () =>
   expect(send.mock.invocationCallOrder[0]).toBeLessThan(retrieve.mock.invocationCallOrder[0]);
   expect(retrieve).toHaveBeenCalledWith("What did you build?", {history,signal:expect.any(AbortSignal)});
   expect(answer).toHaveBeenCalledWith("What did you build?", history, [], expect.any(AbortSignal), expect.any(String));
+});
+
+it.each([
+  { enabled: true, publicFields: ["email"], question: "What is the mobile number?", expected: "Contact details aren’t shared", link: true },
+  { enabled: true, publicFields: [], question: "Do you have contact details?", expected: "Contact details aren’t shared", link: false },
+  { enabled: false, publicFields: ["email"], question: "Do you have contact details?", expected: "owner@example.test", link: true },
+  { enabled: false, publicFields: ["email"], question: "What is the mobile number?", expected: "requested contact details aren’t shared", link: true },
+  { enabled: false, publicFields: ["location"], question: "What is the home address?", expected: "requested contact details aren’t shared", link: true },
+  { enabled: null, publicFields: ["email"], question: "What is the email address?", expected: "Contact details aren’t shared", link: true },
+])("serves contact replies through the current disclosure settings ($enabled, $question)", async ({ enabled, publicFields, question, expected, link }) => {
+  send.mockImplementation(async (url: URL) => {
+    switch (url.pathname) {
+      case "/rest/v1/rpc/check_rate_limit": return Response.json(true);
+      case "/rest/v1/chat_contact_settings": return enabled === null
+        ? new Response(null, { status: 503 }) : Response.json([{ enabled }]);
+      case "/rest/v1/rpc/read_active_portfolio_profile": return Response.json({
+        status: "published", activeResumeId: "11111111-1111-4111-8111-111111111111",
+        portraitVisible: false, contactVisible: true,
+        profile: {
+          name: "Example Person", experience: [], projects: [], skills: [],
+          contact: { email: "owner@example.test", phone: "+1 202 555 0142", location: "Dubai" },
+          publicContactFields: publicFields,
+        },
+      });
+      default: throw new Error("Unexpected request");
+    }
+  });
+  const result = await POST(request(JSON.stringify({ messages: [{ role: "user", content: question }] })));
+  const body = await result.text();
+  expect(result.status).toBe(200);
+  expect(body).toContain(expected);
+  expect(body.includes("data-contact-link")).toBe(link);
+  expect(body).not.toContain("+1 202 555 0142");
+  expect(body).not.toContain("Dubai");
+  if (expected !== "owner@example.test") expect(body).not.toContain("owner@example.test");
+  expect(retrieve).not.toHaveBeenCalled();
+  expect(answer).not.toHaveBeenCalled();
 });
 
 it("returns 429 without retrieval or generation when the database denies admission", async () => {

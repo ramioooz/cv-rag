@@ -15,6 +15,10 @@ export type EducationRecord = {
   details?: string;
 };
 
+const contactFields = ["email", "phone", "location"] as const;
+export type ContactField = typeof contactFields[number];
+export type PublicContact = Partial<Record<ContactField, string>>;
+
 export type PortfolioProfile = {
   name: string;
   title?: string;
@@ -24,10 +28,11 @@ export type PortfolioProfile = {
   education?: EducationRecord[];
   projects: { name: string; description?: string; url?: string }[];
   skills: string[];
-  contact?: { email?: string; phone?: string; url?: string; location?: string };
+  contact?: PublicContact & { url?: string };
+  publicContactFields?: ContactField[];
 };
 
-export type PortfolioDraft = Omit<PortfolioProfile, "name" | "portrait"> & { name?: string };
+export type PortfolioDraft = Omit<PortfolioProfile, "name" | "portrait" | "publicContactFields"> & { name?: string };
 
 export type ActivePortfolioProfile =
   | { status: "no_resume"; activeResumeId: null; profile: null; portraitVisible?: boolean; contactVisible?: boolean; repositoryLinkVisible?: boolean }
@@ -102,7 +107,7 @@ function isEducation(value: unknown) {
     && isOptionalText(value.details, 2000);
 }
 
-export function isPortfolioContact(value: unknown) {
+function isPortfolioContact(value: unknown): value is PortfolioProfile["contact"] {
   return value === undefined || (hasOnlyFields(value, ["email", "phone", "url", "location"])
     && (value.email === undefined || (typeof value.email === "string" && value.email.length <= 254
       && /^[a-z0-9_+.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/i.test(value.email)))
@@ -130,9 +135,27 @@ export function isPortfolioDraft(value: unknown): value is PortfolioDraft {
 }
 
 export function isPortfolioProfile(value: unknown): value is PortfolioProfile {
-  return hasOnlyFields(value, [...draftFields, "contact", "portrait"]) && isPublicText(value.name, 120)
+  return hasOnlyFields(value, [...draftFields, "publicContactFields", "portrait"]) && isPublicText(value.name, 120)
     && (value.portrait === undefined || isPortraitPath(value.portrait))
-    && hasValidProfileFields(value) && isPortfolioContact(value.contact);
+    && hasValidProfileFields(value) && isPortfolioContact(value.contact)
+    && isPublicContactSelection(value.publicContactFields, value.contact);
+}
+
+function isPublicContactSelection(value: unknown, contact: PortfolioProfile["contact"]) {
+  return value === undefined || (Array.isArray(value) && value.length <= contactFields.length
+    && new Set(value).size === value.length
+    && value.every(field => contactFields.some(key => key === field && Boolean(contact?.[key]))));
+}
+
+export function publicContactForProfile(profile: PortfolioProfile, legacyVisible = true): PublicContact {
+  if (!profile.contact) return {};
+  const allowed = profile.publicContactFields ?? (legacyVisible ? contactFields : []);
+  const contact: PublicContact = {};
+  for (const field of allowed) {
+    const value = profile.contact[field];
+    if (value) contact[field] = value;
+  }
+  return contact;
 }
 
 export function isPortraitPath(value: unknown): value is string {
@@ -140,16 +163,17 @@ export function isPortraitPath(value: unknown): value is string {
     && /^portraits\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\.jpg$/.test(value);
 }
 
-function profileRequest(name: string, body?: object) {
+function profileRequest(name: string, body?: object, signal?: AbortSignal) {
   return supabaseRequest(`/rest/v1/rpc/${name}`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body ?? {}),
+    signal,
   });
 }
 
-export async function readActivePortfolioProfile(): Promise<ActivePortfolioProfile> {
-  const response = await profileRequest("read_active_portfolio_profile");
+export async function readActivePortfolioProfile(signal?: AbortSignal): Promise<ActivePortfolioProfile> {
+  const response = await profileRequest("read_active_portfolio_profile", undefined, signal);
   if (!response.ok) throw new Error(await adminResponseError(response, "Could not load the portfolio profile."));
   const result: unknown = await response.json();
   if (hasOnlyFields(result, ["status", "activeResumeId", "profile", "portraitVisible", "contactVisible", "repositoryLinkVisible"])) {
@@ -170,29 +194,6 @@ export async function readActivePortfolioProfile(): Promise<ActivePortfolioProfi
     }
   }
   throw new Error("The portfolio profile returned an invalid result.");
-}
-
-export async function setActivePortfolioContactSettings(
-  ingestionId: string,
-  contact: unknown,
-  visible: boolean,
-): Promise<"saved" | "stale"> {
-  if (!isPortfolioContact(contact) || contact === undefined) {
-    throw new PortfolioSettingsError("Enter valid public contact details, including a city or region rather than a street address.", 400);
-  }
-  const response = await profileRequest("set_active_portfolio_contact_settings", {
-    p_ingestion_id: ingestionId,
-    p_contact: contact,
-    p_visible: visible,
-  });
-  if (response.status === 409) return "stale";
-  if (!response.ok) {
-    throw new PortfolioSettingsError(
-      await adminResponseError(response, "Could not save public contact settings."),
-      response.status === 400 ? 400 : 503,
-    );
-  }
-  return "saved";
 }
 
 export async function setActivePortfolioPortraitVisibility(ingestionId: string, visible: boolean): Promise<"saved" | "stale"> {

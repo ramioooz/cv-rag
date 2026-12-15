@@ -3,7 +3,6 @@ import type { PortfolioProfile } from "./profile";
 const sectionHeading = /^(?:about(?: me)?|(?:professional |career |work )?summary|profile|objective|(?:(?:professional|work|relevant) )?experience|employment(?: history)?|education|(?:technical |core )?skills|technologies|projects|certifications?(?: (?:&|and) licenses)?|awards|publications|languages|interests|contact(?: details| information)?|personal details)\s*:?[ \t]*$/i;
 const emailPattern = /[\p{L}\d_%+.-]+@[\p{L}\d-]+(?:\.[\p{L}\d-]+)+/u;
 const phonePattern = /(?<![\p{L}\d])(?:\+?\d|\(\d)[\d ().-]{6,24}\d(?![\p{L}\d])/u;
-const urlPattern = /(?:https?:\/\/|www\.)[^\s<>"'|]+|(?<![\p{L}\d@])(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z]{2,}(?:\/[^\s<>"'|]*)?/giu;
 const urlContactPattern = /(?:https?:\/\/|www\.)[^\s<>"'|]+|(?<![\p{L}\d@])(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z]{2,}/iu;
 const locationLinePattern = /^(?:location|city|based in|address)\s*[:–-]\s*(.+)$/i;
 const residentialAddressPattern = /[\d\0]|\b(?:street|st\.?|road|rd\.?|avenue|ave\.?|lane|ln\.?|drive|dr\.?|boulevard|blvd\.?|suite|apartment|apt\.?|unit|floor|building|p\.?o\.?\s*box|postcode|postal code|zip code)\b/i;
@@ -69,9 +68,6 @@ export function extractResumeContact(contents: readonly string[]): NonNullable<P
   const phoneMatch = source.match(phonePattern)?.[0];
   const phoneDigits = phoneMatch?.replace(/\D/g, "") ?? "";
   const phone = phoneMatch && phoneDigits.length >= 8 && phoneDigits.length <= 15 ? phoneMatch.trim() : undefined;
-  const withoutEmail = source.replace(emailPattern, " ");
-  const url = withoutEmail.match(urlPattern)?.[0]?.replace(/[),.;]+$/u, "");
-  const normalizedUrl = url && !/^https?:\/\//i.test(url) ? `https://${url}` : url;
   const locationLines = source.split(/\r?\n/).map((line) => line.trim());
   let location: string | undefined;
   let contactLineHasLocationCandidate = false;
@@ -102,7 +98,7 @@ export function extractResumeContact(contents: readonly string[]): NonNullable<P
   }
   if (!location && !contactLineHasLocationCandidate) {
     location = locationLines.flatMap((line, index) => {
-      if (isContactSegment(line) || sectionHeading.test(normalizeSectionHeading(line))) return [];
+      if (index === 0 || isContactSegment(line) || sectionHeading.test(normalizeSectionHeading(line))) return [];
       const nearbyContact = locationLines.slice(Math.max(0, index - 1), index)
         .concat(locationLines.slice(index + 1, index + 2)).some(isContactSegment);
       if (!nearbyContact) return [];
@@ -113,7 +109,6 @@ export function extractResumeContact(contents: readonly string[]): NonNullable<P
   return {
     ...(email && { email }),
     ...(phone && { phone }),
-    ...(normalizedUrl && { url: normalizedUrl }),
     ...(location && { location }),
   };
 }

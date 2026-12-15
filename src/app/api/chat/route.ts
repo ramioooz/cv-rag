@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { streamResumeAnswer } from "../../../lib/chat/answer";
+import { streamContactAnswer, streamResumeAnswer } from "../../../lib/chat/answer";
+import { requestedContactFields, resolveContactResponse } from "../../../lib/chat/contact-response";
 import { ChatRequestError, parseChatRequest } from "../../../lib/chat/request";
 import { retrieveResumeContext } from "../../../lib/chat/retrieval";
 import { enforceRateLimit } from "../../../lib/security/rate-limit";
@@ -26,6 +27,9 @@ export async function POST(request: Request) {
         if (limited.status === 429) await recordUsageEvent({ eventType: "rate_limit", outcome: "denied" });
         return limited;
       }
+
+      const contactFields = requestedContactFields(question);
+      if (contactFields.length) return streamContactAnswer(await resolveContactResponse(contactFields, signal));
 
       const history = messages.slice(0, -1);
       const context = await retrieveResumeContext(question, { signal, history });
