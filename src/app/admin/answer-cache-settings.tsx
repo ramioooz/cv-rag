@@ -35,10 +35,18 @@ export default function AnswerCacheSettings() {
 
   return <section aria-labelledby="answer-cache-title" className="rounded-xl border border-stone-700/90 bg-gradient-to-br from-stone-900 to-stone-950 p-4 sm:p-5">
     <div className="flex flex-wrap items-center justify-between gap-4">
-      <div>
-        <h3 id="answer-cache-title" className="font-semibold text-amber-200">Answer caching</h3>
-        <p className="mt-1 text-sm leading-6 text-stone-400">Reuse answers to supported questions to reduce response time and model usage.</p>
-        {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+      <div className="flex min-w-0 items-start gap-3.5">
+        <span aria-hidden="true" className="grid size-11 shrink-0 place-items-center rounded-xl border border-amber-200/20 bg-amber-200/[0.07] text-amber-200">
+          <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7">
+            <path d="M20 7v5h-5M4 17v-5h5" />
+            <path d="M5.6 9A7 7 0 0 1 18 7l2 5M4 12l2 5a7 7 0 0 0 12.4-2" />
+          </svg>
+        </span>
+        <div className="min-w-0 pt-0.5">
+          <h3 id="answer-cache-title" className="font-semibold text-amber-200">Answer caching</h3>
+          <p className="mt-1 text-sm leading-6 text-stone-400">Reuse answers to supported questions to reduce response time and model usage.</p>
+          {error && <p role="alert" className="text-sm text-red-300">{error}</p>}
+        </div>
       </div>
       <label className="flex items-center gap-3 text-sm text-stone-300">
         {enabled === null ? "Unavailable" : enabled ? "Enabled" : "Disabled"}
