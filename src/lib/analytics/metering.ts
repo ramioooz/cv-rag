@@ -6,7 +6,7 @@ import { publicRequestIdentity } from "./request-identity";
 type Context = { source: "public"; sourceKey: string | null; countryCode: string; environment: "development" | "production" };
 type UsageEvent = {
   eventType: "chat_request" | "embedding_request" | "rate_limit";
-  outcome: "success" | "failure" | "denied" | "cache_hit";
+  outcome: "success" | "failure" | "denied";
   provider?: string; model?: string;
   inputTokens?: number | null; outputTokens?: number | null;
 };
@@ -23,7 +23,7 @@ export async function recordUsageEvent(event: UsageEvent): Promise<void> {
   const occurredAt = new Date();
   const input = event.inputTokens ?? null;
   const output = event.outputTokens ?? null;
-  const noDispatch = event.outcome === "cache_hit" || event.outcome === "denied";
+  const noDispatch = event.outcome === "denied";
   const price = event.outcome === "success" && event.provider && event.model
     ? estimateProviderCost(event.provider, event.model, input, output, occurredAt) : null;
   const estimatedCostUsd = noDispatch ? 0 : price?.costUsd ?? null;

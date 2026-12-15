@@ -31,7 +31,6 @@ type ProviderUsage = {
   successfulRequests: number;
   failedRequests: number;
   deniedRequests: number;
-  cacheHits: number;
   inputTokens: number | null;
   outputTokens: number | null;
   pricedRequests: number;
@@ -365,19 +364,19 @@ export default function AnalyticsDashboard() {
           <AnalyticsIcon name="provider" />
           <div>
             <h3 id="provider-breakdown-title" className="text-lg font-semibold text-amber-200">Provider and model usage</h3>
-            <p className="mt-1 text-sm text-stone-400">Chat and embedding requests are counted separately. Cache hits and denied requests are shown from recorded outcomes.</p>
+            <p className="mt-1 text-sm text-stone-400">Chat and embedding requests are counted separately. Denied requests are shown from recorded outcomes.</p>
           </div>
         </div>
         {data.providers.length === 0 ? <p className="rounded-lg border border-dashed border-stone-700 px-4 py-8 text-center text-stone-300">No provider activity matched these filters.</p> : <div className="overflow-x-auto">
           <table className="w-full min-w-[54rem] border-collapse text-left text-sm">
             <thead><tr className="border-b border-stone-700 text-stone-300">
-              <th scope="col" className="px-3 py-3 font-medium">Provider / model</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th><th scope="col" className="px-3 py-3 font-medium">Success</th><th scope="col" className="px-3 py-3 font-medium">Failed</th><th scope="col" className="px-3 py-3 font-medium">Rate-limit hits</th><th scope="col" className="px-3 py-3 font-medium">Cache hits</th><th scope="col" className="px-3 py-3 font-medium">Cost estimate</th>
+              <th scope="col" className="px-3 py-3 font-medium">Provider / model</th><th scope="col" className="px-3 py-3 font-medium">Chat</th><th scope="col" className="px-3 py-3 font-medium">Embeddings</th><th scope="col" className="px-3 py-3 font-medium">Success</th><th scope="col" className="px-3 py-3 font-medium">Failed</th><th scope="col" className="px-3 py-3 font-medium">Rate-limit hits</th><th scope="col" className="px-3 py-3 font-medium">Cost estimate</th>
             </tr></thead>
             <tbody>{data.providers.map((item, index) => <tr key={`${item.provider}:${item.model}:${index}`} className="border-b border-stone-800 last:border-0">
               <th scope="row" className="px-3 py-3 font-medium text-amber-100"><span className="block">{item.provider}</span><span className="mt-1 block text-xs font-normal text-stone-400">{item.model}</span></th>
               <td className="px-3 py-3">{number(item.chatRequests)}</td><td className="px-3 py-3">{number(item.embeddingRequests)}</td>
               <td className="px-3 py-3">{number(item.successfulRequests)}</td><td className="px-3 py-3">{number(item.failedRequests)}</td><td className="px-3 py-3">{number(item.deniedRequests)}</td>
-              <td className="px-3 py-3">{number(item.cacheHits)}</td><td className="px-3 py-3">{cost(item.estimatedCostUsd)}</td>
+              <td className="px-3 py-3">{cost(item.estimatedCostUsd)}</td>
             </tr>)}</tbody>
           </table>
         </div>}

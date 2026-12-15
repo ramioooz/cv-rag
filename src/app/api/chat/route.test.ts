@@ -51,7 +51,7 @@ it("admits a valid request before retrieving context and streaming", async () =>
   expect(options.body).not.toContain(ip);
   expect(send.mock.invocationCallOrder[0]).toBeLessThan(retrieve.mock.invocationCallOrder[0]);
   expect(retrieve).toHaveBeenCalledWith("What did you build?", {history,signal:expect.any(AbortSignal)});
-  expect(answer).toHaveBeenCalledWith("What did you build?", history, [], expect.any(AbortSignal), undefined, expect.any(String));
+  expect(answer).toHaveBeenCalledWith("What did you build?", history, [], expect.any(AbortSignal), expect.any(String));
 });
 
 it("returns 429 without retrieval or generation when the database denies admission", async () => {
