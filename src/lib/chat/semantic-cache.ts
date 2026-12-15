@@ -14,6 +14,11 @@ const intents = [
   ["certifications", /^(what are your certifications|can you summarize your certifications|what certifications do you have)$/],
 ] as const;
 
+export function isCacheableQuestion(question: string): boolean {
+  const normalized = question.trim().toLowerCase().replace(/\?$/, "");
+  return intents.some(([, pattern]) => pattern.test(normalized));
+}
+
 type Context = Awaited<ReturnType<typeof retrieveResumeContext>>;
 export type SemanticAnswerCache = {
   lookup: () => Promise<ResumeResponse | null>;
@@ -21,9 +26,8 @@ export type SemanticAnswerCache = {
 };
 
 export function semanticAnswerCache(
-  question: string, historyLength: number, context: Context, signal: AbortSignal,
+  question: string, context: Context, signal: AbortSignal,
 ): SemanticAnswerCache | undefined {
-  if (process.env.SEMANTIC_CACHE_ENABLED !== "true" || historyLength > 0) return;
   const normalized = question.trim().toLowerCase().replace(/\?$/, "");
   const intent = intents.find(([, pattern]) => pattern.test(normalized))?.[0];
   const resumeId = context.chunks[0]?.ingestion_id;

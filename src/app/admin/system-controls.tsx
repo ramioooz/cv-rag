@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useRouter } from "next/navigation";
 import TypographySettings from "./typography-settings";
 import PiiRedactionSettings from "./pii-redaction-settings";
+import AnswerCacheSettings from "./answer-cache-settings";
 
 const confirmationPhrase = "Confirm";
 const providerKeysConfirmationPhrase = "Confirm";
@@ -225,6 +226,7 @@ export default function SystemControls() {
       <h2 id="system-controls-title" className="text-xl font-semibold text-amber-200">System-wide controls</h2>
       <TypographySettings />
       <PiiRedactionSettings />
+      <AnswerCacheSettings />
       <section aria-labelledby="provider-budgets-title" className="space-y-5 rounded-xl border border-stone-700/90 bg-stone-900/80 p-4 sm:p-5">
         <div className="flex items-start gap-3.5">
           <BudgetIcon name="provider" />

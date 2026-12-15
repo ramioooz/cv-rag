@@ -46,6 +46,8 @@ function mockServices(initialAnswer: string | null, finishReason = "STOP") {
   let savedAnswer = initialAnswer;
   send.mockImplementation(async (url, options) => {
     switch (new URL(url).pathname.split("/").at(-1)) {
+      case "answer_cache_settings":
+        return Response.json([{ enabled: true }]);
       case "check_rate_limit":
       case "touch_semantic_answer":
       case "record_provider_usage":
@@ -79,10 +81,10 @@ function mockServices(initialAnswer: string | null, finishReason = "STOP") {
   });
 }
 
-async function chat(content: string) {
+async function chat(content: string, history: { role: string; content: string }[] = []) {
   const response = await POST(new Request("https://portfolio.test/api/chat", {
     method: "POST",
-    body: JSON.stringify({ messages: [{ role: "user", content }] }),
+    body: JSON.stringify({ messages: [...history, { role: "user", content }] }),
   }));
   expect(response.headers.get("x-vercel-ai-ui-message-stream")).toBe("v1");
   return response.text();
@@ -136,4 +138,24 @@ it("withholds unsafe cached content and does not store a truncated replacement",
   expect(callsTo(":streamGenerateContent")).toHaveLength(1);
   expect(callsTo("/touch_semantic_answer")).toHaveLength(0);
   expect(callsTo("/store_semantic_answer")).toHaveLength(0);
+});
+
+it("reuses a standalone answer within a conversation", async () => {
+  mockServices(null);
+  const first = answerText(await chat("What are your skills?"));
+  const second = answerText(await chat("What are your skills?", [
+    { role: "user", content: "What are your skills?" },
+    { role: "assistant", content: first },
+  ]));
+  expect(second).toBe(first);
+  expect(callsTo(":streamGenerateContent")).toHaveLength(1);
+});
+
+it("does not use the shared cache for contextual follow-ups", async () => {
+  mockServices(null);
+  await chat("Which of those did you use most?", [
+    { role: "user", content: "What are your skills?" },
+    { role: "assistant", content: "Built TypeScript APIs." },
+  ]);
+  expect(callsTo("/lookup_semantic_answer")).toHaveLength(0);
 });

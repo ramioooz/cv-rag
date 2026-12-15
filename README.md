@@ -322,7 +322,7 @@ before the first deployment.
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Hosted project's API URL and backend secret key; do not use local values. |
 | `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, `IP_HASH_SALT` | Set unique production secrets; do not reuse values generated for local development. |
 | `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD`, `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Start with the [.env.example](.env.example) values, then match your provider's actual quotas. |
-| `PUBLIC_CHAT_ENABLED`, `SEMANTIC_CACHE_ENABLED` | Set both to `false` initially. |
+| `PUBLIC_CHAT_ENABLED` | Set to `false` initially. |
 | `KEEP_ALIVE_SECRET` | Add only if you enable scheduled maintenance. |
 
 Keep Vercel's system environment variables exposed so the app receives
@@ -477,7 +477,7 @@ operations, and cache policy.
 | `RATE_LIMIT_RETENTION_DAYS` | Optional whole days from 1 to 365, default 7 |
 | `ANALYTICS_RETENTION_DAYS` | Optional whole days from 1 to 365, default 90 |
 | `RESUME_MIN_SIMILARITY` | Optional vector-candidate floor from 0 to 1, default 0; lexical candidates bypass it |
-| `SEMANTIC_CACHE_ENABLED` | Leave empty until cache calibration is verified |
+Answer caching is enabled by default and can be changed in System Settings.
 | `SEMANTIC_CACHE_MIN_SIMILARITY` | Optional cache cosine floor, default 0.95 |
 | `SEMANTIC_CACHE_CAPACITY` | Optional maximum cache rows, default 1,000 |
 | `PUBLIC_CHAT_ENABLED` | Set to `true` in production after a reviewed resume is published and verified |
