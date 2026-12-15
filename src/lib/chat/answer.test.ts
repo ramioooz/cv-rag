@@ -103,7 +103,7 @@ it("releases a checked answer segment before the provider finishes generating", 
   }
 });
 
-it("keeps safe text already delivered, rejects later private segments and skips caching", async () => {
+it("keeps safe text already delivered and rejects later private segments", async () => {
   vi.stubEnv("GOOGLE_GENERATIVE_AI_API_KEY", "test-key");
   const elements = [
     { text: "Built APIs.", suggestions: [] },
@@ -116,16 +116,11 @@ it("keeps safe text already delivered, rejects later private segments and skips 
   vi.stubGlobal("fetch", vi.fn(async () => new Response(`data: ${JSON.stringify(event)}\n\n`, {
     headers: { "Content-Type": "text/event-stream" },
   })));
-  const store = vi.fn();
-  const body = await streamResumeAnswer("What did you build?", [], [{ content: source }], undefined, {
-    lookup: async () => null,
-    store,
-  }).text();
+  const body = await streamResumeAnswer("What did you build?", [], [{ content: source }]).text();
 
   expect(textDeltas(body).join("")).toBe("Built APIs.");
   expect(body).toContain('"type":"error"');
   expect(textDeltas(body).join("")).not.toMatch(/alex@|example\.test/);
-  expect(store).not.toHaveBeenCalled();
 });
 
 it("answers affirmatively from matching experience evidence without truncating wrapped lines", async () => {
@@ -213,7 +208,7 @@ it("reports unreadable output without logging question or résumé text", async 
     headers: { "Content-Type": "text/event-stream" },
   })));
   try {
-    const body = await streamResumeAnswer("private question", [], [{ content: "private résumé" }], undefined, undefined, "reference").text();
+    const body = await streamResumeAnswer("private question", [], [{ content: "private résumé" }], undefined, "reference").text();
     expect(textDeltas(body).join("")).toContain("I couldn’t complete the answer");
     const records = JSON.stringify(log.mock.calls);
     expect(records).toContain("unreadable");

@@ -25,9 +25,6 @@ begin
     values(prepared_id,0,'Prepared résumé text','{}',vector_value);
     insert into public.portfolio_profiles(ingestion_id,profile)
     values(published_id,'{"name":"Test Person","portrait":"portraits/test.jpg"}'::jsonb);
-    insert into public.semantic_answer_cache(resume_id,intent,evidence_ids,policy_key,query_embedding,answer)
-    select published_id,'skills',array[r.id],repeat('a',64),vector_value,'Test answer'
-    from public.resume_chunks r where r.ingestion_id=published_id;
     insert into public.provider_usage_windows(model,window_kind,window_start,requests)
     values('reset-fixture','minute',date_trunc('minute',clock_timestamp()),1);
     insert into public.rate_limits(ip_hash) values('portfolio-reset-fixture');
@@ -41,8 +38,7 @@ begin
        or exists(select from public.ingestion_attempts)
        or exists(select from public.resume_chunks)
        or exists(select from public.prepared_resume_chunks)
-       or exists(select from public.portfolio_profiles)
-       or exists(select from public.semantic_answer_cache) then
+       or exists(select from public.portfolio_profiles) then
         raise exception 'Portfolio reset left résumé data behind or returned incorrect counts: %',result;
     end if;
 

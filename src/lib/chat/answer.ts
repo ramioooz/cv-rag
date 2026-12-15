@@ -4,16 +4,12 @@ import { createUIMessageStream, createUIMessageStreamResponse, jsonSchema, Outpu
 import { getChatModel } from "../ai/provider-registry";
 import { resolveActiveChatModel } from "../ai/provider-settings";
 import { recordProviderUsage } from "../ai/usage-limits";
-import { recordUsageEvent } from "../analytics/metering";
 import { redactResumeText } from "../resume/redaction";
 import { hasInstructionOverride } from "../security/untrusted-text";
 import { boundedHistory, type ChatHistory } from "./query";
 import { isSafeAnswerSegment, isSafeResumeText, noResumeAnswer, responseInstructions, validateResumeResponse, type ResponseEvidence, type ResumeResponse } from "./response";
-import type { SemanticAnswerCache } from "./semantic-cache";
 
 export { noResumeAnswer } from "./response";
-export const answerInstructions = responseInstructions;
-export const isSafeResumeAnswer = isSafeResumeText;
 const answerSegmentSchema = jsonSchema<{ text: string; suggestions: unknown[] }>({
   type: "object", additionalProperties: false,
   properties: {
@@ -79,7 +75,6 @@ function evidenceSentenceForQuestion(question: string, chunks: ResponseEvidence)
 
 export async function generateResumeResponse(
   question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal,
-  storeCompleted?: (response: ResumeResponse) => Promise<void>,
   requestId?: string,
   onAnswerDelta?: (delta: string) => void,
 ): Promise<ResumeResponse> {
@@ -96,12 +91,12 @@ export async function generateResumeResponse(
   }
   const conversation = boundedHistory(history);
   const prompt = JSON.stringify({ question: redactResumeText(question).text, conversation, resume });
-  if (new TextEncoder().encode(prompt + answerInstructions).length > 28_000) throw new Error(answerError);
+  if (new TextEncoder().encode(prompt + responseInstructions).length > 28_000) throw new Error(answerError);
   const configuration = await resolveActiveChatModel();
   const startedAt = Date.now();
   let providerFailed = false;
   const generation = streamText({
-    model: getChatModel(configuration.provider, configuration.model, configuration.apiKey), system: answerInstructions, prompt, output: Output.array({ element: answerSegmentSchema, maxItems: 6 }),
+    model: getChatModel(configuration.provider, configuration.model, configuration.apiKey), system: responseInstructions, prompt, output: Output.array({ element: answerSegmentSchema, maxItems: 6 }),
     maxOutputTokens: 1024, maxRetries: 0, abortSignal: signal,
     ...(configuration.provider === "google" ? {
       providerOptions: { google: { thinkingConfig: { thinkingLevel: "minimal", includeThoughts: false } } satisfies GoogleLanguageModelOptions },
@@ -161,7 +156,6 @@ export async function generateResumeResponse(
   const response = evidenceAnswer ? { ...validated, answer: evidenceAnswer } : validated;
   const outcome = response.answer === noResumeAnswer ? "model_insufficient_evidence" : "answered";
   console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome }));
-  if (completed && !signal?.aborted && outcome === "answered") await storeCompleted?.(response);
   return outcome === "model_insufficient_evidence" ? { answer: "I couldn’t find enough information in the résumé to answer that.", suggestions: [] } : response;
 }
 
@@ -195,13 +189,11 @@ function paceAnswerText(signal?: AbortSignal): TransformStream<UIMessageChunk, U
   });
 }
 
-export function streamResumeAnswer(question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal, cache?: SemanticAnswerCache, requestId?: string) {
+export function streamResumeAnswer(question: string, history: ChatHistory, chunks: ResponseEvidence, signal?: AbortSignal, requestId?: string) {
   const stream = createUIMessageStream({
     onError: () => answerError,
     async execute({ writer }) {
       writer.write({ type: "start" });
-      const cached = await cache?.lookup();
-      if (cached) await recordUsageEvent({ eventType: "chat_request", outcome: "cache_hit" });
       let response: ResumeResponse;
       let textStarted = false;
       function writeAnswerDelta(delta: string) {
@@ -212,12 +204,11 @@ export function streamResumeAnswer(question: string, history: ChatHistory, chunk
         writer.write({ type: "text-delta", id: "answer", delta });
       }
       try {
-        response = cached ?? await generateResumeResponse(question, history, chunks, signal, cache?.store, requestId, writeAnswerDelta);
+        response = await generateResumeResponse(question, history, chunks, signal, requestId, writeAnswerDelta);
       } catch {
         console.error(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "generation", outcome: "failed" }));
         throw new Error(answerError);
       }
-      if (cached) console.info(JSON.stringify({ event: "chat_diagnostic", requestId, stage: "result", outcome: "cache_hit" }));
       if (!textStarted) writeAnswerDelta(response.answer);
       writer.write({ type: "text-end", id: "answer" });
       writer.write({ type: "data-suggestions", data: response.suggestions });

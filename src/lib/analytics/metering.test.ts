@@ -37,15 +37,12 @@ it("records public calls without cookies and keeps missing token usage unpriced"
   expect(body.estimated_cost_usd).toBeNull();
 });
 
-it("records cache hits and pre-dispatch denials as zero-cost events", async () => {
+it("records pre-dispatch denials as zero-cost events", async () => {
   supabaseRequest.mockResolvedValue(new Response(null, { status: 201 }));
-  await recordUsageEvent({ eventType: "chat_request", outcome: "cache_hit" });
   await recordUsageEvent({ eventType: "rate_limit", outcome: "denied" });
-  for (const [, options] of supabaseRequest.mock.calls) {
-    const body = JSON.parse(options.body);
-    expect(body.estimated_cost_usd).toBe(0);
-    expect(body.price_version).toBe("no-dispatch-v1");
-  }
+  const body = JSON.parse(supabaseRequest.mock.calls[0][1].body);
+  expect(body.estimated_cost_usd).toBe(0);
+  expect(body.price_version).toBe("no-dispatch-v1");
 });
 
 it("does not interrupt provider responses if analytics storage is unavailable", async () => {

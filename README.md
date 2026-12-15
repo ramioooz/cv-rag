@@ -66,7 +66,7 @@ Supabase. Two diagrams show the two levels of the résumé-grounded chat:
 The visitor-facing request lifecycle — from a question to a streamed, grounded
 answer (or a safe fallback).
 
-![Query path: validation, retrieval, optional cache, evidence check, and answer or fallback](docs/images/rag-query-path.svg)
+![Query path: validation, retrieval, evidence check, and answer or fallback](docs/images/rag-query-path.svg)
 
 ### Retrieval pipeline
 
@@ -314,15 +314,14 @@ before the first deployment.
    Gemini key in both Provider Settings forms, and run both connection tests.
    Publish a reviewed résumé in the RAG Wizard and verify **Test chat**.
 6. **Open visitor chat.** Set `PUBLIC_CHAT_ENABLED=true`, redeploy, and run the
-   [release smoke checks](#release-smoke-checks). Leave semantic caching off
-   until you have calibrated it for your deployment.
+   [release smoke checks](#release-smoke-checks).
 
 | Environment variable | First deployment |
 | --- | --- |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Hosted project's API URL and backend secret key; do not use local values. |
 | `ADMIN_SECRET`, `ADMIN_SESSION_SECRET`, `IP_HASH_SALT` | Set unique production secrets; do not reuse values generated for local development. |
 | `PROVIDER_CHAT_RPM`, `PROVIDER_CHAT_RPD`, `PROVIDER_EMBEDDING_RPM`, `PROVIDER_EMBEDDING_RPD` | Start with the [.env.example](.env.example) values, then match your provider's actual quotas. |
-| `PUBLIC_CHAT_ENABLED`, `SEMANTIC_CACHE_ENABLED` | Set both to `false` initially. |
+| `PUBLIC_CHAT_ENABLED` | Set to `false` initially. |
 | `KEEP_ALIVE_SECRET` | Add only if you enable scheduled maintenance. |
 
 Keep Vercel's system environment variables exposed so the app receives
@@ -457,8 +456,8 @@ and retrieval against the approved resume.
 | Changes to environment variables do not take effect | Vercel does not redeploy on env-only changes | Redeploy from Project Settings after editing environment variables. |
 | `.env.local` is missing values | Setup script skipped a step | Run `npm run setup:local` to prepare or repair local settings. |
 
-See [Supabase guide](supabase/README.md) for privacy rules, database
-operations, and cache policy.
+See [Supabase guide](supabase/README.md) for privacy rules and database
+operations.
 
 ## Environment variable reference
 
@@ -477,9 +476,6 @@ operations, and cache policy.
 | `RATE_LIMIT_RETENTION_DAYS` | Optional whole days from 1 to 365, default 7 |
 | `ANALYTICS_RETENTION_DAYS` | Optional whole days from 1 to 365, default 90 |
 | `RESUME_MIN_SIMILARITY` | Optional vector-candidate floor from 0 to 1, default 0; lexical candidates bypass it |
-| `SEMANTIC_CACHE_ENABLED` | Leave empty until cache calibration is verified |
-| `SEMANTIC_CACHE_MIN_SIMILARITY` | Optional cache cosine floor, default 0.95 |
-| `SEMANTIC_CACHE_CAPACITY` | Optional maximum cache rows, default 1,000 |
 | `PUBLIC_CHAT_ENABLED` | Set to `true` in production after a reviewed resume is published and verified |
 
 ## Analytics and privacy
