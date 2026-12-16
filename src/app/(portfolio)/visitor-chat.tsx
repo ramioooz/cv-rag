@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport, type UIMessage } from "ai";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
@@ -205,6 +206,9 @@ export default function VisitorChat({ topics = [], displayName, chatModelLabel }
                 {message.role === "assistant"
                   ? <AssistantAnswer content={content} />
                   : <p className="mt-1 whitespace-pre-wrap wrap-anywhere text-stone-100">{content}</p>}
+                {message.role === "assistant" && message.parts.some(part => part.type === "data-contact-link" && part.data === true) && (
+                  <Link href="/contact" className="mt-1 inline-block text-amber-200 underline underline-offset-4">See the Contact section</Link>
+                )}
                 {errors[message.id] && <p role="alert" className="mt-2 text-sm text-amber-200">{errors[message.id]}</p>}
                 {message.id === latest?.id && (
                   <QuestionSuggestions label="Follow-up questions" questions={followUps} onSelect={selectQuestion} />

@@ -30,7 +30,6 @@ export default async function AdminSettingsLayout({ children }: { children: Reac
       active={data.active} firstUpload={confirmedFirstUpload}
       embeddingConfiguration={embeddingConfiguration!}
       chatConfiguration={chatConfiguration!} chatModelLabel={chatModelLabel!}
-      activePiiRedactionEnabled={data.activePiiRedactionEnabled}
       activeChunks={data.chunks} activeChunksAvailable={data.chunksError === undefined} activeChunksError={data.chunksError}
       activeResumeFilename={data.download?.filename} activeResumeStoragePath={data.download?.storagePath ?? undefined}
       publicPdfApproved={data.download?.approved} />;

@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { ActivePortfolioProfile } from "../../lib/portfolio/profile";
@@ -67,62 +68,10 @@ function Status({ pending, error, message, fallback }: {
   return null;
 }
 
-function PublicContactSettings({ active, piiRedactionEnabled, profileError }: {
-  active: ActivePortfolioProfile | null;
-  piiRedactionEnabled: boolean;
-  profileError?: string;
-}) {
-  const router = useRouter();
-  const published = active?.status === "published" ? active : null;
-  const contact = published?.profile.contact ?? {};
-  const [visible, setVisible] = useState(active?.contactVisible !== false);
-  const [savedVisible, setSavedVisible] = useState(active?.contactVisible !== false);
-  const [pending, setPending] = useState(false);
-  const [error, setError] = useState("");
-
-  async function save(nextVisible: boolean) {
-    if (!published || piiRedactionEnabled || pending) return;
-    const previous = savedVisible;
-    setVisible(nextVisible);
-    setPending(true);
-    setError("");
-    const normalized = Object.fromEntries(Object.entries(contact)
-      .flatMap(([key, value]) => typeof value === "string" && value.trim() ? [[key, value.trim()]] : []));
-    try {
-      const response = await fetch("/api/admin/profile/contact-settings", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ingestionId: published.activeResumeId, contact: normalized, visible: nextVisible }),
-      });
-      const result = await response.json().catch(() => null);
-      if (!response.ok || result?.visible !== nextVisible) {
-        throw new Error(result?.error ?? (response.status === 401
-          ? "Your session expired. Sign in again." : "Could not save public contact settings."));
-      }
-      setSavedVisible(nextVisible);
-      router.refresh();
-    } catch (cause) {
-      setVisible(previous);
-      setError(cause instanceof Error ? cause.message : "Could not save public contact settings.");
-    } finally {
-      setPending(false);
-    }
-  }
-
+function PublicContactSettings() {
   return <ControlRow icon="contact" title="Public contact details"
-    description={piiRedactionEnabled
-      ? "Personal contact details are hidden while PII redaction is enabled."
-      : "Edit contact details in the profile wizard. Choose whether your email, phone, website, and location appear on your portfolio."}>
-    <div className="flex items-center justify-between gap-4 sm:justify-end sm:gap-5">
-      <div className="text-right">
-        <p className="text-sm text-stone-300">{piiRedactionEnabled ? "Unavailable" : visible ? "Visible" : "Hidden"}</p>
-        <Status pending={pending} error={error} />
-        {!published && active !== null && <p className="text-sm text-orange-300">Publish a profile before managing public contact details.</p>}
-        {active === null && <p role="alert" className="text-sm text-red-300">{profileError ?? "Could not load the active profile."}</p>}
-      </div>
-      <SettingSwitch id="public-contact-visible" label="Include contact details in the public profile" checked={!piiRedactionEnabled && visible}
-        disabled={!published || piiRedactionEnabled || pending} onChange={(next) => void save(next)} />
-    </div>
+    description="Choose which contact details to publish in the RAG Wizard.">
+    <Link href="/admin/rag-wizard" className="text-sm text-amber-200 underline underline-offset-4">Open RAG Wizard</Link>
   </ControlRow>;
 }
 
@@ -333,12 +282,11 @@ function SourceRepositorySettings({ active, profileError }: {
   </ControlRow>;
 }
 
-export default function PublicProfileSettings({ active, download, profileError, downloadError, piiRedactionEnabled = false }: {
+export default function PublicProfileSettings({ active, download, profileError, downloadError }: {
   active: ActivePortfolioProfile | null;
   download: ResumeDownloadState | null | undefined;
   profileError?: string;
   downloadError?: string;
-  piiRedactionEnabled?: boolean;
 }) {
   return <section aria-labelledby="public-profile-settings-title" className="space-y-5 rounded-xl border border-stone-700 bg-stone-950 p-4 sm:p-6">
     <header className="flex flex-wrap items-end justify-between gap-3">
@@ -355,7 +303,7 @@ export default function PublicProfileSettings({ active, download, profileError, 
     </header>
     <div className="space-y-3">
       <ResumeDownload key={`resume:${download?.activeResumeId ?? "none"}:${download?.approved ?? false}`} active={download} loadError={downloadError} />
-      <PublicContactSettings key={`contact:${active?.activeResumeId ?? "none"}`} active={active} piiRedactionEnabled={piiRedactionEnabled} profileError={profileError} />
+      <PublicContactSettings />
       <ProfilePhotoSettings key={`photo:${active?.activeResumeId ?? "none"}`} active={active} download={download} profileError={profileError} downloadError={downloadError} />
       <SourceRepositorySettings key={`repository:${active?.activeResumeId ?? "none"}`} active={active} profileError={profileError} />
     </div>

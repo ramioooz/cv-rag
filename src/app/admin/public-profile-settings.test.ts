@@ -26,8 +26,8 @@ it("puts CV access and photo visibility in public profile settings", () => {
   expect(html).toContain("Public photo: Disabled");
   expect(html).toContain("disposition=inline");
   expect(html).toContain("Public contact");
-  expect(html).toContain("Include contact details in the public profile");
-  expect(html).toContain("Edit contact details in the profile wizard.");
+  expect(html).not.toContain("Include contact details in the public profile");
+  expect(html).toContain("Choose which contact details to publish in the RAG Wizard.");
   expect(html).not.toContain("Public email");
   expect(html).not.toContain("Public phone");
   expect(html).not.toContain("Public contact URL (HTTPS)");
@@ -42,7 +42,7 @@ it("does not expose photo controls before a profile is published", () => {
 
   expect(html).toContain("Approve and publish a résumé");
   expect(html).toContain("Publish a profile before managing its photo.");
-  expect(html).toContain("Publish a profile before managing public contact details.");
+  expect(html).toContain("Open RAG Wizard");
   expect(html).not.toContain('id="public-profile-photo"');
   expect(html).not.toContain('type="file"');
 });

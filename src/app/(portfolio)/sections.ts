@@ -1,12 +1,12 @@
 import { cache } from "react";
-import { readActivePortfolioProfile, type PortfolioProfile } from "../../lib/portfolio/profile";
+import { publicContactForProfile, readActivePortfolioProfile, type ActivePortfolioProfile, type PortfolioProfile } from "../../lib/portfolio/profile";
 
-export const readPortfolio = cache(async () => {
+export const readPortfolio = cache(async (): Promise<ActivePortfolioProfile | null> => {
   try {
     const active = await readActivePortfolioProfile();
-    if (active.status !== "published" || active.contactVisible !== false) return active;
-    const profile = { ...active.profile };
-    delete profile.contact;
+    if (active.status !== "published") return active;
+    const profile = { ...active.profile, contact: publicContactForProfile(active.profile, active.contactVisible) };
+    delete profile.publicContactFields;
     return { ...active, profile };
   } catch {
     return null;
@@ -49,7 +49,7 @@ export function visibleSections(profile: PortfolioProfile | null | undefined) {
     projects: profile.projects.length > 0,
     education: Boolean(profile.education?.length),
     skills: profile.skills.length > 0,
-    contact: Boolean(profile.contact?.email || profile.contact?.phone || profile.contact?.url || profile.contact?.location),
+    contact: Boolean(profile.contact?.email || profile.contact?.phone || profile.contact?.location),
   };
   return sections.filter(({ slug }) => hasContent[slug]);
 }

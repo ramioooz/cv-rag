@@ -3,16 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../../lib/admin/session";
 import { POST } from "./route";
 
-const { embed, embeddingConfiguration, piiRedactionEnabled } = vi.hoisted(() => ({
-  embed: vi.fn(), piiRedactionEnabled: vi.fn(),
+const { embed, embeddingConfiguration } = vi.hoisted(() => ({
+  embed: vi.fn(),
   embeddingConfiguration: { provider: "google", model: "gemini-embedding-001", dimensions: 768 } as const,
 }));
 vi.mock("../../../../../lib/ai/embeddings", () => ({ embedResumeChunks: embed }));
 vi.mock("../../../../../lib/ai/provider-settings", () => ({
   getPreparedEmbeddingConfiguration: async () => embeddingConfiguration,
-}));
-vi.mock("../../../../../lib/resume/prepared-pii-settings", () => ({
-  getPreparedPiiRedactionEnabled: piiRedactionEnabled,
 }));
 vi.mock("../../../../../lib/admin/provider-readiness", () => ({
   getProviderSetupReadiness: async () => ({ chat: true, embedding: true, ready: true }),
@@ -32,7 +29,6 @@ beforeEach(() => {
   vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes"); vi.stubEnv("SUPABASE_URL", "https://database.example");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_test");
   embed.mockResolvedValue([[1, ...Array<number>(767).fill(0)]]);
-  piiRedactionEnabled.mockResolvedValue(false);
   vi.stubGlobal("fetch", async (input: string | URL | Request) => {
     const url = String(input);
     return url.includes("check_rate_limit") ? Response.json(true) : Response.json({ reviewStage: "testing" });
@@ -73,18 +69,16 @@ it("rejects empty or malformed reviewed chunks", async () => {
   expect(embed).not.toHaveBeenCalled();
 });
 
-it("rejects malformed candidate identifiers and private reviewed text before embedding", async () => {
+it("rejects malformed candidate identifiers before embedding", async () => {
   expect((await POST(request({ action: "approve_chunks", contents: ["Public text"] }))).status).toBe(400);
   expect((await POST(request({ action: "approve_chunks", ingestionId: "not-an-id", contents: ["Public text"] }))).status).toBe(400);
-  piiRedactionEnabled.mockResolvedValue(true);
-  expect((await POST(request({ action: "approve_chunks", ingestionId: "10000000-0000-4000-8000-000000000003", contents: ["person@example.test"] }))).status).toBe(400);
   expect(embed).not.toHaveBeenCalled();
 });
 
-it("allows contact details when the prepared résumé has PII redaction disabled", async () => {
+it("allows contact details in reviewed chunks", async () => {
   const response = await POST(request({ action: "approve_chunks", ingestionId: "10000000-0000-4000-8000-000000000003", contents: ["person@example.test"] }));
   expect(response.status).toBe(200);
-  expect(piiRedactionEnabled).toHaveBeenCalledWith("10000000-0000-4000-8000-000000000003", expect.any(AbortSignal));
+  expect(embed).toHaveBeenCalledWith(["person@example.test"], expect.any(AbortSignal), expect.anything());
 });
 
 it("rejects approval when the server-side rate limit is reached", async () => {

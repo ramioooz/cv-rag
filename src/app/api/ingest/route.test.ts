@@ -10,11 +10,10 @@ vi.mock("../../../lib/admin/provider-readiness", () => ({
 vi.mock("../../../lib/resume/pdf", () => ({
   extractResumeChunks: async (bytes: Uint8Array) => {
     structuredClone(bytes, { transfer: [bytes.buffer] });
-    return { chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }], redactions: [] };
+    return { chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }] };
   },
 }));
 
-vi.mock("../../../lib/resume/pii-settings", () => ({ getEffectivePiiRedaction: async () => false }));
 
 const send = vi.fn();
 
@@ -67,8 +66,6 @@ it("prepares a private object and returns its preview without publishing", async
   expect(await result.json()).toEqual({
     ingestionId: attempt.id,
     expectedActiveIngestionId: null,
-    piiRedactionEnabled: false,
-    redactions: [],
     chunks: [{ content: "Skills", metadata: { page: 1, slug: "skills-1" } }],
   });
   expect(send.mock.calls.map(([url]) => new URL(url).pathname)).toEqual([

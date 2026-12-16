@@ -4,7 +4,6 @@ import { UnsafeInstructionError } from "../security/untrusted-text";
 import { supabaseRequest } from "../supabase/server";
 import { extractResumeChunks } from "./pdf";
 import { adminErrorDetail, adminResponseError } from "../admin/error-detail";
-import { getEffectivePiiRedaction } from "./pii-settings";
 
 const maxPdfBytes = 4 * 1024 * 1024;
 
@@ -69,7 +68,7 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
       });
       if (!upload.ok) throw new PreviewError(await adminResponseError(upload, "Could not save the PDF."), 502);
     }
-    const preview = await extract(bytes, await getEffectivePiiRedaction());
+    const preview = await extract(bytes);
     return await completePreview(ingestionId, preview);
   } catch (error) {
     const summary = error instanceof PreviewError && error.status < 500 ? error.message : "Résumé preparation failed.";
@@ -78,9 +77,9 @@ async function prepare(load: () => Promise<Uint8Array<ArrayBuffer>>, filename: s
   }
 }
 
-async function extract(bytes: Uint8Array<ArrayBuffer>, redactPii: boolean) {
+async function extract(bytes: Uint8Array<ArrayBuffer>) {
   if (new TextDecoder().decode(bytes.subarray(0, 5)) !== "%PDF-") throw new PreviewError("The file is not a PDF.", 415);
-  try { return { ...(await extractResumeChunks(bytes.slice(), { redactPii })), piiRedactionEnabled: redactPii }; }
+  try { return await extractResumeChunks(bytes.slice()); }
   catch (error) {
     if (error instanceof UnsafeInstructionError) throw new PreviewError("The PDF contains text that looks like a model instruction. Review the source and upload a clean PDF.", 422);
     throw new PreviewError(`Could not extract résumé text: ${adminErrorDetail(error, "Use an unlocked PDF with selectable text and at most 25 pages.")}`, 422);
@@ -91,7 +90,7 @@ async function completePreview(ingestionId: string, preview: Awaited<ReturnType<
     const stage = await supabaseRequest("/rest/v1/rpc/complete_resume_preparation", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ p_ingestion_id: ingestionId, p_chunks: preview.chunks, p_pii_redaction_enabled: preview.piiRedactionEnabled }),
+      body: JSON.stringify({ p_ingestion_id: ingestionId, p_chunks: preview.chunks }),
     });
     if (!stage.ok) throw new PreviewError(await adminResponseError(stage, "Could not save the preview."), 502);
     const { expectedActiveIngestionId } = await stage.json();
@@ -155,7 +154,7 @@ export async function prepareStagedResume(ingestionId: string) {
     const encoded = attempt.storage_path.split("/").map(encodeURIComponent).join("/");
     const download = await supabaseRequest(`/storage/v1/object/authenticated/resumes/${encoded}`);
     if (!download.ok) throw new PreviewError(await adminResponseError(download, "Could not read the staged PDF."), 502);
-    const preview = await extract(await readLimitedBody(download), await getEffectivePiiRedaction());
+    const preview = await extract(await readLimitedBody(download));
     return await completePreview(ingestionId, preview);
   } catch (error) {
     const summary = error instanceof PreviewError && error.status < 500 ? error.message : "Résumé preparation failed.";

@@ -3,8 +3,6 @@ import { requireAdminWizardRequestAccess } from "../../../../../lib/admin/wizard
 import { embedResumeChunks } from "../../../../../lib/ai/embeddings";
 import { getPreparedEmbeddingConfiguration } from "../../../../../lib/ai/provider-settings";
 import { PreviewError, readLimitedBody } from "../../../../../lib/resume/prepare";
-import { getPreparedPiiRedactionEnabled } from "../../../../../lib/resume/prepared-pii-settings";
-import { redactResumeText } from "../../../../../lib/resume/redaction";
 import { enforceRateLimit } from "../../../../../lib/security/rate-limit";
 import { hasInstructionOverride } from "../../../../../lib/security/untrusted-text";
 import { supabaseRequest } from "../../../../../lib/supabase/server";
@@ -39,10 +37,6 @@ export async function POST(request: NextRequest) {
       if (!Array.isArray(contents) || !contents.length || contents.some((content) =>
         typeof content !== "string" || !content.trim() || content.length > 16_384 || content.includes("\0")
       )) throw new PreviewError("Each reviewed chunk must contain valid text.", 400);
-      if (await getPreparedPiiRedactionEnabled(input.ingestionId, signal)
-        && contents.some((content) => redactResumeText(content).categories.length > 0)) {
-        throw new PreviewError("The reviewed text still contains recognizable private details. Remove them before approval.", 400);
-      }
       if (hasInstructionOverride(contents.join("\n"))) {
         throw new PreviewError("Remove text that looks like a model instruction before approval.", 400);
       }

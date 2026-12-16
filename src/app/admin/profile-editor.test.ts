@@ -4,19 +4,19 @@ import { expect, it } from "vitest";
 import type { PortfolioProfile } from "../../lib/portfolio/profile";
 import ProfileEditor from "./profile-editor";
 
-it("shows extracted public contact fields in the profile wizard without the visibility setting", () => {
+it("shows a website switch only for fields present in the profile", () => {
   const profile: PortfolioProfile = {
     name: "Example Person", experience: [], projects: [], skills: [], contact: { email: "public@example.com" },
   };
   const html = renderToStaticMarkup(createElement(ProfileEditor, {
     active: { status: "published", activeResumeId: "9bb861aa-757c-453a-afd1-8e1291ccdcdf", profile },
   }));
-  expect(html).toContain("Public contact details");
-  expect(html).toContain("Public email");
-  expect(html).toContain("Public phone");
-  expect(html).toContain("Public contact URL (HTTPS)");
+  expect(html).toContain("Contact details");
+  expect(html).toContain('aria-label="Show email on website"');
+  expect(html).not.toContain("Show phone on website");
+  expect(html).not.toContain("Contact URL");
   expect(html).toContain("public@example.com");
-  expect(html).not.toContain("Include these contact details in the public profile");
+  expect(html.match(/role="switch"/g)).toHaveLength(1);
 });
 
 it("renders prepared profile review without publishing controls", () => {
@@ -80,7 +80,7 @@ it("renders each profile area as a titled parent fieldset", () => {
 
   const fieldsetTitles = [...html.matchAll(/<legend[^>]*>(.*?)<\/legend>/g)].map(([, title]) =>
     title.replace(/<[^>]*>/g, "").replace(/&amp;/g, "&"));
-  for (const title of ["Profile details", "Public contact details", "Experience", "Education & credentials", "Projects", "Skills and Languages"]) {
+  for (const title of ["Profile details", "Contact details", "Experience", "Education & credentials", "Projects", "Skills and Languages"]) {
     expect(fieldsetTitles).toContain(title);
   }
   expect(html).toContain("Skills and languages (one per line)");

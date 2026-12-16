@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import type { ActivePortfolioProfile, ExperienceDetail, PortfolioDraft, PortfolioProfile } from "../../lib/portfolio/profile";
+import type { ActivePortfolioProfile, ContactField, ExperienceDetail, PortfolioDraft, PortfolioProfile } from "../../lib/portfolio/profile";
 
 const inputStyle = "block w-full rounded-lg border border-stone-600 bg-stone-950 px-3 py-2 focus-visible:outline-2 focus-visible:outline-amber-200";
 const secondary = "rounded-lg border border-stone-600 px-3 py-2 text-sm hover:border-amber-200 focus-visible:outline-2 focus-visible:outline-amber-200 disabled:opacity-50";
@@ -40,6 +40,11 @@ const projectFields = [
   { key: "name", label: "Project name", maxLength: 160, required: true },
   { key: "description", label: "Description", maxLength: 2000 },
   { key: "url", label: "Public project URL (HTTPS)", maxLength: 2048 },
+] as const;
+const contactFields = [
+  { key: "email", label: "Email", type: "email", maxLength: 254 },
+  { key: "phone", label: "Phone", type: "text", maxLength: 32 },
+  { key: "location", label: "City / region", type: "text", maxLength: 120 },
 ] as const;
 const educationFields = [
   { key: "qualification", label: "Qualification or certificate", maxLength: 160, required: true },
@@ -90,14 +95,12 @@ async function requestAction(body: object) {
   return result;
 }
 
-export default function ProfileEditor({ active, chatConfiguration = { provider: "google", model: "gemini-3.1-flash-lite" }, chatModelLabel = "Gemini 3.1 Flash Lite", preparedIngestionId, publicPdfApproved, preparedPiiRedactionEnabled = false, activePiiRedactionEnabled = false, onBackToTesting, onComplete, transitionPending = false }: {
+export default function ProfileEditor({ active, chatConfiguration = { provider: "google", model: "gemini-3.1-flash-lite" }, chatModelLabel = "Gemini 3.1 Flash Lite", preparedIngestionId, publicPdfApproved, onBackToTesting, onComplete, transitionPending = false }: {
   active: ActivePortfolioProfile | null;
   chatConfiguration?: { provider: string; model: string };
   chatModelLabel?: string;
   preparedIngestionId?: string;
   publicPdfApproved?: boolean;
-  preparedPiiRedactionEnabled?: boolean;
-  activePiiRedactionEnabled?: boolean;
   onBackToTesting?: () => void;
   onComplete?: () => void;
   transitionPending?: boolean;
@@ -107,6 +110,8 @@ export default function ProfileEditor({ active, chatConfiguration = { provider: 
   const [draft, setDraft] = useState<PortfolioDraft>(initial ?? { experience: [], education: [], projects: [], skills: [] });
   const [skills, setSkills] = useState(initial?.skills.join("\n") ?? "");
   const [contact, setContact] = useState<NonNullable<PortfolioProfile["contact"]>>(initial?.contact ?? {});
+  const [publicFields, setPublicFields] = useState<readonly ContactField[]>(() => initial?.publicContactFields
+    ?? (active?.contactVisible === false ? [] : contactFields.filter(({ key }) => initial?.contact?.[key]).map(({ key }) => key)));
   const portrait = initial?.portrait;
   const pdfApproved = preparedReview ? publicPdfApproved ?? true : publicPdfApproved ?? false;
   const [pending, setPending] = useState<"draft" | "publish" | null>(null);
@@ -114,7 +119,6 @@ export default function ProfileEditor({ active, chatConfiguration = { provider: 
   const [feedback, setFeedback] = useState<{ action: "draft" | "publish"; error?: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const ingestionId = preparedIngestionId ?? active?.activeResumeId;
-  const piiRedactionEnabled = preparedReview ? preparedPiiRedactionEnabled : activePiiRedactionEnabled;
 
   async function run(action: "draft" | "publish", extra: object = {}) {
     setFeedback(null);
@@ -129,6 +133,7 @@ export default function ProfileEditor({ active, chatConfiguration = { provider: 
         const generated: PortfolioDraft = result.draft;
         setDraft(generated);
         setSkills(generated.skills.join("\n"));
+        setPublicFields(current => current.filter(key => contact[key] === generated.contact?.[key]));
         setContact(generated.contact ?? {});
         if (preparedReview) setPreparedDraftGenerated(true);
       } else {
@@ -149,7 +154,7 @@ export default function ProfileEditor({ active, chatConfiguration = { provider: 
       setFeedback({ action: "publish", error: "Generate a draft from the approved chunks before publishing." });
       return;
     }
-    const approvedContact = !piiRedactionEnabled ? clean(contact) : {};
+    const savedContact = clean({ email: contact.email, phone: contact.phone, location: contact.location });
     void run("publish", {
       profile: {
         ...clean({ name: draft.name, title: draft.title, summary: draft.summary }),
@@ -162,7 +167,8 @@ export default function ProfileEditor({ active, chatConfiguration = { provider: 
         projects: draft.projects.map(clean),
         education: (draft.education ?? []).map(clean),
         skills: skills.split("\n").map((skill) => skill.trim()).filter(Boolean),
-        ...(Object.keys(approvedContact).length > 0 && { contact: approvedContact }),
+        ...(Object.keys(savedContact).length > 0 && { contact: savedContact }),
+        publicContactFields: publicFields.filter(key => savedContact[key]),
       },
       publicPdfApproved: pdfApproved,
     });
@@ -229,22 +235,28 @@ export default function ProfileEditor({ active, chatConfiguration = { provider: 
                   onChange={(event) => setDraft({ ...draft, summary: event.target.value })} />
               </label>
             </fieldset>
-            <fieldset disabled={piiRedactionEnabled} className={`${contactSectionCard} disabled:opacity-60`}>
-              <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="contact" />Public contact details</span></legend>
-              {piiRedactionEnabled && <p className="text-sm text-amber-200">
-                  Contact details are unavailable because PII redaction was enabled when this résumé was prepared.
-              </p>}
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Public email" maxLength={254} type="email" value={contact.email}
-                  onChange={(email) => setContact({ ...contact, email })} />
-                <Field label="Public phone" maxLength={32} value={contact.phone}
-                  onChange={(phone) => setContact({ ...contact, phone })} />
-              </div>
-              <Field label="Public contact URL (HTTPS)" maxLength={2048} type="url" value={contact.url}
-                onChange={(url) => setContact({ ...contact, url })} />
-              <Field label="Public location (city/region)" maxLength={120} value={contact.location}
-                onChange={(location) => setContact({ ...contact, location })} />
-            </fieldset>
+            {contactFields.some(({ key }) => contact[key] !== undefined) && (
+              <fieldset className={contactSectionCard}>
+                <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="contact" />Contact details</span></legend>
+                {contactFields.filter(({ key }) => contact[key] !== undefined).map(({ key, label, type, maxLength }) => (
+                  <div key={key} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+                    <Field label={label} type={type} maxLength={maxLength} value={contact[key]} onChange={(value) => {
+                      setContact(previous => ({ ...previous, [key]: value }));
+                      if (!value.trim()) setPublicFields(previous => previous.filter(field => field !== key));
+                    }} />
+                    <label className="flex min-h-10 items-center gap-2 text-sm">
+                      <input type="checkbox" role="switch" aria-label={`Show ${label.toLowerCase()} on website`}
+                        checked={publicFields.includes(key)} disabled={!contact[key]?.trim()} onChange={event => {
+                          const visible = event.target.checked;
+                          setPublicFields(previous => visible ? [...previous, key] : previous.filter(field => field !== key));
+                        }} className="peer sr-only" />
+                      <span aria-hidden="true" className="relative h-6 w-10 shrink-0 rounded-full border border-stone-600 bg-stone-800 after:absolute after:left-1 after:top-1 after:size-3.5 after:rounded-full after:bg-stone-300 peer-checked:border-amber-200 peer-checked:bg-amber-300 peer-checked:after:translate-x-4 peer-checked:after:bg-stone-950 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-amber-200 peer-disabled:opacity-50" />
+                      Show on website
+                    </label>
+                  </div>
+                ))}
+              </fieldset>
+            )}
             <fieldset className={sectionCard}>
               <legend className={sectionLegend}><span className="inline-flex items-center gap-1.5"><SectionIcon name="experience" />Experience</span></legend>
                 {draft.experience.map((item, index) => {

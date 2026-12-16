@@ -38,7 +38,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); vi.resetAllMocks();
 it("generates a profile draft from approved prepared chunks", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", async () => Response.json({ contents: ["Software engineer at Example"], piiRedactionEnabled: false }));
+  vi.stubGlobal("fetch", async () => Response.json({ contents: ["Software engineer at Example"] }));
   const output = {
     name: null, title: null, summary: null,
     experience: [{ role: "Software Engineer", organization: null, period: null, details: null }],
@@ -72,7 +72,7 @@ it("builds a detailed introduction from profile evidence split across chunks", a
     "PROFILE\nExperienced product designer with a decade building accessible digital products.",
     "PROFILE\nSpecializes in design systems, user research, and financial services applications.",
   ];
-  vi.stubGlobal("fetch", async () => Response.json({ contents, piiRedactionEnabled: true }));
+  vi.stubGlobal("fetch", async () => Response.json({ contents }));
   const summary = "Experienced product designer with a decade building accessible digital products. Specializes in design systems, user research, and financial services applications.";
   generate.mockResolvedValue({
     output: { name: null, title: "Product Designer", summary, experience: [], education: [], projects: [], skills: [] },
@@ -90,7 +90,7 @@ it("builds a detailed introduction from profile evidence split across chunks", a
 it("returns a safe manual-retry message after one incomplete structured response", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."], piiRedactionEnabled: true }));
+  vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."] }));
   const incomplete = Object.assign(new Error("No object generated: private generated response"), {
     name: "AI_NoObjectGeneratedError",
     text: "private generated response",
@@ -107,7 +107,7 @@ it("returns a safe manual-retry message after one incomplete structured response
 it("hides generated model text when structured output fails", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."], piiRedactionEnabled: true }));
+  vi.stubGlobal("fetch", async () => Response.json({ contents: ["PROFILE\nA complete source profile."] }));
   const invalid = Object.assign(new Error("No object generated: private generated response"), {
     name: "AI_NoObjectGeneratedError",
     text: "private generated response",
@@ -131,7 +131,7 @@ it("hides generated model text when structured output fails", async () => {
 it("returns a manual-retry message when a parsed draft exceeds profile limits", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", async () => Response.json({ contents: ["Experienced professional."], piiRedactionEnabled: true }));
+  vi.stubGlobal("fetch", async () => Response.json({ contents: ["Experienced professional."] }));
   const invalidOutput = {
     name: "Maya Reed", summary: "x".repeat(2001), experience: [], education: [], projects: [], skills: [],
   };
@@ -144,7 +144,7 @@ it("returns a manual-retry message when a parsed draft exceeds profile limits", 
 it("does not expose invalid generated content when the model response violates profile limits", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", async () => Response.json({ contents: ["Experienced professional."], piiRedactionEnabled: true }));
+  vi.stubGlobal("fetch", async () => Response.json({ contents: ["Experienced professional."] }));
   generate.mockResolvedValue({
     output: { name: "Maya Reed", summary: "x".repeat(2001), experience: [], education: [], projects: [], skills: [] },
     usage: { inputTokens: 10, outputTokens: 30 },
@@ -163,32 +163,18 @@ it("does not expose invalid generated content when the model response violates p
   expect(generate).toHaveBeenCalledTimes(1);
 });
 
-it("extracts header contact details after draft generation when redaction is disabled", async () => {
+it("extracts header contact details after draft generation", async () => {
   vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
   vi.stubGlobal("fetch", async () => Response.json({
     contents: ["Maya Reed\nBristol | maya.reed@example.com | portfolio.example.com/maya\nEDUCATION\nBA Media Production"],
-    piiRedactionEnabled: false,
   }));
   const output = { name: "Maya Reed", experience: [], education: [{ qualification: "BA Media Production" }], projects: [], skills: [] };
   generate.mockResolvedValue({ output, usage: { inputTokens: 10, outputTokens: 5 } });
   await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000)))
     .resolves.toEqual({ ...output, contact: {
-      email: "maya.reed@example.com", url: "https://portfolio.example.com/maya", location: "Bristol",
+      email: "maya.reed@example.com", location: "Bristol",
     } });
-});
-
-it("does not restore résumé contact details when PII redaction is enabled", async () => {
-  vi.stubEnv("SUPABASE_URL", "https://example.supabase.co");
-  vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "sb_secret_fake");
-  vi.stubGlobal("fetch", async () => Response.json({
-    contents: ["Maya Reed\nBristol | maya.reed@example.com | portfolio.example.com/maya"],
-    piiRedactionEnabled: true,
-  }));
-  const output = { name: "Maya Reed", experience: [], education: [], projects: [], skills: [] };
-  generate.mockResolvedValue({ output, usage: { inputTokens: 10, outputTokens: 5 } });
-  await expect(generatePreparedPortfolioDraft("10000000-0000-4000-8000-000000000003", AbortSignal.timeout(1000)))
-    .resolves.toEqual(output);
 });
 
 it("does not generate a draft when the candidate is not in profile review", async () => {

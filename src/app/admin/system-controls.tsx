@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import TypographySettings from "./typography-settings";
-import PiiRedactionSettings from "./pii-redaction-settings";
+import ChatContactSettings from "./chat-contact-settings";
 
 const confirmationPhrase = "Confirm";
 const providerKeysConfirmationPhrase = "Confirm";
@@ -224,7 +224,7 @@ export default function SystemControls() {
     <section aria-labelledby="system-controls-title" className="space-y-4 rounded-lg border border-stone-700 bg-stone-950 p-4 sm:p-5">
       <h2 id="system-controls-title" className="text-xl font-semibold text-amber-200">System-wide controls</h2>
       <TypographySettings />
-      <PiiRedactionSettings />
+      <ChatContactSettings />
       <section aria-labelledby="provider-budgets-title" className="space-y-5 rounded-xl border border-stone-700/90 bg-stone-900/80 p-4 sm:p-5">
         <div className="flex items-start gap-3.5">
           <BudgetIcon name="provider" />

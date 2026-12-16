@@ -3,16 +3,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createSession } from "../../../../../lib/admin/session";
 import { POST } from "./route";
 
-const { embed, embeddingConfiguration, piiRedactionEnabled } = vi.hoisted(() => ({
-  embed: vi.fn(), piiRedactionEnabled: vi.fn(),
+const { embed, embeddingConfiguration } = vi.hoisted(() => ({
+  embed: vi.fn(),
   embeddingConfiguration: { provider: "google", model: "gemini-embedding-001", dimensions: 768 } as const,
 }));
 vi.mock("../../../../../lib/ai/embeddings", () => ({ embedResumeChunks: embed }));
 vi.mock("../../../../../lib/ai/provider-settings", () => ({
   getPreparedEmbeddingConfiguration: async () => embeddingConfiguration,
-}));
-vi.mock("../../../../../lib/resume/prepared-pii-settings", () => ({
-  getPreparedPiiRedactionEnabled: piiRedactionEnabled,
 }));
 vi.mock("../../../../../lib/admin/provider-readiness", () => ({
   getProviderSetupReadiness: async () => ({ chat: true, embedding: true, ready: true }),
@@ -37,7 +34,6 @@ beforeEach(() => {
   vi.stubEnv("CHAT_TRUSTED_IP_HEADER", undefined);
   vi.stubEnv("IP_HASH_SALT", "test-hashing-secret-at-least-32-bytes");
   embed.mockReset();
-  piiRedactionEnabled.mockResolvedValue(false);
   send.mockReset();
   vi.stubGlobal("fetch", (url: URL, options: RequestInit) => url.pathname.endsWith("/check_rate_limit")
     ? Promise.resolve(Response.json(true)) : send(url, options));
@@ -138,16 +134,7 @@ it("reuses staged embeddings after the candidate profile review", async () => {
   expect(JSON.parse(send.mock.calls[2][1].body)).toEqual({ p_ingestion_id: id, p_contents: ["reviewed one", "reviewed two"], p_embeddings: null });
 });
 
-it("rejects edited chunks with recognizable private details before any provider call", async () => {
-  piiRedactionEnabled.mockResolvedValue(true);
-  const result = await POST(request(id, "https://portfolio.test", ["alex@example.test"]));
-  expect(result.status).toBe(400);
-  expect(await result.text()).not.toContain("alex@example.test");
-  expect(embed).not.toHaveBeenCalled();
-  expect(send).not.toHaveBeenCalled();
-});
-
-it("publishes contact details when the prepared résumé has PII redaction disabled", async () => {
+it("publishes reviewed chunks containing contact details", async () => {
   send.mockResolvedValueOnce(Response.json({ status: "prepared", contents: ["one"] }))
     .mockResolvedValueOnce(Response.json(false))
     .mockResolvedValueOnce(Response.json(1));
@@ -155,7 +142,7 @@ it("publishes contact details when the prepared résumé has PII redaction disab
 
   const result = await POST(request(id, "https://portfolio.test", ["alex@example.test"]));
   expect(result.status).toBe(200);
-  expect(piiRedactionEnabled).toHaveBeenCalledWith(id, expect.any(AbortSignal));
+  expect(embed).toHaveBeenCalledWith(["alex@example.test"], expect.any(AbortSignal), expect.anything());
 });
 
 it("rejects a correction that tries to override the model instructions", async () => {

@@ -12,7 +12,6 @@ import { supabaseRequest } from "../supabase/server";
 import { isPortfolioDraft } from "./profile";
 import { adminResponseError } from "../admin/error-detail";
 import { extractResumeContact } from "./contact-extraction";
-import { getPiiRedactionSettings } from "../resume/pii-settings";
 
 const text = () => ({ type: "string" as const });
 const optionalText = () => ({ type: ["string", "null"] as ["string", "null"] });
@@ -318,8 +317,6 @@ export async function generatePortfolioDraft(ingestionId: string, signal: AbortS
   const rows: { content: string }[] = JSON.parse(new TextDecoder().decode(await readLimitedBody(response, 1024 * 1024)));
   const draft = await generatePortfolioDraftFromChunks(rows.map(({ content }) => content), signal, requestId);
   if (!draft) return null;
-  const pii = await getPiiRedactionSettings();
-  if (pii.active) return draft;
   const contact = extractResumeContact(rows.map(({ content }) => content));
   return Object.keys(contact).length ? { ...draft, contact } : draft;
 }
@@ -338,8 +335,6 @@ export async function generatePreparedPortfolioDraft(ingestionId: string, signal
       || body.contents.some((content) => typeof content !== "string")) throw new Error("Invalid prepared resume text.");
   const draft = await generatePortfolioDraftFromChunks(body.contents, signal, requestId);
   if (!draft) return null;
-  const settings = body as { piiRedactionEnabled?: unknown };
-  if (settings.piiRedactionEnabled === true) return draft;
   const contact = extractResumeContact(body.contents);
   return Object.keys(contact).length ? { ...draft, contact } : draft;
 }
