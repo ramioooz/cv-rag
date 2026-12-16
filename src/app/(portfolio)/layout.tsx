@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { readActiveResumeDownload } from "../../lib/resume/download";
 import { PortfolioIcon } from "./icons";
 import AskChatLink from "./ask-chat-link";
+import SmoothScroll from "./smooth-scroll";
 import { readPortfolio, visibleSections } from "./sections";
 
 export default async function PortfolioLayout({ children }: { children: ReactNode }) {
@@ -19,6 +20,7 @@ export default async function PortfolioLayout({ children }: { children: ReactNod
   const action = "inline-flex min-h-11 items-center whitespace-nowrap rounded-[.55rem] border border-[#82663f] px-[.95rem] text-[.9rem] leading-[1.6] max-[550px]:px-[.6rem] text-[#ffdc91] transition-colors hover:bg-[#ffdc91] hover:text-[#20170d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-200";
   return (
     <div className="flex min-h-screen flex-col bg-[#100e0d] text-base leading-[1.6] text-[#f6efe6] subpixel-antialiased">
+      <SmoothScroll />
       <a href="#portfolio-main" className="sr-only focus:not-sr-only focus:fixed focus:top-0 focus:left-0 focus:z-30 focus:bg-amber-200 focus:p-3 focus:text-stone-950">
         Skip to content
       </a>
