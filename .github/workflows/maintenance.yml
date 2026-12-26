@@ -44,10 +44,14 @@ jobs:
             exit 1
           fi
           if [[ "$status" == 404 || "$status" == 405 ]]; then
+            primary_status="$status"
             echo "Dedicated maintenance endpoint is awaiting rollout. Using the compatibility endpoint."
             if ! status=$(call_endpoint "$base_url/api/keep-alive"); then
               echo "Could not reach the maintenance endpoint."
               exit 1
+            fi
+            if [[ "$primary_status" == 404 && "$status" == 404 ]]; then
+              echo "Check that KEEP_ALIVE_URL points to the current production deployment."
             fi
           fi
           if [[ "$status" != 200 ]]; then
